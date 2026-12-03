@@ -29,7 +29,8 @@ class Worker:
         if urlparse(origin).scheme != 'https' and urlparse(origin).hostname not in ('localhost', '127.0.0.1'):
             raise ValueError('HTTPS obrigatório')
         self.client = request.build_opener(NoRedirect())
-        self.headers = {'OAI-Sites-Authorization': 'Bearer ' + token,
+        # A Cloudflare recusa o agente predefinido do Python (erro 1010).
+        self.headers = {'User-Agent': 'TRENNLUX-Express/1.0', 'OAI-Sites-Authorization': 'Bearer ' + token,
                         'X-Express-Worker': hashlib.sha256(('trennlux-express/v1:' + token).encode()).hexdigest()}
         # Alojamento próprio: a chave das automações segue no cabeçalho X-Trennlux-Token
         # (nas tarefas agendadas é o proxy da sessão que a acrescenta).

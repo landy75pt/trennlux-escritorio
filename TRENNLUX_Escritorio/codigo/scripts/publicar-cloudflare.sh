@@ -25,12 +25,12 @@ if [[ "${1:-}" == "--assets" ]]; then
   curl -sS -X PUT "${AUTH[@]}" --data-binary @src/vendor/heic-to.min.js "$API/r2/buckets/$BUCKET/objects/_assets/heic-1.6.7.js" | ok
 fi
 
-# Variáveis não secretas; os segredos são definidos à parte e mantêm-se (keep_bindings).
+# Variáveis não secretas: só as indicadas nesta execução mudam; as restantes e os segredos mantêm-se (keep_bindings).
 META=$(python3 - "$BUCKET" <<'EOF'
 import json,os,sys
 plain={k:os.environ[k] for k in ("ACCESS_TEAM","ACCESS_AUD","ALLOWED_EMAILS","OWNER_ID","RAV_EXTRA_LOGIN") if os.environ.get(k)}
 bindings=[{"type":"r2_bucket","name":"BUCKET","bucket_name":sys.argv[1]}]+[{"type":"plain_text","name":k,"text":v} for k,v in plain.items()]
-print(json.dumps({"main_module":"standalone.js","compatibility_date":"2025-12-01","bindings":bindings,"keep_bindings":["secret_text"],"observability":{"enabled":True}}))
+print(json.dumps({"main_module":"standalone.js","compatibility_date":"2025-12-01","bindings":bindings,"keep_bindings":["secret_text","plain_text"],"observability":{"enabled":True}}))
 EOF
 )
 echo -n "Worker $SCRIPT: "
