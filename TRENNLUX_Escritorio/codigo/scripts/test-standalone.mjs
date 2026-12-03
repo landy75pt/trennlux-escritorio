@@ -56,4 +56,15 @@ assert.equal(store.get('trennlux/express/emp-1/proj-1/files/f1'),'pdf');
 assert.equal((await (await post('payroll/emp-1/files/a1','anexo')).json()).result,'gravado','anexo de ordenados importado');
 assert.equal(store.get('trennlux/payroll/companies/emp-1/files/a1'),'anexo');
 assert.equal((await (await post('office/photos/'+sha,'foto')).json()).result,'gravado','fotografia importada');
+// Chave das automações
+assert.equal((await call('/scheduled/clients',{'X-Trennlux-Token':'f'.repeat(64)})).status,403,'sem chave gerada');
+const gen=await worker.fetch(new Request(origin+'/escritorio/automacao',{method:'POST',headers:{...auth,Origin:origin,'X-RAV-Write':'1'}}),env,{});
+const {token}=await gen.json();assert.match(token,/^[a-f0-9]{64}$/);
+assert.ok(![...store.values()].includes(token),'a chave nunca é guardada em claro');
+assert.equal((await call('/scheduled/clients',{'X-Trennlux-Token':token})).status,200,'agendamento entra com a chave');
+assert.equal((await call('/scheduled/clients',{'X-Trennlux-Token':'0'.repeat(64)})).status,403,'chave errada');
+assert.equal((await call('/scheduled/clients',{'X-RAV-Schedule':'0'.repeat(64)})).status,403,'prova antiga sem chave');
+assert.notEqual((await call('/express-worker/consumer',{'X-Trennlux-Token':token})).status,403,'processador entra com a chave');
+assert.equal((await call('/escritorio/api',{'X-Trennlux-Token':token})).status,403,'a chave não abre o escritório');
+assert.equal((await worker.fetch(new Request(origin+'/escritorio/automacao',{method:'POST',headers:{Origin:origin,'X-RAV-Write':'1'}}),env,{})).status,403,'gerar exige sessão');
 console.log('standalone ok');

@@ -31,6 +31,10 @@ class Worker:
         self.client = request.build_opener(NoRedirect())
         self.headers = {'OAI-Sites-Authorization': 'Bearer ' + token,
                         'X-Express-Worker': hashlib.sha256(('trennlux-express/v1:' + token).encode()).hexdigest()}
+        # Alojamento próprio: a chave das automações segue no cabeçalho X-Trennlux-Token
+        # (nas tarefas agendadas é o proxy da sessão que a acrescenta).
+        if len(token) == 64 and all(c in '0123456789abcdef' for c in token):
+            self.headers['X-Trennlux-Token'] = token
 
     def call(self, route, payload=None, lease=None, stream=False):
         headers = dict(self.headers)
@@ -180,7 +184,7 @@ class Document:
                 buf = io.BytesIO()
                 im.save(buf, format='PNG')
                 data = buf.getvalue()
-        args = ['tesseract','stdin','stdout','-l',os.getenv('EXPRESS_OCR_LANG','eng'),'--psm','6','tsv']
+        args = ['tesseract','stdin','stdout','-l',os.getenv('EXPRESS_OCR_LANG','deu+eng'),'--psm','6','tsv']
         res = subprocess.run(args,input=data,capture_output=True,timeout=70,check=True)
         words, scores = [], []
         for v in csv.DictReader(res.stdout.decode('utf-8','replace').splitlines(), delimiter='\t', quoting=csv.QUOTE_NONE):
