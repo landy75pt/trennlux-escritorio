@@ -176,7 +176,7 @@ html body:not(.taskio-payroll) a.t-kpi:hover{border-color:var(--t-gold-2)!import
 .t-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
 html body:not(.taskio-payroll) .t-card{padding:18px 20px;margin:0 0 18px}
 .t-card>header,.t-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;position:static;padding:0;background:none;border:0;height:auto}
-.t-card-head h2{margin:0!important;font-size:16px!important}
+.t-card-head h2{margin:0!important;font-size:16px!important;font-weight:600!important}
 .t-card-head a{font-size:13px;color:var(--t-accent)!important;text-decoration:none;font-weight:600}
 .t-tasks{list-style:none;margin:0;padding:0}
 .t-tasks li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--t-line)}
@@ -192,7 +192,7 @@ html body:not(.taskio-payroll) .t-card{padding:18px 20px;margin:0 0 18px}
 .t-pill.ok{background:var(--t-ok);color:var(--t-ok-ink)}
 .t-pill.bad{background:var(--t-bad);color:var(--t-bad-ink)}
 .t-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.t-shortcuts a{display:grid;gap:8px;padding:14px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-soft);text-decoration:none;color:var(--t-ink);font-size:13.5px;font-weight:600;transition:border-color .15s,background .15s}
+.t-shortcuts a{display:grid;align-content:start;gap:8px;padding:14px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-soft);text-decoration:none;color:var(--t-ink);font-size:13.5px;font-weight:600;transition:border-color .15s,background .15s}
 .t-shortcuts a:hover{border-color:var(--t-gold-2);background:var(--t-card)}
 .t-shortcuts a i{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--t-gold-ink);color:var(--t-gold);font-style:normal}
 .t-shortcuts a i svg{width:17px;height:17px}
@@ -305,6 +305,16 @@ html body:not(.taskio-payroll) .world-clocks figcaption time{font-size:22px;font
 @media (max-width:860px){
   html body:not(.taskio-payroll) .world-clocks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:18px;padding:4px 4px 10px!important;margin:0 -4px;scrollbar-width:none}
   .world-clocks figure{flex:0 0 38%;scroll-snap-align:center}
+}
+
+
+/* Relógios no mesmo cartão e título que os restantes blocos do início */
+html body:not(.taskio-payroll) .office-home .homeTools{padding:18px 20px!important}
+html body:not(.taskio-payroll) .office-home .homeTools>.module-heading{margin:0 0 10px!important;font-size:16px!important;font-weight:600!important;letter-spacing:normal}
+@media (max-width:860px){
+  html body:not(.taskio-payroll) .world-clocks{margin:0!important;padding:4px 0 10px!important;
+    -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  html body:not(.taskio-payroll) .world-clocks svg.watch{filter:drop-shadow(0 4px 6px rgba(40,26,8,.22))!important}
 }
 
 /* ---------- Contabilidade · lista de empresas -------------------------- */
