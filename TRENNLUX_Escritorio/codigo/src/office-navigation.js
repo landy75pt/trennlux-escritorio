@@ -1,6 +1,9 @@
+// Menu principal em três grupos curtos; Configurações fica sempre no fim.
 const officeSections=[
- ['Início',''],['Clientes','clientes'],['Caixa','caixa'],['Documentos','documentos'],
- ['Impostos','impostos'],['Contabilidade','contabilidade'],['RAV Assist','/escritorio/rav'],['Configurações','configuracoes']
+ ['Início',''],
+ ['#Escritório'],['Clientes','clientes'],['Caixa','caixa'],['Documentos','documentos'],['RAV Assist','/escritorio/rav'],
+ ['#Finanças'],['Contabilidade','contabilidade'],['Impostos','impostos'],
+ ['#'],['Configurações','configuracoes']
 ];
 function officeNavigation(active,companyMenu=''){
  const link=(label,path,local)=>{
@@ -9,6 +12,7 @@ function officeNavigation(active,companyMenu=''){
   return '<a href="'+path+'"'+selected+action+'>'+label+'</a>';
  };
  const links=officeSections.map(([label,key])=>{
+  if(label.startsWith('#'))return label.length>1?'<small class="nav-group">'+label.slice(1)+'</small>':'<span class="nav-spacer" aria-hidden="true"></span>';
   if(key.startsWith('/'))return link(label,key,false);
   const item=link(label,'/escritorio'+(key?'?area='+key:''),true);
   return label==='Contabilidade'?item+companyMenu:item;

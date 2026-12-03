@@ -29,17 +29,21 @@ function payDirectoryCompanies(status){
 function paySidebar(){
  if(screen!=='Contabilidade'||!pay.companyId||!pay.state||payEmbedded())return '';
  const item=(label,key,selected=false)=>'<button type="button" class="'+(selected?'sel':'')+'"'+(selected?' aria-current="page"':'')+' data-act="pay-nav" data-id="'+esc(key)+'">'+esc(label)+'</button>';
+ const group=label=>'<small class="nav-group">'+label+'</small>';
  const employee=pay.area==='ordenados'?payEmployee():null;
  const directoryStatus=pay.state.company.active===false?'inactive':'active';
- let menu='<button type="button" class="company-nav-back" data-act="tab" data-id="Início">← Menu principal</button><button type="button" class="company-nav-back" data-act="pay-list" data-id="'+directoryStatus+'">← '+payDirectoryLabels[directoryStatus]+'</button><div class="company-nav-label" aria-current="true"><small>Empresa</small><strong>'+esc(payCompany().name)+'</strong></div>';
  const companyItem=([key,label])=>item(label,key,pay.area==='empresa'&&pay.tab===key);
- menu+=payCompanySections.filter(([key])=>key!=='config').map(companyItem).join('');
- menu+=item('Ordenados','ordenados',pay.area==='ordenados'&&!employee);
+ const section=key=>companyItem(payCompanySections.find(([k])=>k===key));
+ let menu='<button type="button" class="company-nav-back" data-act="pay-list" data-id="'+directoryStatus+'">← Todas as empresas</button>'+
+  '<div class="company-nav-label" aria-current="true"><small>Empresa</small><strong>'+esc(payCompany().name)+'</strong></div>'+
+  '<button type="button" class="company-nav-express" data-act="pay-nav" data-id="express">Contabilidade Express</button>'+
+  group('Empresa')+section('dados')+section('arquivo')+section('seguros')+
+  group('Pessoal')+item('Ordenados','ordenados',pay.area==='ordenados'&&!employee);
  if(employee){
   const sections=employee.archiveOnly?payEmployeeSections.slice(0,2):payEmployeeSections;
   menu+='<div class="company-nav-section"><small>'+esc(employee.name)+'</small>'+sections.map(([key,label])=>item(label,'employee:'+key,pay.tab===key)).join('')+'</div>';
  }
- return menu+item('Custos com o Pessoal','custos',pay.area==='custos')+item('Contabilidade Express','express')+companyItem(payCompanySections.find(([key])=>key==='config'));
+ return menu+item('Custos com o Pessoal','custos',pay.area==='custos')+section('config');
 }
 async function payRequest(url,options={}){
  const r=await fetch(url,{cache:'no-store',...options});let d;try{d=await r.json()}catch{throw Error('Não foi possível ler os dados de ordenados.')}

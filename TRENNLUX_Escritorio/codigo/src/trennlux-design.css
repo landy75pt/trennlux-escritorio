@@ -307,3 +307,23 @@ html body:not(.taskio-payroll) :is(#companyPortrait,.pay-details-brand)>span{
   background:linear-gradient(145deg,#3a3126,#241f18)!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(236,195,67,.25)!important}
 html body:not(.taskio-payroll) #companyPortrait>span{width:36px;height:36px;font-size:13px}
 html body:not(.taskio-payroll) :is(#companyPortrait,.pay-details-brand)>img{border-radius:10px;background:#fff;padding:3px}
+
+/* ---------- Menu simplificado: grupos, empresa e Express ------------- */
+html body:not(.taskio-payroll) #side nav .nav-group{display:block;margin:16px 12px 4px;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8d7f6a!important}
+html body:not(.taskio-payroll) #side nav .nav-spacer{display:block;flex:1;min-height:14px;border-top:1px solid var(--t-side-line);margin:10px 6px 6px}
+html body:not(.taskio-payroll) #side nav .company-nav-back{color:var(--t-side-muted)!important;font-size:13px;min-height:34px;font-weight:500}
+html body:not(.taskio-payroll) #side nav .company-nav-label{margin:8px 0 8px;padding:10px 12px;border-radius:10px;background:rgba(236,195,67,.08)!important;border:1px solid rgba(236,195,67,.18)!important;color:#fff}
+html body:not(.taskio-payroll) #side nav .company-nav-label small{color:var(--t-gold)!important;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+html body:not(.taskio-payroll) #side nav .company-nav-label strong{font-weight:600;font-size:15px;color:#fff}
+html body:not(.taskio-payroll) #side nav .company-nav-express{justify-content:center;background:linear-gradient(180deg,#f3c75a,#e0a93a)!important;color:#28231c!important;font-weight:600;margin:0 0 4px}
+html body:not(.taskio-payroll) #side nav .company-nav-express:hover{filter:brightness(1.06);color:#28231c!important}
+html body:not(.taskio-payroll) #side nav .company-nav-section{margin:0 0 2px 14px;padding-left:8px;border-left:1px solid var(--t-side-line)!important}
+html body:not(.taskio-payroll) #side nav .company-nav-section>small{display:block;padding:6px 4px 2px;font-size:12px}
+@media (max-width:860px){
+  html body:not(.taskio-payroll) #side nav :is(.nav-group,.nav-spacer,.company-nav-label,.company-nav-express,.company-nav-back,.company-nav-section){grid-column:1/-1}
+  html body:not(.taskio-payroll) #side nav .nav-group{margin:10px 8px 2px}
+  html body:not(.taskio-payroll) #side nav .nav-spacer{display:none}
+}
+@media (max-width:860px){
+  html body:not(.taskio-payroll) #side.menu-open nav{position:static;max-height:none;padding:0;margin:0;background:none;border:0;box-shadow:none;overflow:visible}
+}
