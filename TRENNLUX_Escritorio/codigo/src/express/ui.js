@@ -302,7 +302,7 @@ document.addEventListener('change',async e=>{
 function clearPickerReturn(){try{localStorage.removeItem('express-picker-return')}catch{}}
 document.addEventListener('cancel',e=>{if(['attachFiles','attachDocs'].includes(e.target.id))clearPickerReturn()},true);
 clearPickerReturn();
-const theme=exEl('theme');try{theme.value=localStorage.getItem('trennlux-express-theme')||'auto'}catch{}
-function exSetTheme(){document.documentElement.dataset.theme=theme.value;try{localStorage.setItem('trennlux-express-theme',theme.value)}catch{}}
-theme.onchange=exSetTheme;exSetTheme();
+const exThemeButtons=document.querySelectorAll('[data-theme-choice]');
+function exSetTheme(value){const root=document.documentElement;if(value){root.dataset.theme=value;try{localStorage.setItem('trennlux-express-theme',value)}catch{}}exThemeButtons.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeChoice===root.dataset.theme)))}
+exThemeButtons.forEach(b=>b.onclick=()=>exSetTheme(b.dataset.themeChoice));exSetTheme();
 try{exData=await exRequest(exApiPath());exRender();await exResume()}catch(err){exNotice(err.message,true)}

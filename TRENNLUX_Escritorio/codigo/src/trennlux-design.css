@@ -300,3 +300,10 @@ html body:not(.taskio-payroll) .pay-company-text b{display:block;font-weight:600
   .pay-directory-head>button{width:100%}
 }
 .world-clocks figure:not([data-night]) .watch .w-brand{fill:#8a6420;stroke:rgba(90,60,15,.3)}
+
+/* Iniciais da empresa (sem logótipo) no cabeçalho e na ficha */
+html body:not(.taskio-payroll) :is(#companyPortrait,.pay-details-brand)>span{
+  display:grid!important;place-items:center;width:44px;height:44px;border-radius:12px!important;font-weight:700;font-size:15px;color:var(--t-gold)!important;
+  background:linear-gradient(145deg,#3a3126,#241f18)!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(236,195,67,.25)!important}
+html body:not(.taskio-payroll) #companyPortrait>span{width:36px;height:36px;font-size:13px}
+html body:not(.taskio-payroll) :is(#companyPortrait,.pay-details-brand)>img{border-radius:10px;background:#fff;padding:3px}
