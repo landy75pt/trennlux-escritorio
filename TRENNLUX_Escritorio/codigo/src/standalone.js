@@ -52,6 +52,7 @@ export default {async fetch(req,env,ctx){
   if(name&&standaloneAssets.includes(name))return r2Asset(env,'_assets/express/'+name+'.gz',name.endsWith('.wasm')?'application/wasm':name.endsWith('.traineddata')?'application/octet-stream':'application/javascript',true);
   if(url.pathname==='/escritorio/heic-1.6.7.js')return r2Asset(env,'_assets/heic-1.6.7.js','application/javascript',false);
  }
+ if(url.pathname==='/escritorio/mudanca'&&req.method==='GET')return moveRoute();
  if(url.pathname==='/escritorio/importar')return importRoute(req,env,url,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/');
  headers.set('oai-authenticated-user-id',String(env.OWNER_ID||'trennlux'));
  headers.set('oai-authenticated-user-email',email);

@@ -24,6 +24,6 @@ cut("const heicSource=",";\nconst sheetjsSource=","\"\"");
 const marker="export default {async fetch(req,env,ctx){";
 if(app.split(marker).length!==2)throw Error("entrada da aplicação não encontrada");
 const assets=fs.readdirSync("src/vendor/express").filter(n=>n.endsWith(".gz")).map(n=>n.slice(0,-3));
-fs.writeFileSync("worker/standalone.js",app.replace(marker,"const trennluxApp={async fetch(req,env,ctx){")+"\nconst standaloneAssets="+JSON.stringify(assets)+";\n"+fs.readFileSync("src/standalone-import.js","utf8")+"\n"+fs.readFileSync("src/standalone.js","utf8"));
+fs.writeFileSync("worker/standalone.js",app.replace(marker,"const trennluxApp={async fetch(req,env,ctx){")+"\nconst standaloneAssets="+JSON.stringify(assets)+";\n"+"const exportSource="+JSON.stringify(fs.readFileSync("../migracao/exportar.js","utf8"))+";\n"+fs.readFileSync("src/standalone-import.js","utf8")+"\n"+fs.readFileSync("src/standalone.js","utf8"));
 '
 echo "Built worker/standalone.js"
