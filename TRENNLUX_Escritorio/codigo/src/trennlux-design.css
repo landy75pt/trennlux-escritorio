@@ -285,14 +285,14 @@ html body:not(.taskio-payroll) .world-clocks time{color:var(--t-muted)}
 /* ---------- Relógios do mundo ---------------------------------------- */
 html body:not(.taskio-payroll) .world-clocks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,2vw,28px);padding:6px 0 2px!important;text-align:center}
 .world-clocks figure{margin:0;min-width:0;display:grid;justify-items:center;gap:12px;
-  --d1:#fffaf0;--d2:#e7d5b0;--w-track:rgba(70,52,26,.55);--w-sun:rgba(120,90,40,.07);--w-brand:#8a6420;--w-sec:#b4472a}
-.world-clocks figure.is-home{--d1:#4b3d2b;--d2:#120e0a;--w-track:rgba(240,215,160,.45);--w-sun:rgba(255,230,170,.05);--w-brand:#d8b260;--w-sec:#e0703f}
+  --d1:#fffaf0;--d2:#e7d5b0;--w-track:rgba(70,52,26,.55);--w-sun:rgba(120,90,40,.07);--w-brand:#8a6420;--w-sec:#b4472a;--w-brand-fill:#8a6420;--w-brand-stroke:rgba(90,60,15,.3)}
+.world-clocks figure.is-home{--d1:#4b3d2b;--d2:#120e0a;--w-track:rgba(240,215,160,.45);--w-sun:rgba(255,230,170,.05);--w-brand:#d8b260;--w-sec:#e0703f;--w-brand-fill:var(--wgl);--w-brand-stroke:rgba(80,55,15,.35)}
 html body:not(.taskio-payroll) .world-clocks svg.watch{width:100%;max-width:150px;height:auto;aspect-ratio:1;display:block;overflow:visible;
   filter:drop-shadow(0 10px 14px rgba(40,26,8,.28)) drop-shadow(0 2px 3px rgba(40,26,8,.3))!important;transition:transform .3s}
 .world-clocks figure:hover svg.watch{transform:translateY(-3px) rotate(-2deg)}
 .watch .w-sun{stroke:var(--w-sun)}
 .watch .w-track{stroke:var(--w-track)}
-.watch .w-brand{stroke:rgba(80,55,15,.35);stroke-width:.15}
+.watch .w-brand{fill:var(--w-brand-fill,var(--wgl));stroke:var(--w-brand-stroke);stroke-width:.15}
 .watch .w-sec{stroke:var(--w-sec);fill:var(--w-sec)}
 .watch .w-night{display:none}
 figure[data-night] .watch .w-night{display:inline}
@@ -334,7 +334,13 @@ html body:not(.taskio-payroll) .pay-company-text b{display:block;font-weight:600
   .pay-company-row .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
   .pay-directory-head>button{width:100%}
 }
-.world-clocks figure:not(.is-home) .watch .w-brand{fill:#8a6420;stroke:rgba(90,60,15,.3)}
+/* Tema escuro: o inverso — Zurique claro, os restantes escuros. */
+:root[data-theme=dark] .world-clocks figure{--d1:#4b3d2b;--d2:#120e0a;--w-track:rgba(240,215,160,.45);--w-sun:rgba(255,230,170,.05);--w-brand:#d8b260;--w-sec:#e0703f;--w-brand-fill:var(--wgl);--w-brand-stroke:rgba(80,55,15,.35)}
+:root[data-theme=dark] .world-clocks figure.is-home{--d1:#fffaf0;--d2:#e7d5b0;--w-track:rgba(70,52,26,.55);--w-sun:rgba(120,90,40,.07);--w-brand:#8a6420;--w-sec:#b4472a;--w-brand-fill:#8a6420;--w-brand-stroke:rgba(90,60,15,.3)}
+@media (prefers-color-scheme:dark){
+:root[data-theme=auto] .world-clocks figure{--d1:#4b3d2b;--d2:#120e0a;--w-track:rgba(240,215,160,.45);--w-sun:rgba(255,230,170,.05);--w-brand:#d8b260;--w-sec:#e0703f;--w-brand-fill:var(--wgl);--w-brand-stroke:rgba(80,55,15,.35)}
+:root[data-theme=auto] .world-clocks figure.is-home{--d1:#fffaf0;--d2:#e7d5b0;--w-track:rgba(70,52,26,.55);--w-sun:rgba(120,90,40,.07);--w-brand:#8a6420;--w-sec:#b4472a;--w-brand-fill:#8a6420;--w-brand-stroke:rgba(90,60,15,.3)}
+}
 
 /* Iniciais da empresa (sem logótipo) no cabeçalho e na ficha */
 html body:not(.taskio-payroll) :is(#companyPortrait,.pay-details-brand)>span{

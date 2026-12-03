@@ -103,7 +103,7 @@ function cityFace(i){
   '<g clip-path="url(#wclip'+i+')"><path d="M-86 -12C-60 -70 40 -98 86 -40V-90H-86Z" fill="url(#wglare'+i+')"/></g>'+
   '</svg>';
 }
-function worldPanel(){return '<section class="world-clocks" aria-label="Hora local">'+cityClocks.map(({city},i)=>'<figure id="wf'+i+'"'+(city==='Zurique'?' class="is-home"':'')+'>'+cityFace(i)+'<figcaption><span class="wc-city">'+city+'</span><time id="wt'+i+'"></time><small id="wo'+i+'"></small></figcaption></figure>').join('')+'</section>'}
+function worldPanel(){return '<section class="world-clocks" aria-label="Hora local">'+cityClocks.map(({city},i)=>'<figure id="wf'+i+'" style="--wgl:url(#wgl'+i+')"'+(city==='Zurique'?' class="is-home"':'')+'>'+cityFace(i)+'<figcaption><span class="wc-city">'+city+'</span><time id="wt'+i+'"></time><small id="wo'+i+'"></small></figcaption></figure>').join('')+'</section>'}
 let worldSweep=0;
 function sweepWorld(){
  if(!$('ws0')){worldSweep=0;return}
