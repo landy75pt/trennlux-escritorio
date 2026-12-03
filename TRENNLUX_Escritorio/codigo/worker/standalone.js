@@ -3311,7 +3311,7 @@ async function importEntry(req,env,prefix){
   return {result:await importPut(bucket,prefix+'express/'+a+'/ledger.json',JSON.stringify({...s,exSchema:3}))};
  }
  if(area==='express'&&parts.length===5&&c==='files')return {result:await importPut(bucket,prefix+'express/'+a+'/'+b+'/files/'+d,bytes)};
- if(area==='express'&&parts.length===3&&b==='evidence'&&/^[a-f0-9]{64}\.json$/.test(c)){
+ if(area==='express'&&parts.length===4&&b==='evidence'&&/^[a-f0-9]{64}\.json$/.test(c)){
   const v=await asJson();if(typeof v?.text!=='string')return {status:422,error:'Texto lido inválido.'};
   return {result:await importPut(bucket,prefix+'express/'+a+'/evidence/'+c.slice(0,-5),v.text)};
  }
