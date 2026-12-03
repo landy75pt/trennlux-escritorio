@@ -12,7 +12,7 @@ async function jwt(claims,kid='k1',key=pair.privateKey){
  return body+'.'+Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,new TextEncoder().encode(body))).toString('base64url');
 }
 const store=new Map();
-const bucket={async get(k){return store.has(k)?{text:async()=>store.get(k),json:async()=>JSON.parse(store.get(k)),etag:'e'}:null},async head(k){return store.has(k)?{}:null},async put(k,v){store.set(k,String(v));return {etag:'e'}},async delete(k){store.delete(k)},async list(){return {objects:[],truncated:false}}};
+const bucket={async get(k){return store.has(k)?{text:async()=>store.get(k),json:async()=>JSON.parse(store.get(k)),etag:'e'}:null},async head(k){return store.has(k)?{}:null},async put(k,v,o={}){if(o.onlyIf?.etagDoesNotMatch==='*'&&store.has(k))return null;store.set(k,v instanceof ReadableStream?await new Response(v).text():String(v));return {etag:'e'}},async delete(k){store.delete(k)},async list(){return {objects:[],truncated:false}}};
 const env={BUCKET:bucket,RAV_EXTRA_LOGIN:'paused',ACCESS_TEAM:'equipa',ACCESS_AUD:'aud-1',ALLOWED_EMAILS:'dono@example.invalid',OWNER_ID:'trennlux'};
 const origin='https://escritorio.example.invalid';
 const call=(path,headers={},e=env)=>worker.fetch(new Request(origin+path,{headers}),e,{waitUntil(){}});
@@ -39,4 +39,13 @@ bucket.get=(orig=>async k=>k==='_assets/express/eng.traineddata.gz'?{body:new Bl
 const asset=await call('/escritorio/express/assets/eng.traineddata',{'Cf-Access-Jwt-Assertion':await jwt({})});
 assert.equal(await asset.text(),'dados-ocr','recursos grandes vêm do R2');
 assert.equal((await call('/escritorio/express/assets/eng.traineddata')).status,403,'recursos também exigem sessão');
+const auth={'Cf-Access-Jwt-Assertion':await jwt({})};
+assert.equal((await call('/escritorio/importar',auth)).status,200,'página de importação');
+const post=(name,body,extra={})=>worker.fetch(new Request(origin+'/escritorio/importar',{method:'POST',headers:{...auth,Origin:origin,'X-RAV-Write':'1','X-Import-Path':encodeURIComponent(name),...extra},body}),env,{waitUntil(){}});
+assert.equal((await worker.fetch(new Request(origin+'/escritorio/importar',{method:'POST',headers:{...auth,'X-Import-Path':'files/x'},body:'x'}),env,{})).status,403,'importação exige origem');
+assert.equal((await post('../office/state.json','{}')).status,400,'caminhos inválidos recusados');
+assert.equal((await (await post('files/abc','um')).json()).result,'gravado');
+assert.equal((await (await post('files/abc','outro')).json()).result,'já existia','nunca substitui');
+assert.equal(store.get('trennlux/files/abc'),'um');
+assert.equal((await worker.fetch(new Request(origin+'/escritorio/importar',{method:'POST',headers:{Origin:origin,'X-RAV-Write':'1','X-Import-Path':'files/y'},body:'x'}),env,{})).status,403,'importar exige sessão do Access');
 console.log('standalone ok');
