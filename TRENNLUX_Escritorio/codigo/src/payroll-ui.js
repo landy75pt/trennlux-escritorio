@@ -1,5 +1,5 @@
 // The office directory owns identities. Payroll keeps only the company-specific fields.
-const pay = {companyId:'',lastOpenedCompanyId:'',companyIds:[],inactiveCompanyIds:[],directoryStatus:'active',directoryExpanded:false,state:null,rev:'',area:'empresa',tab:'dados',employeeId:'',month:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit'}).format(new Date()),query:'',span:'month',costs:null,source:null};
+const pay = {companyId:'',lastOpenedCompanyId:'',companyIds:[],inactiveCompanyIds:[],directoryStatus:'active',state:null,rev:'',area:'empresa',tab:'dados',employeeId:'',month:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit'}).format(new Date()),query:'',span:'month',costs:null,source:null};
 const payOptions=items=>items.map(x=>[String(x),String(x)]);
 const payButton=(text,a,id='',primary=false)=>btn(text,'pay-'+a,id,primary);
 const payEmployee=()=>pay.state?.employees?.[pay.employeeId];
@@ -21,23 +21,10 @@ function payEmbedded(){return Boolean(document.body?.classList?.contains?.('task
 function payCloseMenu(){ $('side').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false') }
 const payCompanySections=[['dados','Dados da empresa'],['arquivo','Documentos'],['seguros','Seguros e contribuições'],['config','Configurações salariais']];
 const payEmployeeSections=[['pessoa','Ficha do funcionário'],['processar','Processamento mensal'],['baixas','Doença e acidente'],['anexos','Anexos'],['historico','Histórico']];
-const payDirectoryLabels={active:'Empresas activas',inactive:'Empresas inactivas'};
+const payDirectoryLabels={active:'Empresas ativas',inactive:'Empresas inativas'};
 function payDirectoryCompanies(status){
  const ids=new Set(pay.companyIds),inactive=new Set(pay.inactiveCompanyIds);
  return clients().filter(c=>ids.has(c.id)&&inactive.has(c.id)===(status==='inactive'));
-}
-function payDirectoryMenu(){
- return '<div class="company-nav-section">'+Object.entries(payDirectoryLabels).map(([status,label])=>{
-  const current=status===pay.directoryStatus?' class="sel" aria-current="page"':'';
-  const expanded=status===pay.directoryStatus&&pay.directoryExpanded;
-  const groupId='pay-nav-'+status;
-  const toggle='<button type="button" data-act="pay-list" data-id="'+status+'" aria-expanded="'+expanded+'" aria-controls="'+groupId+'"'+current+'>'+label+'</button>';
-  const entries=expanded?payDirectoryCompanies(status).map(c=>{
-   const currentCompany=c.id===pay.lastOpenedCompanyId?' aria-current="true"':'';
-   return '<button type="button" data-act="pay-open" data-id="'+esc(c.id)+'"'+currentCompany+'>'+esc(c.name)+'</button>';
-  }).join(''):'';
-  return toggle+'<div id="'+groupId+'" class="company-nav-section" role="group" aria-label="'+label+'"'+(expanded?'':' hidden')+'>'+(expanded?(entries||'<small>Sem '+label.toLocaleLowerCase('pt-PT')+'.</small>'):'')+'</div>';
- }).join('')+'</div>';
 }
 function paySidebar(){
  if(screen!=='Contabilidade'||!pay.companyId||!pay.state||payEmbedded())return '';
@@ -86,14 +73,18 @@ function payPortrait(company){
  return company.logo?'<img alt="Logótipo" title="'+esc(name)+'" src="'+esc(company.logo)+'">':'<span title="'+esc(name)+'">'+esc(initials)+'</span>';
 }
 function payDirectory(){
- return '<div class="row"><h1>'+payDirectoryLabels[pay.directoryStatus]+'</h1></div><section><label>Pesquisar empresa<input type="search" id="pay-filter" value="'+esc(pay.query)+'"></label><div id="pay-companies">'+payCompanyList()+'</div></section>';
+ const inactive=pay.directoryStatus==='inactive',count=status=>payDirectoryCompanies(status).length;
+ const toggle=inactive?'<button type="button" data-act="pay-list" data-id="active">← Voltar às empresas ativas</button>'
+  :'<button type="button" data-act="pay-list" data-id="inactive">Ver empresas inativas ('+count('inactive')+')</button>';
+ return '<div class="row pay-directory-head"><div><h1>Contabilidade</h1><p class="muted">'+payDirectoryLabels[pay.directoryStatus]+' · '+count(pay.directoryStatus)+'</p></div>'+toggle+'</div>'+
+  '<section class="pay-directory"><label>Pesquisar empresa<input type="search" id="pay-filter" value="'+esc(pay.query)+'"></label><div id="pay-companies">'+payCompanyList()+'</div></section>';
 }
 function payExpressLink(id){return '<a class="btn primary" href="/escritorio/express/'+encodeURIComponent(id)+'">Contabilidade Express</a>'}
 function payCompanyList(){
  const query=pay.query.trim().toLocaleLowerCase('pt-PT');
  const items=payDirectoryCompanies(pay.directoryStatus).filter(c=>c.name.toLocaleLowerCase('pt-PT').includes(query));
  const empty=query?'Sem empresas correspondentes.':'Sem '+payDirectoryLabels[pay.directoryStatus].toLocaleLowerCase('pt-PT')+'.';
- return items.map(c=>'<div class="item row"><div><b>'+esc(c.name)+'</b><div class="minor muted">'+esc([c.street,c.postcode,c.town].filter(Boolean).join(' · '))+'</div></div>'+'<div class="actions">'+payExpressLink(c.id)+payButton('Abrir','open',c.id)+'</div></div>').join('')||'<p class="muted">'+empty+'</p>';
+ return items.map(c=>'<div class="item row pay-company-row"><span class="pay-company-mark" aria-hidden="true">'+esc(c.name.split(/\s+/).filter(w=>/\p{L}/u.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase())+'</span><div class="pay-company-text"><b>'+esc(c.name)+'</b><div class="minor muted">'+esc([c.street,c.postcode,c.town].filter(Boolean).join(' · '))+'</div></div>'+'<div class="actions">'+payExpressLink(c.id)+payButton('Abrir','open',c.id)+'</div></div>').join('')||'<p class="muted">'+empty+'</p>';
 }
 function payPicker(){return '<div class="actions pay-toolbar"><label>Período<input type="month" id="pay-month" required value="'+esc(pay.month)+'"></label></div>'}
 function payCompanyDetails(c,embedded){
@@ -276,13 +267,10 @@ async function payAction(a,k){
  }
  case 'list':{
   const directoryStatus=k==='inactive'?'inactive':'active';
-  const inDirectory=screen==='Contabilidade'&&!pay.companyId;
-  const directoryExpanded=Boolean(k)&&!(inDirectory&&pay.directoryStatus===directoryStatus&&pay.directoryExpanded);
-  const directory=inDirectory&&k?pay:await payRequest('/escritorio/payroll');
+  const directory=screen==='Contabilidade'&&!pay.companyId&&k?pay:await payRequest('/escritorio/payroll');
   const {companyIds,inactiveCompanyIds=[]}=directory;
-  Object.assign(pay,{companyIds,inactiveCompanyIds,directoryStatus,directoryExpanded,companyId:'',state:null,employeeId:'',query:''});
+  Object.assign(pay,{companyIds,inactiveCompanyIds,directoryStatus,companyId:'',state:null,employeeId:'',query:''});
   screen='Contabilidade';render();
-  if(k)$('nav').querySelector('[data-act="pay-list"][data-id="'+directoryStatus+'"]')?.focus();
   break;
  }
  case 'open':await payOpen(k);break;
