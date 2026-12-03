@@ -1,0 +1,12 @@
+# TRENNLUX Escritório — Worker na Cloudflare (o mesmo nome do Worker em produção).
+# O código publicado está em cloudflare/standalone.js e é enviado tal como está (sem empacotar).
+name = "trennlux-escritorio"
+main = "cloudflare/standalone.js"
+compatibility_date = "2026-12-01"
+no_bundle = true
+# Manter as variáveis e segredos já configurados no painel da Cloudflare (ACCESS_*, ALLOWED_EMAILS, OWNER_ID, RAV_*, …).
+keep_vars = true
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "trennlux-escritorio"
