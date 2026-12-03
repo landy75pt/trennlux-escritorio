@@ -1,15 +1,19 @@
-// Menu principal em três grupos curtos; Configurações fica sempre no fim.
+// Menu principal organizado pelo trabalho do dia a dia:
+// atendimento a particulares (clientes, RAV, documentos, caixa) e
+// contabilidade das empresas. Configurações fica sempre no fim.
 const officeSections=[
  ['Início',''],
- ['#Escritório'],['Clientes','clientes'],['Caixa','caixa'],['Documentos','documentos'],['RAV Assist','/escritorio/rav'],
- ['#Finanças'],['Contabilidade','contabilidade'],['Impostos','impostos'],
+ ['#Atendimento'],['Clientes','clientes'],['RAV Assist','/escritorio/rav'],['Documentos','documentos'],['Caixa','caixa'],
+ ['#Contabilidade'],['Contabilidade','contabilidade'],['Impostos','impostos'],
  ['#'],['Configurações','configuracoes']
 ];
+// Nome mostrado no menu quando difere do nome interno do ecrã.
+const officeLabels={Contabilidade:'Empresas'};
 function officeNavigation(active,companyMenu=''){
  const link=(label,path,local)=>{
   const selected=active===label?' class="sel" aria-current="page"':'';
   const action=local?' data-act="tab" data-id="'+label+'"':'';
-  return '<a href="'+path+'"'+selected+action+'>'+label+'</a>';
+  return '<a href="'+path+'"'+selected+action+'>'+(officeLabels[label]||label)+'</a>';
  };
  const links=officeSections.map(([label,key])=>{
   if(label.startsWith('#'))return label.length>1?'<small class="nav-group">'+label.slice(1)+'</small>':'<span class="nav-spacer" aria-hidden="true"></span>';
