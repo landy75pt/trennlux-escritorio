@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const read=p=>fs.readFileSync(p,'utf8');
-export const withButtons=html=>html.replace('/*TRENNLUX_BUTTONS*/',()=>read('src/trennlux-buttons.css')).replace('/*OFFICE_CLOCK*/',()=>read('src/office-clock.js'));
+export const withButtons=html=>html.replace('/*TRENNLUX_BUTTONS*/',()=>read('src/trennlux-buttons.css')).replace('/*TRENNLUX_DESIGN*/',()=>read('src/trennlux-design.css')).replace('/*OFFICE_CLOCK*/',()=>read('src/office-clock.js'));
 const logo='data:image/png;base64,'+fs.readFileSync('src/trennlux-logo.png').toString('base64');
 function officePage(template,title,moduleStyles=''){
  const shell=read('src/office-shell.html')
