@@ -1,0 +1,249 @@
+TRENNLUX ESCRITÓRIO — PACOTE PARA CLAUDE CODE
+Preparado e verificado em 02.12.2026 | Português de Portugal
+
+1. ONDE ESTÁ O PROJETO
+
+Aplicação: TRENNLUX Escritório
+Nome registado no ChatGPT Sites: RAV Assist · Trennlux
+Escritório: https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio
+RAV integrado: https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio/rav
+Conta titular confirmada: silva@trennlux.ch
+Acesso publicado: apenas o titular, sem visitantes externos nem editores adicionais.
+
+Projeto Sites: appgprj_6b01ab62d5d08191afbf7ebadeaf48d7
+Versão publicada confirmada: 136
+Publicação concluída: 30.11.2026
+Commit exportado: f3f4c568b837ed377d6d0cc172e89c581f2d7721
+Branch de origem: main
+Repositório Git de origem:
+https://git.chatgpt-team.site/26573b9d-856c-4483-842f-cb4ea204fb05/appgprj_6b01ab62d5d08191afbf7ebadeaf48d7.git
+
+É um repositório interno do ChatGPT Sites. O endereço não concede acesso público nem equivale a um repositório GitHub. Este pacote permite ao Claude Code ler e executar localmente o código sem clonar esse repositório. Não foi confirmada uma cópia independente no GitHub.
+
+2. COMO ENTREGAR AO CLAUDE CODE
+
+Descomprimir o ZIP e abrir a pasta TRENNLUX_Escritorio no ambiente onde se utiliza Claude Code. O ficheiro CLAUDE.md contém o ponto de partida. Entregar a mensagem de INSTRUCAO_PARA_CLAUDE_CODE.txt ou pedir que leia CLAUDE.md, este ficheiro e documentacao/.
+
+A pasta codigo/ contém os 126 ficheiros versionados do commit publicado, com os recursos de OCR, formulários, ícones, bibliotecas e licenças. O histórico .git e as credenciais temporárias da sessão não acompanham a exportação.
+
+A documentação de transferência foi acrescentada fora de codigo/. O README.md original dentro do código é o texto antigo do starter; o mapa técnico explica o processo de build real.
+
+3. O QUE INCLUI
+
+- Código-fonte e recursos da aplicação principal.
+- Código do consumidor Python da Contabilidade Express.
+- Utilitário local de arquivo/scanner e código do relay GMX.
+- Contexto funcional e decisões anteriores relevantes.
+- Mapa técnico de módulos, rotas, armazenamento e integrações.
+- Identificação do projeto, versão e repositório de origem.
+- Configuração publicada não secreta e inventário dos segredos necessários.
+- Definições e instruções completas das duas automações associadas.
+- Resultado da validação local e revisão dos ficheiros exportados.
+- Manifesto SHA-256 para conferir a integridade da entrega.
+
+4. ACESSOS E DADOS
+
+Consultar documentacao/ACESSOS_E_CONFIGURACAO.txt. O pacote identifica os acessos existentes e os valores públicos confirmados.
+
+Os valores secretos EXPRESS_WORKER_HASH, RAV_RELAY_TOKEN e RAV_SCHEDULE_HASH foram ocultados pelo fornecedor na leitura da configuração. A chave privada SMTP2GO e o token privado da integração Taskio não estão no código: o código prevê o seu armazenamento nos objetos R2 indicados no mapa técnico. Os respetivos valores não foram exportados.
+
+O acesso de produção continua associado à conta ChatGPT do titular. O ficheiro ZIP não autentica o Claude Code no site, no R2, no SMTP2GO ou no Supabase. As credenciais temporárias de transporte do Sites não constituem uma conta permanente que possa ser passada para outro programa.
+
+Este pacote NÃO é um backup dos dados operacionais. Não inclui os objetos R2 com clientes, extratos, salários, anexos, documentos, resultados ou segredos. A estrutura desses dados está documentada. A exportação existente da interface "Exportar dados do escritório" inclui apenas office + rav; não inclui a totalidade de payroll, Express e binários. Uma migração de dados precisa de uma exportação própria desses objetos e da configuração correspondente.
+
+5. EXECUÇÃO LOCAL
+
+Pré-requisitos verificados: Node.js, Bash e python3.
+Ambiente usado para validar esta cópia: Node v24.22.3 e Python 3.12.16.
+O package.json não declara dependências npm; os recursos de browser estão incluídos no repositório.
+
+Dentro de codigo/:
+
+  npm run build
+  npm run validate
+  npm test
+  npm run dev -- --host 127.0.0.1 --port 3000
+
+Depois abrir:
+http://127.0.0.1:3000/escritorio
+
+O build usa Bash e chama python3. No Windows, confirmar que ambos estão disponíveis na shell utilizada. O preview usa dados fictícios em memória e bloqueia pedidos externos. Não mostra os documentos reais do escritório e não valida as integrações de produção.
+
+O consumidor Python de OCR tem dependências próprias em express-worker/requirements.txt e precisa do executável Tesseract. Não é necessário executar esse consumidor para analisar o código ou abrir o preview.
+
+6. VALIDAÇÃO EFETUADA
+
+A cópia exportada foi construída com sucesso. npm test terminou com 24 testes aprovados e 0 falhas. npm run validate confirmou um módulo ESM com export default.fetch válido.
+
+Os testes usam fixtures/mocks e não comprovam a conclusão da fila real, a conciliação de 2025, a correção de salários reais ou o envio de candidaturas. Não foram alterados dados, acessos, segredos, automações ou publicações de produção nesta preparação.
+
+A revisão não identificou segredos operacionais pelas assinaturas verificadas no snapshot. O código contém referências ao negócio e fixtures; não é apresentado como uma versão anonimizada. Ver pormenores em documentacao/REVISAO_EXPORTACAO.txt.
+
+7. PRIORIDADES PARA A ANÁLISE
+
+A prioridade recente do Carlos é a Contabilidade Express da transportadora, exercício 2025: leitura dos documentos, classificação sustentada, reconhecimento de salários/reembolsos, conciliação e continuidade com a aplicação fechada.
+
+Separar o que está implementado no código, o que foi verificado em testes e o que falta confirmar com os dados reais. Não atribuir aos extratos reais os números de antigos ensaios sintéticos.
+
+O mapa técnico assinala a diferença entre o plano inicial do código (receitas 3400 e 6200 despesas de viaturas) e a indicação do Carlos para recebimentos 1020/6200. Inspecionar o plano efetivamente guardado da empresa antes de alterar qualquer classificação.
+
+Este pacote é uma entrega para análise e continuidade do projeto existente. O trabalho de produção e o acesso aos dados reais têm de usar os serviços e identidades autorizados do titular.
+
+
+
+TRENNLUX ESCRITÓRIO — ACESSOS E CONFIGURAÇÃO
+Verificado em 02.12.2026
+
+A. ACESSO À APLICAÇÃO
+
+Escritório:
+https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio
+RAV:
+https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio/rav
+
+Conta titular: silva@trennlux.ch
+Nome do titular no Sites: José Carlos Gonçalves Ferreira Da Silva
+Política atual: custom, com o titular como único utilizador autorizado.
+Visitantes externos: 0. Editores adicionais: 0.
+A palavra-passe da conta ChatGPT não é devolvida pelos conectores e não consta desta entrega.
+
+A configuração RAV_EXTRA_LOGIN=paused desativa a segunda camada interna de password/passkey, mas o login ChatGPT Sites continua obrigatório. Abrir o URL no Claude Code não lhe concede automaticamente a identidade do titular.
+
+B. LOCALIZAÇÃO DO CÓDIGO E PUBLICAÇÃO
+
+Projeto: appgprj_6b01ab62d5d08191afbf7ebadeaf48d7
+Título no Sites: RAV Assist · Trennlux
+Repositório: appgrepo_b3f05bbbca0481918d3fce970778b513
+Fornecedor do repositório: cloudflare_artifact
+Branch: main
+Remote:
+https://git.chatgpt-team.site/26573b9d-856c-4483-842f-cb4ea204fb05/appgprj_6b01ab62d5d08191afbf7ebadeaf48d7.git
+Commit: f3f4c568b837ed377d6d0cc172e89c581f2d7721
+Versão: 136
+
+O acesso Git obtido pela integração Sites é temporário e limitado ao repositório. Não é uma palavra-passe permanente. O pacote contém o snapshot do código para utilização local independente desse acesso. Uma ligação GitHub autónoma não foi confirmada.
+
+Para atualizar o projeto original através do ambiente autorizado, os mecanismos Sites são get_site, create_source_repository_write_credential, abertura do repositório e o fluxo de publicação do mesmo project_id. O Claude Code externo não recebe essas ferramentas por abrir este pacote. Não substituir o project_id por um identificador inventado.
+
+C. CONFIGURAÇÃO PUBLICADA — REVISÃO 8
+
+Valores não secretos confirmados:
+
+GMX_RELAY_URL = https://rav-assist-gmx.silva-4d2.workers.dev/
+RAV_EXTRA_LOGIN = paused
+RAV_MAIL_FROM = info@trennlux.ch
+
+Segredos presentes, com valor ocultado pelo fornecedor:
+
+EXPRESS_WORKER_HASH
+RAV_RELAY_TOKEN
+RAV_SCHEDULE_HASH
+
+Última atualização de configuração devolvida: 2026-11-30T17:54:20.799605+00:00.
+O inventário atual é configuracao/estado_verificado.json.
+configuracao/variaveis_ambiente.example é um modelo informativo, não um ficheiro que o código carregue automaticamente.
+
+O código também reconhece RAV_MAIL_API_KEY e PAYROLL_TASKIO_PAIR. Estas variáveis não apareceram no inventário publicado consultado; isso não prova a ausência da configuração equivalente guardada no R2.
+
+D. ARMAZENAMENTO E DADOS
+
+O manifesto declara r2:"BUCKET" e d1:null. A aplicação principal usa objetos JSON e binários em R2. A conta Cloudflare, o identificador físico do bucket e as credenciais administrativas de R2 não foram disponibilizados por esta consulta Sites.
+
+O prefixo dos dados de cada utilizador é:
+P = encodeURIComponent(oai-authenticated-user-id) + "/"
+
+Principais caminhos:
+P + office/state.json
+P + office/backups/
+P + clients/
+P + files/
+P + payroll/companies/
+P + express/{companyId}/ledger.json
+P + express/{companyId}/{projectId}/files/
+P + payroll-integrations/taskio.json
+P + mail-settings/central
+
+O mapa técnico inclui os restantes caminhos e os requisitos de concorrência. Uma exportação integral exige os objetos de estado, os binários, as relações e as configurações necessárias. Não foram exportados dados operacionais nesta entrega.
+
+Uma leitura de API pode ter efeitos de migração: GET /escritorio/api pode normalizar e persistir nomes/documentos. Analisar o handler antes de considerar uma consulta estritamente sem escrita.
+
+E. TASKIO / SAUBERLUX
+
+A integração de horas/ordenados usa:
+https://dmmirwsxbvsyxcpioeqp.supabase.co/rest/v1/rpc/payroll_period_snapshot
+
+A publishable key consta do código de src/payroll-sync.js e é uma chave pública. O acesso à integração exige adicionalmente o token privado do header x-taskio-payroll e o tenant esperado. Esses dados e os mapeamentos são guardados em:
+P + payroll-integrations/taskio.json
+
+A configuração opcional PAYROLL_TASKIO_PAIR suporta uma associação previamente provisionada. O valor não estava presente na configuração Sites consultada.
+
+O código também contém um redirecionamento de determinados bookmarks Sauberlux para:
+https://taskio-wdw0.onrender.com/?view=salarios
+
+Este pacote inclui o código da integração; não inclui o repositório, a base de dados ou os acessos administrativos do Taskio.
+
+F. E-MAIL — SMTP2GO E RELAY GMX
+
+O percurso principal de envio em src/mail.js usa:
+https://eu-api.smtp2go.com/v3/
+
+A chave privada SMTP2GO pode vir de RAV_MAIL_API_KEY ou do objeto:
+P + mail-settings/central
+
+No R2, a chave é cifrada com AES-GCM. A derivação usa RAV_RELAY_TOKEN e a cifra associa os dados ao prefixo do utilizador. Uma migração tem de preservar o acesso à chave correspondente ou reconfigurar o remetente de forma validada. Mudar apenas RAV_RELAY_TOKEN pode impedir a leitura da configuração cifrada existente.
+
+O relay GMX é um Worker separado. O código está em gmx/ e o URL configurado é:
+https://rav-assist-gmx.silva-4d2.workers.dev/
+
+Esse relay usa RAV_RELAY_TOKEN. A existência do código/URL não comprova o seu funcionamento atual. A palavra-passe GMX e as credenciais da conta SMTP2GO não foram obtidas nesta preparação.
+
+G. AUTOMAÇÕES E PROCESSADOR EXPRESS
+
+As duas tarefas associadas estão ativas na configuração consultada:
+
+1. Processar a fila da Contabilidade Express
+   ID: Automation_c06159ab02408191a7b0f35736134aeb
+   Frequência: horária.
+   Definição completa: configuracao/automacao_contabilidade_express.json
+
+2. Procuras de emprego dos clientes RAV
+   ID: Automation_c87db1d2e95081918fc380461636e130
+   Segunda, quarta e sexta, 08:00 Europe/Zurich.
+   Definição completa: configuracao/automacao_rav_assist.json
+
+Essas tarefas são geridas no ChatGPT. Copiar o código não cria as mesmas tarefas no Claude Code ou noutro servidor.
+
+O consumidor Express usa Python, PyMuPDF, Pillow e Tesseract. A automação obtém a origem e a credencial de acesso da integração Sites, envia OAI-Sites-Authorization e a prova X-Express-Worker, e processa a fila. O código e a derivação estão em express-worker/process.py; EXPRESS_WORKER_HASH guarda a verificação correspondente. A tarefa RAV usa um mecanismo semelhante com X-RAV-Schedule e RAV_SCHEDULE_HASH.
+
+Os valores de sessão não são incluídos no pacote. Num ambiente externo, é necessário configurar um mecanismo autorizado de autenticação e agendamento para o destino escolhido; um URL e os nomes das variáveis não substituem essas credenciais.
+
+H. O QUE O CLAUDE CODE PODE FAZER COM ESTA ENTREGA
+
+Pode ler todo o snapshot exportado, analisar a arquitetura, executar os testes, construir a aplicação e abrir o preview local. Pode preparar propostas ou alterações locais com base no código.
+
+O acesso aos registos reais, envios, armazenamento e publicação depende de credenciais/autorização próprias dos serviços. Os valores ocultos e os dados operacionais ausentes estão identificados acima, sem os substituir por valores inventados.
+
+
+
+Quero que analises o meu projeto existente TRENNLUX Escritório. Abre a pasta TRENNLUX_Escritorio deste pacote e começa por ler CLAUDE.md, LEIA_PRIMEIRO.txt e os documentos de contexto funcional, mapa técnico e acessos.
+
+O código completo da versão publicada 136 está em codigo/, commit f3f4c568b837ed377d6d0cc172e89c581f2d7721. A aplicação está no ChatGPT Sites com o nome histórico "RAV Assist · Trennlux":
+https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio
+
+O objetivo é compreender o estado real e continuar a aplicação existente, sobretudo a Contabilidade Express da transportadora para 2025. O projeto também inclui clientes, arquivo, ordenados e RAV Assist. O Taskio da Sauberlux é outra aplicação, com uma integração de horas/ordenados documentada neste código.
+
+Começa pela cópia local e apresenta:
+1. A estrutura real do projeto e as dependências externas.
+2. O que está implementado e o que os testes comprovam.
+3. Os problemas concretos ou inconsistências que encontres.
+4. Os acessos e os dados de produção que ainda são necessários para validar o funcionamento real.
+5. Uma proposta ordenada das correções e dos passos para concluir o trabalho.
+
+Preserva a separação por empresa e projeto, as correções manuais e o histórico. Na contabilidade, trata CS/UBS como a mesma conta quando os documentos o confirmam; distingue salários, reembolsos e movimentos privados do titular. A regra dos CHF 700 é contextual para pagamentos a funcionários, não geral para todas as despesas.
+
+Consulta as instruções completas das automações incluídas no pacote. A sua existência e os testes locais não provam que os documentos reais estejam todos processados.
+
+A autenticação de produção depende da minha conta ChatGPT e os segredos estão identificados no guia de acessos. Não interpretes valores ocultos ou exemplos como chaves válidas. O pacote dá acesso ao código; os dados operacionais estão no R2 e não foram exportados.
+
+Comunica comigo em português de Portugal. Dá-me conclusões concretas, distinguindo código, teste, requisito e estado de produção.
+
