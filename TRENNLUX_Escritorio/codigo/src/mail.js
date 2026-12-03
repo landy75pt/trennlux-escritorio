@@ -59,20 +59,19 @@ function scheduledMailMissing(a){
  return missing;
 }
 async function sendMail(req,env,bucket,prefix,id){
- const legacy=req.legacyTest===true,cfg=legacy?{}:await mailConfig(env,bucket,prefix);
- if(legacy?(!env.GMX_RELAY_URL||!env.RAV_RELAY_TOKEN):(!cfg.apiKey||!mailAddress.test(cfg.from)))return json({error:'Falta ativar o remetente central do escritório.'},503);
+ const cfg=await mailConfig(env,bucket,prefix);
+ if(!cfg.apiKey||!mailAddress.test(cfg.from))return json({error:'Falta ativar o remetente central do escritório.'},503);
  const data=await req.json(),entry=await bucket.get(prefix+'clients/'+id);
  if(!entry)return json({},404);
  const c=await entry.json();
  if(c.deleted)return json({},404);
  const a=c.apps.find(x=>x.id===data.appId);
  if(!a||!c.active||a.proof||a.sentDate||!idOK(a.id))return json({error:'Candidatura indisponível ou já enviada.'},409);
- const reply=(c.profile?.email||c.gmxAddress||'').trim(),from=legacy?reply:cfg.from;
+ const reply=(c.profile?.email||c.gmxAddress||'').trim(),from=cfg.from;
  const to=req.scheduled?a.contactEmail:data.to,subject=a.kind==='spontaneous'?'Spontane Bewerbung':data.subject,body=data.body;
  if(req.scheduled&&!scheduledMailReady(a))return json({error:'Falta o anúncio verificado ou os anexos da candidatura.'},422);
  if(!mailAddress.test(reply)||!mailAddress.test(to)||!c.name?.trim()||
-    typeof subject!=='string'||!subject.trim()||subject.length>160||typeof body!=='string'||!body.trim()||body.length>30000||
-    (legacy&&(!data.password||typeof data.password!=='string')))return json({error:'Confirma o nome e o e-mail do cliente, o destinatário, o assunto e a mensagem.'},400);
+    typeof subject!=='string'||!subject.trim()||subject.length>160||typeof body!=='string'||!body.trim()||body.length>30000)return json({error:'Confirma o nome e o e-mail do cliente, o destinatário, o assunto e a mensagem.'},400);
  const key=prefix+'mail/'+id+'/'+a.id, prior=await bucket.get(key);
  async function finish(result){
   const latest=await bucket.get(prefix+'clients/'+id),updated=await latest.json();
@@ -103,16 +102,11 @@ async function sendMail(req,env,bucket,prefix,id){
  if(!lock)return json({error:'Já existe uma tentativa de envio.'},409);
  let response, upstreamStatus;
  try{
-  if(legacy){
-   const r=await fetch(env.GMX_RELAY_URL,{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+env.RAV_RELAY_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({from,to,password:data.password,message})});
-   upstreamStatus=r.status;if(r.ok)response=await r.json();
-  }else{
-   const r=await fetch('https://eu-api.smtp2go.com/v3/email/mime',{method:'POST',redirect:'manual',headers:{'X-Smtp2go-Api-Key':cfg.apiKey,'Content-Type':'application/json'},body:JSON.stringify({mime_email:mailBase64(encoder.encode(message)),fastaccept:false})});
-   upstreamStatus=r.status;
-   const payload=await r.json(),out=payload?.data;
-   if(r.ok&&out?.succeeded===1&&out.failed===0)response={state:'accepted',receipt:out.email_id||payload.request_id};
-   else if(out?.failed===1||out?.error_code||[400,401,403,422].includes(r.status))response={state:'rejected',code:String(out?.error_code||'').replace(/[^a-z0-9_.-]/gi,'').slice(0,80)};
-  }
+  const r=await fetch('https://eu-api.smtp2go.com/v3/email/mime',{method:'POST',redirect:'manual',headers:{'X-Smtp2go-Api-Key':cfg.apiKey,'Content-Type':'application/json'},body:JSON.stringify({mime_email:mailBase64(encoder.encode(message)),fastaccept:false})});
+  upstreamStatus=r.status;
+  const payload=await r.json(),out=payload?.data;
+  if(r.ok&&out?.succeeded===1&&out.failed===0)response={state:'accepted',receipt:out.email_id||payload.request_id};
+  else if(out?.failed===1||out?.error_code||[400,401,403,422].includes(r.status))response={state:'rejected',code:String(out?.error_code||'').replace(/[^a-z0-9_.-]/gi,'').slice(0,80)};
  }catch{}
  if(response?.state==='rejected'||[400,401,403,422].includes(upstreamStatus)){await bucket.delete(key);return json({error:'O serviço de envio recusou o pedido. '+(response?.code||'Confirma o remetente e o destinatário.')},422)}
  if(response?.state!=='accepted')return json({error:'Sem confirmação de envio. Verifica a receção antes de repetir.'},409);

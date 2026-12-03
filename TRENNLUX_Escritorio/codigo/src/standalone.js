@@ -1,4 +1,4 @@
-// Entrada para alojamento próprio na Cloudflare (fora do ChatGPT Sites).
+// Entrada para alojamento próprio na Cloudflare (Cloudflare Workers, R2 e Access).
 // A identidade passa a vir do Cloudflare Access: o pedido só chega à aplicação
 // com um JWT válido do Access, assinado pela equipa configurada, para a
 // aplicação certa (AUD) e de um e-mail autorizado. Sem isso, nada passa.
@@ -83,7 +83,6 @@ export default {async fetch(req,env,ctx){
   if(url.pathname==='/escritorio/heic-1.6.7.js')return r2Asset(env,'_assets/heic-1.6.7.js','application/javascript',false);
  }
  if(url.pathname==='/escritorio/automacao')return automationKeyRoute(req,env,url);
- if(url.pathname==='/escritorio/mudanca'&&req.method==='GET')return moveRoute();
  if(url.pathname==='/escritorio/importar')return importRoute(req,env,url,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/');
  headers.set('oai-authenticated-user-id',String(env.OWNER_ID||'trennlux'));
  headers.set('oai-authenticated-user-email',email);

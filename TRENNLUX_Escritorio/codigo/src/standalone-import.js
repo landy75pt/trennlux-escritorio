@@ -110,30 +110,3 @@ $('go').onclick=async()=>{
 </script></html>`;
 // Página da mudança, pensada para o iPhone: cria o marcador «Exportar TRENNLUX»
 // sem computador e explica a exportação e a importação passo a passo.
-function moveRoute(){
- const code='javascript:'+encodeURIComponent(exportSource.split('\n').filter(l=>!l.trim().startsWith('//')).join('\n'));
- return new Response(movePage.replace('__CODE__',()=>JSON.stringify(code).replace(/</g,'\\u003c')),{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-}
-const movePage=`<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mudança · TRENNLUX Escritório</title>
-<style>*{box-sizing:border-box}body{font:17px/1.5 -apple-system,system-ui;background:#f6f2ec;color:#221d17;max-width:620px;margin:0 auto;padding:24px 18px 60px}h1{font-size:26px;margin:8px 0 4px}
-.step{background:#fff;border:1px solid #e7dfd3;border-radius:16px;padding:16px 18px;margin:14px 0}.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2f2920;color:#ecc343;font-weight:700;margin-right:8px}
-h2{font-size:19px;margin:0 0 8px;display:flex;align-items:center}ol{padding-left:22px;margin:6px 0}li{margin:6px 0}
-.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:700;padding:14px;border-radius:14px;border:1px solid #b8821f;background:linear-gradient(180deg,#f3c75a,#e0a93a);color:#28231c;text-decoration:none;margin-top:10px}
-.ok{color:#2e7d32;font-weight:600}.muted{color:#736a5f;font-size:15px}</style>
-<h1>Mudança dos dados</h1><p class="muted">Faz-se uma só vez, no iPhone, no <b>Safari</b>. Se abriste esta página dentro de outra app, abre-a primeiro no Safari.</p>
-<div class="step"><h2><span class="n">1</span>Copiar o botão de exportação</h2>
-<button class="btn" id="copy">Copiar código</button><p id="copied" class="ok" hidden>Copiado. Segue para o passo 2.</p></div>
-<div class="step"><h2><span class="n">2</span>Guardar como marcador</h2><ol>
-<li>Nesta página, toca em <b>Partilhar</b> (o quadrado com a seta para cima) e depois em <b>Adicionar marcador</b> → <b>Guardar</b>.</li>
-<li>Toca no ícone <b>Marcadores</b> (o livro aberto) → <b>Editar</b> e toca no marcador que acabaste de criar.</li>
-<li>Muda o nome para <b>Exportar TRENNLUX</b>.</li>
-<li>Apaga o endereço que lá está, toca no campo, escolhe <b>Colar</b> e depois <b>OK</b>.</li></ol></div>
-<div class="step"><h2><span class="n">3</span>Exportar do programa antigo</h2><ol>
-<li>Abre o programa antigo: <a href="https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio">rav-assist-trennlux…chatgpt.site/escritorio</a> (com a sessão iniciada).</li>
-<li>Toca na barra de endereço, escreve <b>Exportar</b> e toca no marcador <b>Exportar TRENNLUX</b> que aparece na lista.</li>
-<li>Aparece uma caixa escura em baixo. Espera por <b>«Concluído»</b> e toca em <b>Transferir</b> quando o iPhone perguntar.</li></ol>
-<p class="muted">O ficheiro fica em Ficheiros › Transferências. A exportação só lê: não altera nada no programa antigo.</p></div>
-<div class="step"><h2><span class="n">4</span>Importar aqui</h2>
-<a class="btn" href="/escritorio/importar">Abrir a importação</a>
-<p class="muted">Toca em <b>Escolher ficheiro</b> → <b>Procurar</b> → <b>Transferências</b>, escolhe <b>TRENNLUX-dados-…zip</b> e toca em <b>Importar</b>.</p></div>
-<script>const code=__CODE__;document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code)}catch{const t=document.createElement('textarea');t.value=code;document.body.append(t);t.select();document.execCommand('copy');t.remove()}document.getElementById('copied').hidden=false};</script></html>`;

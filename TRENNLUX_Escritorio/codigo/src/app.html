@@ -1,5 +1,5 @@
 <!--OFFICE_SHELL--><div class="office-workspace"><main class="rav-workspace"><div class="rav-tools screenOnly"><h1>RAV Assist</h1><button hidden id="deviceKey" data-action="register">Ativar Face ID</button><button id="lockApp">Bloquear</button></div><div class="rav-process-tools screenOnly"><button hidden id="home">Voltar à lista</button><a hidden id="officeClient">Ficha do Escritório</a></div><section id="directory" hidden><div class="directoryHead"><h2>Clientes</h2><button class="primary" id="add">Novo cliente</button></div><div class="filters"><label>Nome<input id="findName" type="search" placeholder="Pesquisar por nome"></label><label>Data de nascimento<input id="findBirth" type="date"></label><label>Estado<select id="findState"><option value="">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option></select></label></div><ul id="matches" aria-label="Lista de clientes"></ul><button type="button" id="openSettings">Definições de envio</button></section><h2 id="name" tabindex="-1"></h2><small id="state"></small><nav id="ravTabs" aria-label="Processo RAV"></nav><div id="status" role="status"></div><div id="panel"></div></main></div>
-<dialog id="centralSettings"><div class="directoryHead"><h2>Definições de envio</h2><button type="button" id="closeSettings">Fechar</button></div><form id="centralMail"><p id="centralState" role="status"></p><label>Remetente verificado do escritório<input name="from" type="email" required></label><label>Chave de envio SMTP2GO<input name="apiKey" type="password" required autocomplete="off"></label><button>Guardar</button></form><p>Envios de teste para info@sauberlux.ch</p><div class="mailActions"><button type="button" id="mailTest">Enviar teste</button><button type="button" id="mailTrace">Consultar estado</button><button type="button" id="previewCandidates">Enviar amostras dos candidatos ativos</button></div><p id="testState" role="status"></p></dialog><dialog id="dialog"><form id="clientForm"><h2>Adicionar cliente</h2><label>Vorname<input type="text" name="firstName" autocomplete="given-name" required maxlength="150"></label><label>Name<input type="text" name="lastName" autocomplete="family-name" required maxlength="150"></label><label>Data de nascimento<input type="date" name="dob"></label><button class="primary">Guardar</button> <button type="button" id="cancel">Cancelar</button></form></dialog>
+<dialog id="centralSettings"><div class="directoryHead"><h2>Definições de envio</h2><button type="button" id="closeSettings">Fechar</button></div><form id="centralMail"><p id="centralState" role="status"></p><label>Remetente verificado do escritório<input name="from" type="email" required></label><label>Chave de envio SMTP2GO<input name="apiKey" type="password" required autocomplete="off"></label><button>Guardar</button></form></dialog><dialog id="dialog"><form id="clientForm"><h2>Adicionar cliente</h2><label>Vorname<input type="text" name="firstName" autocomplete="given-name" required maxlength="150"></label><label>Name<input type="text" name="lastName" autocomplete="family-name" required maxlength="150"></label><label>Data de nascimento<input type="date" name="dob"></label><button class="primary">Guardar</button> <button type="button" id="cancel">Cancelar</button></form></dialog>
 <script src="/pdf-lib.js"></script><script>
 const $=id=>document.getElementById(id), uid=()=>crypto.randomUUID();
 /*OFFICE_NAVIGATION*/
@@ -421,21 +421,6 @@ $('openSettings').addEventListener('click',async()=>{
  $('centralSettings').showModal();
  try{const cfg=await api('/api/mail-settings');$('centralMail').elements.from.value=cfg.from||'';$('centralState').textContent=cfg.status}catch(e){$('centralState').textContent=e.message}
 });
-$('previewCandidates').onclick=async ev=>{
- const b=ev.currentTarget;b.disabled=true;const results=[];
- try{for(const c of clients.filter(c=>c.active&&!c.deleted)){
- const r=await fetch('/api/candidate-preview',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({id:c.id})}),d=await r.json();
- results.push(c.name+' · '+(r.ok?(d.previous?'já aceite':'aceite'):d.error||'sem confirmação'));$('testState').textContent=results.join(' | ');
- if(!r.ok)break;
- }}catch{$('testState').textContent=results.concat('Falha de ligação.').join(' | ')}finally{b.disabled=false}
-};
-$('mailTrace').onclick=async()=>{
- try{$('testState').textContent=(await api('/api/mail-test-status')).status}catch(e){$('testState').textContent=e.message}
-};
-$('mailTest').onclick=async ev=>{
- const button=ev.currentTarget;button.disabled=true;
- try{const r=await fetch('/api/mail-test',{method:'POST',headers:{'X-RAV-Write':'1'}}),d=await r.json();$('testState').textContent=r.ok?(d.previous?'Teste já aceite pelo serviço de envio.':'Teste aceite pelo serviço de envio.'):(d.error||'Falha no envio.')}catch{$('testState').textContent='Sem confirmação do serviço.'}finally{button.disabled=false}
-};
 $('centralMail').onsubmit=async ev=>{
  ev.preventDefault();ev.stopPropagation();const form=ev.currentTarget;
  try{const r=await fetch('/api/mail-settings',{method:'POST',headers:{'X-RAV-Write':'1','Content-Type':'application/json'},body:JSON.stringify({from:form.elements.from.value.trim(),apiKey:form.elements.apiKey.value.trim()})});const result=await r.json();$('centralState').textContent=r.ok?result.status:result.error}catch(e){$('centralState').textContent=e.message}finally{form.elements.apiKey.value=''}
@@ -479,11 +464,6 @@ case 'rule':save(c=>c.rules.push({date:v('date'),text:v('text')}));break;
 case 'doc':{const file=data.get('file');save(c=>c.docs.push({id:uid(),kind:v('kind'),name:file.name,file}));break}
 }});
 $('panel').onclick=e=>{if(e.target.dataset.download){const d=client.docs.find(x=>x.id===e.target.dataset.download);downloadFile(d.file)}};
-if(location.search==='?teste=gmx'||sessionStorage.getItem('rav-test-gmx')==='1'){
- sessionStorage.removeItem('rav-test-gmx');
- document.querySelector('main').insertAdjacentHTML('afterbegin','<section><h2>Teste de envio GMX</h2><p>De sandra.almeida@gmx.ch para info@sauberlux.ch, com um anexo fictício.</p><form id="gmxTest"><label>Palavra-passe de aplicação da GMX<input type="password" name="password" required autocomplete="off"></label><button>Autorizar teste</button><p role="status"></p></form></section>');
- $('gmxTest').onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const f=ev.currentTarget,b=f.querySelector('button'),msg=f.querySelector('p');b.disabled=true;msg.textContent='A contactar a GMX…';try{const r=await fetch('/api/gmx-test',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({password:f.elements.password.value})});const data=await r.json();msg.textContent=data.ok?'Teste aceite pela GMX.':data.error||'Falha no envio.';b.disabled=!!data.ok}catch{msg.textContent='Verifica a ligação.';b.disabled=false}finally{f.elements.password.value=''}};
-}
 if(new URLSearchParams(location.search).get('instalar')==='1'){
  const box=document.createElement('section');
  box.innerHTML='<h2>Instalar TRENNLUX Escritório no computador</h2><button class="primary" hidden>Instalar TRENNLUX Escritório</button><p>Abre o menu do Edge ou do Chrome e escolhe a opção para instalar esta página como aplicação.</p><a download="TRENNLUX Escritório.url">Guardar atalho para o ambiente de trabalho</a>';

@@ -266,13 +266,6 @@ export default {async fetch(req,env,ctx){
  const url=new URL(req.url),path=url.pathname,user=req.headers.get('oai-authenticated-user-id');
  if(path.startsWith('/express-worker/'))return exWorkRoute(req,env,path,ctx);
  if(path.startsWith('/scheduled/'))return scheduleRoute(req,env,path);
- if(path==='/health/gmx'&&req.method==='GET'){
-  try{
-   const r=await fetch(env.GMX_RELAY_URL,{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+env.RAV_RELAY_TOKEN,'Content-Type':'application/json'},body:'{}'});
-   const body=await r.text();
-   return json({ready:r.status===400&&body.includes('"state":"rejected"'),upstream:r.status,code:body.match(/(?:error code:|Error)\s*(1[0-9]{3})/i)?.[1]||null});
-  }catch{return json({ready:false,networkError:true})}
- }
  if(req.method==='GET'&&path==='/escritorio/manifest.webmanifest'){
   return Response.json({id:'/escritorio',name:'TRENNLUX Escritório',short_name:'TRENNLUX',lang:'pt-PT',start_url:'/escritorio',scope:'/escritorio',display:'standalone',theme_color:'#cf9634',background_color:'#f7f8fa',icons:[192,512].map(n=>({src:'/escritorio/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))},{headers:{'Content-Type':'application/manifest+json'}});
  }
@@ -297,50 +290,6 @@ export default {async fetch(req,env,ctx){
  if(path==='/escritorio/rav-form.pdf'&&req.method==='GET')return new Response(Uint8Array.from(atob(ravForm716),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/pdf','Cache-Control':'private, max-age=86400'}});
  if(path==='/escritorio'||path.startsWith('/escritorio/'))return await officeRoute(req,bucket,prefix,path,ctx);
  if(path==='/api/mail-settings')return await mailSettings(req,env,bucket,prefix);
- if(path==='/api/mail-test-status'&&req.method==='GET'){
-  const cfg=await mailConfig(env,bucket,prefix);
-  if(!cfg.apiKey)return json({status:'Chave de envio em falta.'});
-  let r;
-  try{r=await fetch('https://eu-api.smtp2go.com/v3/activity/search',{method:'POST',redirect:'manual',headers:{'X-Smtp2go-Api-Key':cfg.apiKey,'Content-Type':'application/json'},body:JSON.stringify({search_recipient:'info@sauberlux.ch',search_subject:'Teste de envio do RAV Assist',search_subject_op:'equals',start_date:new Date(Date.now()-4*86400000).toISOString(),limit:10})})}
-  catch{return json({status:'Ligação ao histórico do SMTP2GO indisponível.'})}
-  const raw=await r.text();let d;try{d=JSON.parse(raw).data}catch{}
-  if(Array.isArray(d?.events)&&r.ok)return json({status:d.events.length?'Último evento do teste: '+String(d.events[0].event||d.events[0].event_type||'registado').slice(0,70):'Sem registo do teste no histórico do SMTP2GO.'});
-  const code=String(d?.error_code||raw.match(/(?:error code:|Error)\s*(1[0-9]{3})/i)?.[1]||'').replace(/[^a-z0-9_.-]/gi,'').slice(0,80);
-  const detail=String(d?.error||'').replaceAll(cfg.apiKey,'[chave]').replace(/api-[A-Za-z0-9_-]{12,}/g,'[chave]').slice(0,600);
-  return json({status:'Consulta do histórico: HTTP '+r.status+(code?' ('+code+')':'')+'. '+detail});
- }
- if(path==='/api/candidate-preview'&&req.method==='POST'){
-  const {id}=await req.json();if(!idOK(id||''))return json({},400);
-  const rec=await bucket.get(prefix+'clients/'+id),candidate=rec&&await rec.json();
-  if(!candidate?.active||candidate.deleted)return json({error:'Ficha indisponível.'},422);
-  const cfg=await mailConfig(env,bucket,prefix),reply=candidate.profile?.email||candidate.gmxAddress;
-  if(!mailAddress.test(reply||''))return json({error:'Falta o e-mail de resposta do candidato.'},422);
-  const root=prefix+'diagnostics/candidate-preview/',doc={id,name:candidate.name,active:true,profile:{email:reply},docs:[],apps:[{id:'preview',docs:[]}]};
-  const history=await bucket.get(root+'mail/'+id+'/preview');
-  if(history&&(await history.json()).result)return json({ok:true,previous:true});
-  await bucket.put(root+'clients/'+id,JSON.stringify(doc),{onlyIf:{etagDoesNotMatch:'*'}});
-  return sendMail({json:async()=>({appId:'preview',to:'info@sauberlux.ch',subject:'TESTE RAV Assist · '+mailDisplayName(candidate.name),body:'Olá, equipa Sauberlux. Esta mensagem de teste permite conferir o nome do remetente e o endereço de resposta de uma candidatura. Ao escolher Responder, verão o endereço do candidato. Não é necessário responder.\n\n'+mailDisplayName(candidate.name)})},{...env,RAV_MAIL_FROM:cfg.from,RAV_MAIL_API_KEY:cfg.apiKey},bucket,root,id);
- }
- if(path==='/api/mail-test'&&req.method==='POST'){
-  const cfg=await mailConfig(env,bucket,prefix);
-  if(!cfg.apiKey||!mailAddress.test(cfg.from))return json({error:'Falta configurar o envio do escritório.'},422);
-  const testPrefix=prefix+'diagnostics/sauberlux/',id='test';
-  const record={id,name:'RAV Assist · Teste',active:true,profile:{email:cfg.from},docs:[],apps:[{id:'mail-test',docs:[]}]};
-  await bucket.put(testPrefix+'clients/'+id,JSON.stringify(record),{onlyIf:{etagDoesNotMatch:'*'}});
-  const existing=await bucket.get(testPrefix+'mail/'+id+'/mail-test');
-  if(existing&&(await existing.json()).result)return json({ok:true,previous:true});
-  return sendMail({json:async()=>({appId:'mail-test',to:'info@sauberlux.ch',subject:'Teste de envio do RAV Assist',body:'Olá, equipa Sauberlux. Esta é uma mensagem de teste do RAV Assist para confirmar a ligação de e-mail do escritório TRENNLUX.'})},{...env,RAV_MAIL_FROM:cfg.from,RAV_MAIL_API_KEY:cfg.apiKey},bucket,testPrefix,id);
- }
- if(path==='/api/gmx-test'&&req.method==='POST'){
- const testPrefix='fixed-synthetic-sauberlux-test/v2/',id='sandra-test',doc='anexo';
- const {password}=await req.json();
- const c={id,name:'Teste',active:true,gmxAddress:'sandra.almeida@gmx.ch',docs:[{id:doc,file:{id:doc,name:'Testbewerbung.txt'}}],apps:[{id:'teste',docs:[doc]}]};
- await bucket.put(testPrefix+'files/'+doc,'Technischer Test: fiktive Spontanbewerbung. Keine echte Bewerbung.',{onlyIf:{etagDoesNotMatch:'*'}});
- await bucket.put(testPrefix+'clients/'+id,JSON.stringify(c),{onlyIf:{etagDoesNotMatch:'*'}});
- const existing=await bucket.get(testPrefix+'mail/'+id+'/teste');
- if(existing&&(await existing.json()).result)return json({ok:true});
- return await sendMail({legacyTest:true,json:async()=>({password,appId:'teste',to:'info@sauberlux.ch',subject:'TEST – Spontanbewerbung',body:'Guten Tag, dies ist eine fiktive Spontanbewerbung zum Test des E-Mail-Versands von RAV Assist. Im Anhang finden Sie das Testdokument. Es ist keine Bearbeitung erforderlich. Freundliche Grüsse, RAV Assist'})},env,bucket,testPrefix,id);
- }
  if(path==='/pdf-lib.js'&&req.method==='GET')return new Response(pdfLibSource,{headers:{'Content-Type':'application/javascript','Cache-Control':'private, max-age=86400'}});
 
  if(path==='/icon.png')return new Response(Uint8Array.from(atob(icon),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/png'}});
