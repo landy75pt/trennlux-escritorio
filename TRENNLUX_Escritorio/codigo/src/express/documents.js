@@ -79,14 +79,18 @@ function exClassifyDocuments(s,p){
  }
 }
 function exCompanySchema(s){
- if(s.exSchema>=2)return;
- const needs=[['salary','5000','Salários'],['expense','5820','Reembolsos de despesas ao pessoal']];
- for(const [role,code,label] of needs){
+ if(s.exSchema>=3)return;
+ const ensure=(role,code,label)=>{
   const named=Object.entries(s.accounts).filter(([,a])=>exNorm(a.label)===exNorm(label));
   if(named.length===1)s.roles[role]=named[0][0];
   else if(!s.accounts[code]){s.accounts[code]={label,provisional:true};s.roles[role]=code}
- }
- s.exSchema=2;
+ };
+ if(!(s.exSchema>=2)){ensure('salary','5000','Salários');ensure('expense','5820','Reembolsos de despesas ao pessoal')}
+ // v3: transit account for movements that cancel each other (Helsana). An
+ // existing account with another meaning on 1090 is never overwritten; the
+ // role then stays empty until it is chosen in the classification settings.
+ if(!s.roles.transit)ensure('transit','1090','Conta de transferência · movimentos a anular');
+ s.exSchema=3;
 }
 async function exLoadPeople(bucket,prefix,company,identity,s){
  s.trennlux=/^trennlux(?:\s+(?:transport|transporte|transporte e logistica|gmbh|sarl|ag))*$/.test(exNorm(identity.name));
