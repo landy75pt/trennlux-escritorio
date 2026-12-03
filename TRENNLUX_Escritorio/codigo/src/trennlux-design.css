@@ -267,7 +267,7 @@ html body:not(.taskio-payroll) .world-clocks svg.watch{width:100%;max-width:150p
 .world-clocks figure:hover svg.watch{transform:translateY(-3px) rotate(-2deg)}
 .watch .w-sun{stroke:var(--w-sun)}
 .watch .w-track{stroke:var(--w-track)}
-.watch .w-brand{font:600 6.4px/1 var(--t-font);letter-spacing:2.6px;fill:var(--w-brand)}
+.watch .w-brand{stroke:rgba(80,55,15,.35);stroke-width:.15}
 .watch .w-sec{stroke:var(--w-sec);fill:var(--w-sec)}
 .watch .w-night{display:none}
 figure[data-night] .watch .w-night{display:inline}
@@ -299,3 +299,4 @@ html body:not(.taskio-payroll) .pay-company-text b{display:block;font-weight:600
   .pay-company-row .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
   .pay-directory-head>button{width:100%}
 }
+.world-clocks figure:not([data-night]) .watch .w-brand{fill:#8a6420;stroke:rgba(90,60,15,.3)}
