@@ -1,0 +1,91 @@
+TRENNLUX ESCRITÓRIO — PACOTE PARA CLAUDE CODE
+Preparado e verificado em 02.12.2026 | Português de Portugal
+
+1. ONDE ESTÁ O PROJETO
+
+Aplicação: TRENNLUX Escritório
+Nome registado no ChatGPT Sites: RAV Assist · Trennlux
+Escritório: https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio
+RAV integrado: https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio/rav
+Conta titular confirmada: silva@trennlux.ch
+Acesso publicado: apenas o titular, sem visitantes externos nem editores adicionais.
+
+Projeto Sites: appgprj_6b01ab62d5d08191afbf7ebadeaf48d7
+Versão publicada confirmada: 136
+Publicação concluída: 30.11.2026
+Commit exportado: f3f4c568b837ed377d6d0cc172e89c581f2d7721
+Branch de origem: main
+Repositório Git de origem:
+https://git.chatgpt-team.site/26573b9d-856c-4483-842f-cb4ea204fb05/appgprj_6b01ab62d5d08191afbf7ebadeaf48d7.git
+
+É um repositório interno do ChatGPT Sites. O endereço não concede acesso público nem equivale a um repositório GitHub. Este pacote permite ao Claude Code ler e executar localmente o código sem clonar esse repositório. Não foi confirmada uma cópia independente no GitHub.
+
+2. COMO ENTREGAR AO CLAUDE CODE
+
+Descomprimir o ZIP e abrir a pasta TRENNLUX_Escritorio no ambiente onde se utiliza Claude Code. O ficheiro CLAUDE.md contém o ponto de partida. Entregar a mensagem de INSTRUCAO_PARA_CLAUDE_CODE.txt ou pedir que leia CLAUDE.md, este ficheiro e documentacao/.
+
+A pasta codigo/ contém os 126 ficheiros versionados do commit publicado, com os recursos de OCR, formulários, ícones, bibliotecas e licenças. O histórico .git e as credenciais temporárias da sessão não acompanham a exportação.
+
+A documentação de transferência foi acrescentada fora de codigo/. O README.md original dentro do código é o texto antigo do starter; o mapa técnico explica o processo de build real.
+
+3. O QUE INCLUI
+
+- Código-fonte e recursos da aplicação principal.
+- Código do consumidor Python da Contabilidade Express.
+- Utilitário local de arquivo/scanner e código do relay GMX.
+- Contexto funcional e decisões anteriores relevantes.
+- Mapa técnico de módulos, rotas, armazenamento e integrações.
+- Identificação do projeto, versão e repositório de origem.
+- Configuração publicada não secreta e inventário dos segredos necessários.
+- Definições e instruções completas das duas automações associadas.
+- Resultado da validação local e revisão dos ficheiros exportados.
+- Manifesto SHA-256 para conferir a integridade da entrega.
+
+4. ACESSOS E DADOS
+
+Consultar documentacao/ACESSOS_E_CONFIGURACAO.txt. O pacote identifica os acessos existentes e os valores públicos confirmados.
+
+Os valores secretos EXPRESS_WORKER_HASH, RAV_RELAY_TOKEN e RAV_SCHEDULE_HASH foram ocultados pelo fornecedor na leitura da configuração. A chave privada SMTP2GO e o token privado da integração Taskio não estão no código: o código prevê o seu armazenamento nos objetos R2 indicados no mapa técnico. Os respetivos valores não foram exportados.
+
+O acesso de produção continua associado à conta ChatGPT do titular. O ficheiro ZIP não autentica o Claude Code no site, no R2, no SMTP2GO ou no Supabase. As credenciais temporárias de transporte do Sites não constituem uma conta permanente que possa ser passada para outro programa.
+
+Este pacote NÃO é um backup dos dados operacionais. Não inclui os objetos R2 com clientes, extratos, salários, anexos, documentos, resultados ou segredos. A estrutura desses dados está documentada. A exportação existente da interface "Exportar dados do escritório" inclui apenas office + rav; não inclui a totalidade de payroll, Express e binários. Uma migração de dados precisa de uma exportação própria desses objetos e da configuração correspondente.
+
+5. EXECUÇÃO LOCAL
+
+Pré-requisitos verificados: Node.js, Bash e python3.
+Ambiente usado para validar esta cópia: Node v24.22.3 e Python 3.12.16.
+O package.json não declara dependências npm; os recursos de browser estão incluídos no repositório.
+
+Dentro de codigo/:
+
+  npm run build
+  npm run validate
+  npm test
+  npm run dev -- --host 127.0.0.1 --port 3000
+
+Depois abrir:
+http://127.0.0.1:3000/escritorio
+
+O build usa Bash e chama python3. No Windows, confirmar que ambos estão disponíveis na shell utilizada. O preview usa dados fictícios em memória e bloqueia pedidos externos. Não mostra os documentos reais do escritório e não valida as integrações de produção.
+
+O consumidor Python de OCR tem dependências próprias em express-worker/requirements.txt e precisa do executável Tesseract. Não é necessário executar esse consumidor para analisar o código ou abrir o preview.
+
+6. VALIDAÇÃO EFETUADA
+
+A cópia exportada foi construída com sucesso. npm test terminou com 24 testes aprovados e 0 falhas. npm run validate confirmou um módulo ESM com export default.fetch válido.
+
+Os testes usam fixtures/mocks e não comprovam a conclusão da fila real, a conciliação de 2025, a correção de salários reais ou o envio de candidaturas. Não foram alterados dados, acessos, segredos, automações ou publicações de produção nesta preparação.
+
+A revisão não identificou segredos operacionais pelas assinaturas verificadas no snapshot. O código contém referências ao negócio e fixtures; não é apresentado como uma versão anonimizada. Ver pormenores em documentacao/REVISAO_EXPORTACAO.txt.
+
+7. PRIORIDADES PARA A ANÁLISE
+
+A prioridade recente do Carlos é a Contabilidade Express da transportadora, exercício 2025: leitura dos documentos, classificação sustentada, reconhecimento de salários/reembolsos, conciliação e continuidade com a aplicação fechada.
+
+Separar o que está implementado no código, o que foi verificado em testes e o que falta confirmar com os dados reais. Não atribuir aos extratos reais os números de antigos ensaios sintéticos.
+
+O mapa técnico assinala a diferença entre o plano inicial do código (receitas 3400 e 6200 despesas de viaturas) e a indicação do Carlos para recebimentos 1020/6200. Inspecionar o plano efetivamente guardado da empresa antes de alterar qualquer classificação.
+
+Este pacote é uma entrega para análise e continuidade do projeto existente. O trabalho de produção e o acesso aos dados reais têm de usar os serviços e identidades autorizados do titular.
+

@@ -1,0 +1,12 @@
+# Dados de produção, exportações e segredos nunca entram no Git
+.env
+.env.*
+*.secret
+dados/
+dados-producao/
+exportacoes/
+export*/
+*.ledger.json
+node_modules/
+__pycache__/
+.DS_Store

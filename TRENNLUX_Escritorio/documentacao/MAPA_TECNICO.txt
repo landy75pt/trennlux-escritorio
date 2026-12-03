@@ -1,0 +1,172 @@
+TRENNLUX ESCRITÓRIO — MAPA TÉCNICO PARA CLAUDE CODE
+Inspeção do código: 02.12.2026
+Base: commit f3f4c568b837ed377d6d0cc172e89c581f2d7721, versão Sites 136.
+
+ÂMBITO DESTA VERIFICAÇÃO
+
+Este mapa resulta da leitura dos ficheiros do repositório. Não foram executados testes, builds, chamadas à produção, envios de e-mail ou alterações à aplicação durante esta inspeção. Os contratos abaixo descrevem o código deste commit; não comprovam a qualidade dos dados reais nem a conclusão dos trabalhos pendentes.
+
+1. ARQUITETURA E FICHEIROS DE ENTRADA
+
+A aplicação principal é um Cloudflare Worker em JavaScript ES modules, com páginas HTML/CSS/JavaScript incorporadas no artefacto. Não é uma aplicação React/Next/Vinext. O package.json não declara dependências npm nem uma versão engines de Node. Bibliotecas de browser são distribuídas em src/vendor/ com os respetivos ficheiros de licença.
+
+O manifesto .openai/hosting.json identifica o projeto appgprj_6b01ab62d5d08191afbf7ebadeaf48d7. Declara d1:null e r2:"BUCKET". O armazenamento próprio é o bucket R2 exposto como env.BUCKET. Existe uma integração externa com o Supabase do Taskio; isso não torna o Supabase a base de dados principal deste escritório.
+
+src/handler.js contém o export default com fetch(request, env, ctx), a autenticação/encaminhamento geral e a API RAV. scripts/assemble.mjs combina este ficheiro com páginas, módulos e recursos, gerando worker/index.js. scripts/build.sh executa essa montagem e copia o resultado para dist/server/index.js, juntamente com dist/.openai/hosting.json.
+
+O README.md de topo ainda contém o texto do starter, incluindo instruções desatualizadas para editar worker/index.js diretamente. Neste projeto, alterar os ficheiros em src/ e os auxiliares próprios; o build volta a gerar worker/index.js. Conferir sempre as diferenças geradas antes de publicar.
+
+2. COMANDOS LOCAIS QUE EXISTEM
+
+Na raiz do projeto:
+
+  npm run build
+  npm run validate
+  npm test
+  npm run dev
+
+build = bash scripts/build.sh.
+validate = node scripts/validate-artifact.mjs; importa dist/server/index.js e confirma o export default.fetch.
+test = npm run build && node --test scripts/test-*.mjs.
+dev = node scripts/preview-office.mjs.
+
+O build requer Node, Bash e python3 no PATH: scripts/office-assets.mjs chama python3 para criar o ZIP do utilitário de arquivo. Não há npm install necessário para dependências declaradas. O repositório não fixa a versão de Node; o ambiente escolhido tem de suportar as APIs utilizadas, incluindo fetch/Request/Response, Web Crypto, node:test, findLast e módulos ESM.
+
+No Windows, os comandos de build pressupõem uma shell com Bash e um executável chamado python3. Confirmar estes requisitos no ambiente do Claude Code antes de concluir que o projeto está avariado.
+
+Executar build antes de dev, porque preview-office.mjs importa o dist já gerado. O preview escuta por defeito na porta 3000, em 0.0.0.0; aceita --port e --host. Para restringir ao computador local:
+
+  npm run dev -- --host 127.0.0.1 --port 3000
+
+Abrir /escritorio. O preview cria apenas dados fictícios em memória, emula o bucket e bloqueia fetch externo. Os dados desaparecem ao terminar o processo. Não serve para validar sincronização Taskio, SMTP2GO, arquivo pCloud ou a fila real.
+
+3. ESTRUTURA DOS MÓDULOS
+
+• Escritório: src/office.html, office-shell.html, office-navigation.js e office-server.js. Fichas, atendimento, contador, pagamentos, documentos, notas, configurações, auditoria e importação REDE/arquivo.
+• RAV Assist integrado: src/app.html, handler.js, mail.js, mail-name.js, export-pdf.js e rav-workspace.css. Fichas de candidatos, ofertas, anexos, originais, preparação/envio e comprovativos.
+• Ordenados/Contabilidade por empresa: payroll-server.js, payroll-engine.js, payroll-tax.js, payroll-ui.js, payroll-docs.js e payroll-export.js. Histórico de contratos, execuções/versionamento, validação, casos de baixa, anexos, custos e certificados.
+• Ligação Taskio: payroll-sync.js e payroll-sync-ui.js.
+• Contabilidade Express: src/express/domain.js, reader.js, pdf-text.js, documents.js, server.js, jobs.js, register.js, ui.js, page.html e style.css.
+• Arquivo Windows: arquivo/arquivo.py, README.md, requirements.txt e test_arquivo.py.
+• Processador Express externo: express-worker/process.py, verify.py, requirements.txt e README.md.
+• Relay GMX separado: gmx/worker.js, smtp.js e wrangler.toml.
+
+4. ROTAS PRINCIPAIS
+
+/ redireciona para /escritorio; links RAV antigos com certos parâmetros redirecionam para /escritorio/rav.
+/escritorio abre o painel principal.
+/escritorio/rav abre o módulo RAV.
+/escritorio/impostos serve a página de impostos.
+/escritorio/api lê e altera o estado central do escritório.
+/api/clients e /api/clients/{id} servem as fichas RAV.
+/api/files e /api/files/{id} recebem/devolvem os anexos RAV/escritório.
+/escritorio/payroll lista as empresas de contabilidade; /escritorio/payroll/{companyId} devolve/atualiza a respetiva ficha.
+/escritorio/taskio e /escritorio/taskio/{companyId} gerem a integração de horas; /escritorio/taskio/pair trata uma associação previamente provisionada.
+/escritorio/express/{companyId} abre Express; acrescentar /api, /progress, /file/{fileId} ou /evidence/{fileId} conforme a operação, com project={projectId} quando aplicável.
+/express-worker/* serve o consumidor e a fila de processamento.
+/scheduled/* serve as automações RAV.
+/api/mail-settings verifica/configura o remetente e /api/mail/{clientId} envia candidaturas.
+
+Os verbos e formatos exatos devem ser lidos nos handlers. Uma rota GET não é necessariamente sem efeitos laterais: /escritorio/api pode normalizar nomes/documentos, guardar a versão anterior e persistir uma migração antes de devolver os dados.
+
+5. PERSISTÊNCIA R2 E CONCORRÊNCIA
+
+P = encodeURIComponent(oai-authenticated-user-id) + "/". Dentro deste prefixo:
+
+P + clients/{id}: fichas RAV em JSON, incluindo docs/apps.
+P + files/{id}: originais/anexos.
+P + office/state.json: clients, visits, payments, notes, documents, audit, timer e configurações do escritório.
+P + office/backups/{etag}.json: versões anteriores do estado.
+P + office/photos/{id}: fotografias propostas/associadas.
+P + payroll/companies/{companyId}/state.json: schema, company, years, employees, cases, runs, attachments, payments, audit, taxTables e certificates.
+P + payroll/companies/{companyId}/files/, backups/, backups/files/ e tariffs/: anexos, proteção de versões e tabelas importadas.
+P + payroll-integrations/taskio.json: tenant, token de integração, mappings e audit. É conteúdo sensível, não documentação pública.
+P + mail-settings/central: remetente e chave SMTP2GO cifrada.
+P + mail/{clientId}/{appId}: controlo e resultado do envio, usado para evitar repetições.
+P + auth/*: password hash, sessões e dispositivos, quando a autenticação adicional está ativa.
+P + express/{companyId}/ledger.json: accounts, roles, ownerNames, rules e projects.
+P + express/{companyId}/{projectId}/files/{fileId}: originais de extratos/talões.
+P + express/{companyId}/evidence/{sha256}: texto de prova extraído das páginas.
+
+Há também namespaces globais: express-work/v1/{jobId}, express-worker-state/* e schedule/owner. A fila guarda referências ao prefixo/empresa/projeto; schedule/owner associa a automação ao prefixo do titular. Existem namespaces de ensaio que não devem ser confundidos com dados reais.
+
+As gravações usam ETags, campo rev e R2 onlyIf para evitar sobreposição entre dispositivos. Preservar este mecanismo ao criar ferramentas de manutenção/importação. Os montantes contabilísticos/salariais usam normalmente inteiros em cêntimos; não converter para floats sem verificar o contrato.
+
+6. CONTABILIDADE EXPRESS E OCR
+
+Cada empresa tem o seu ledger com vários projetos identificados por UUID. Cada projeto contém nome, banco, conta bancária, ano, moeda, movimentos, ficheiros, páginas, saldos, estado de conclusão/arquivo e job. A API verifica que a empresa foi ativada na Contabilidade.
+
+reader.js reconstrói linhas pela posição das palavras, identifica datas, colunas de débito/crédito/saldo e assinala leituras incertas. documents.js identifica talões/documentos, procura associações únicas aos movimentos e aprende com confirmações. domain.js calcula saldos, duplicados, pendentes e propostas de Soll/Haben; server.js trata edição, importação/mapeamento do plano e correções.
+
+O browser tem PDF.js, Tesseract e recursos de OCR empacotados em src/vendor/express/. No servidor, um primeiro passe limitado por ctx.waitUntil tenta PDFs textuais: cerca de 18 segundos de orçamento e ficheiros até 12 MiB. O que não é elegível ou exige OCR permanece na fila persistente.
+
+O consumidor Python usa PyMuPDF e Pillow; se a página não tiver texto nativo suficiente, executa Tesseract e envia palavras/coordenadas/confiança. EXPRESS_OCR_LANG seleciona o idioma e tem por defeito eng. Tesseract é um executável externo, não é instalado pelo requirements.txt.
+
+Preparação do consumidor:
+
+  python3 -m pip install -r express-worker/requirements.txt
+  python3 express-worker/process.py
+
+O segundo comando espera JSON por stdin com origin e token válidos; nunca incluir uma credencial real na documentação ou no código. process.py constrói os headers do Sites e a prova X-Express-Worker. O servidor compara a prova com EXPRESS_WORKER_HASH. Uma rotação de credenciais pode exigir atualizar esse hash.
+
+Os jobs têm reserva de três minutos, token de lease, páginas já concluídas, tentativas e falhas. A retoma evita voltar a gravar páginas existentes. A existência destas rotinas não prova que a automação tenha processado todos os documentos reais; verificar o estado e os resultados sem confundir fixtures com produção.
+
+7. CLASSIFICAÇÃO: REGRAS PRESENTES E PONTOS DE REVISÃO
+
+O código separa Carlos Silva, trata transferências Banco/Caixa, identifica recebimentos DHL/Deutsche Post, relaciona empregados por nome/IBAN e consulta histórico confirmado/folhas validadas. O limiar CHF 700 só se aplica no contexto Trennlux, moeda CHF e funcionário identificado. Exatamente CHF 700 fica para confirmação; acima de CHF 700 pode continuar pendente se faltar correspondência salarial/histórico.
+
+O plano inicial em domain.js é provisório: receitas=3400 e 6200="Despesas com viaturas". O utilizador indicou recebimentos 1020/6200. A aplicação permite importar/mapear contas; é necessário inspecionar o plano efetivamente gravado da empresa antes de afirmar que há erro ou alterar lançamentos.
+
+register.js e partes de jobs.js contêm reparações/conferências específicas de dados de 2025. Não executar estas rotas como testes genéricos: podem alterar projetos existentes.
+
+8. AUTENTICAÇÃO E LIMITES DE PORTABILIDADE
+
+O handler espera a identidade fornecida pela plataforma Sites nos headers oai-authenticated-user-id e oai-authenticated-user-email. Sem identidade, páginas redirecionam para /signin-with-chatgpt e APIs devolvem 401. Pedidos normais de escrita exigem Origin da mesma origem e X-RAV-Write:1.
+
+Existe uma segunda camada de password/passkey em password.js/passkey.js, controlada por RAV_EXTRA_LOGIN. O valor paused desativa essa camada adicional; não substitui nem desativa a autenticação do ChatGPT Sites.
+
+Um alojamento externo tem de implementar autenticação real e fornecer uma identidade confiável. Não publicar simplesmente o handler aceitando headers arbitrários enviados pelo visitante. O preview injeta uma identidade fictícia exclusivamente para testes locais.
+
+O repositório não inclui uma configuração independente completa de publicação da aplicação principal fora de Sites. O wrangler.toml presente pertence apenas ao relay GMX. A migração exige configurar Worker, bucket R2, autenticação, segredos e agendamento próprios, mantendo os prefixos/associações dos dados.
+
+9. INTEGRAÇÕES EXTERNAS
+
+Taskio: payroll-sync.js usa a RPC payroll_period_snapshot do projeto Supabase dmmirwsxbvsyxcpioeqp. A publishable key incorporada é pública; o acesso efetivo usa um token próprio no header x-taskio-payroll, tenant e mapeamentos de empregados. PAYROLL_TASKIO_PAIR é uma configuração opcional para associação temporária. Certos bookmarks da Sauberlux redirecionam para o ecrã de salários do Taskio em Render. Não presumir que o pacote inclui o código/dados do Taskio.
+
+E-mail: o percurso principal de mail.js usa a API europeia SMTP2GO. A chave pode vir de RAV_MAIL_API_KEY ou de mail-settings/central. A configuração persistida é cifrada com AES-GCM usando material derivado de RAV_RELAY_TOKEN e associado ao prefixo do utilizador. Migrar apenas o JSON cifrado sem a chave correspondente não permite recuperar o acesso.
+
+GMX: gmx/worker.js é um Worker separado que usa cloudflare:sockets para TLS/SMTP e exige RAV_RELAY_TOKEN. O código inclui esse percurso legado; a presença dos ficheiros não comprova o estado atual desse serviço.
+
+Outras ligações: consultas de emprego Job-Room e rotas para o agente alimentar outros portais; ficheiros pCloud via eapi.pcloud.com; tabelas de Quellensteuer ESTV; pesquisa opcional de designações comerciais exatas no Wikidata. O consumidor Express não utiliza uma API LLM para OCR/classificação neste commit.
+
+10. EXPORTAÇÕES, ARQUIVO E TESTES
+
+O botão "Exportar dados do escritório" em office.html gera JSON com office + rav. Não inclui os dados payroll/Express, os binários dos anexos nem todos os objetos R2. O snapshot do código também não inclui esses dados de produção. Um backup completo requer inventário/exportação separados dos namespaces e dos binários, com verificação das associações e da configuração de acesso.
+
+Express oferece impressão/PDF/Excel; a contabilidade tem exportações próprias. A lista de clientes para o OCR é distinta de um backup de documentos.
+
+arquivo/arquivo.py é um programa local para scanner/pCloud, com PyMuPDF, Pillow, OpenCV e Tesseract. Cria cópias verificadas por SHA-256 e um índice para importação. O README prevê Python 3.11+, línguas OCR alemão/português/inglês e configuração das pastas do computador. As pastas, a conta pCloud e os originais não estão incluídos no código.
+
+Existem 17 ficheiros scripts/test-*.mjs, cobrindo escritório/contador, RAV/formulários/originais/e-mail, motor/fiscalidade/interface/API/integração de salários e Express/inteligência/início no servidor. São verificações de código/fixtures; o resultado atual deve ser executado e registado pelo responsável pela validação. express-worker/verify.py e rotas /express-worker/probe/* são instrumentos adicionais com autenticação, não foram executados nesta leitura.
+
+Ordem sugerida para analisar a cópia no Claude Code: ler este mapa e o contexto funcional; confirmar a proveniência do commit; executar build/validate/test na cópia; abrir o preview fictício; inventariar separadamente dados e configurações reais disponíveis; apresentar diferenças concretas e validar qualquer alteração nos fluxos afetados antes de publicação.
+
+11. CONFIGURAÇÃO PUBLICADA CONFIRMADA NA PREPARAÇÃO DO PACOTE
+
+O responsável pelo pacote confirmou nos metadados Sites, em 02.12.2026, acesso custom apenas para o titular silva@trennlux.ch. Não existe acesso anónimo autorizado por estes metadados.
+
+Valores não secretos confirmados:
+
+  GMX_RELAY_URL = https://rav-assist-gmx.silva-4d2.workers.dev/
+  RAV_EXTRA_LOGIN = paused
+  RAV_MAIL_FROM = info@trennlux.ch
+
+Segredos configurados, cujos valores não são devolvidos pelo serviço:
+
+  EXPRESS_WORKER_HASH
+  RAV_RELAY_TOKEN
+  RAV_SCHEDULE_HASH
+
+Outras variáveis suportadas no código, mas não constantes da lista publicada recebida: RAV_MAIL_API_KEY e PAYROLL_TASKIO_PAIR. A chave SMTP2GO pode estar no objeto cifrado P + mail-settings/central; o token Taskio pode estar no objeto P + payroll-integrations/taskio.json. Não concluir que uma integração está ausente apenas porque a chave não aparece na lista de variáveis do Worker.
+
+Revisão estática adicional dos testes: a execução padrão de npm test usa buckets em memória; os percursos SMTP/Taskio relevantes estão simulados. test-payroll-tax.mjs não chama a função de download na execução padrão, e os ficheiros opcionais para verificar tabelas são ZIP locais. test-express-server-start.mjs usa movimentos Diesel sintéticos, que não geram candidatos para consultas Wikidata. Não foram encontradas escritas de produção ou envios reais nessa execução padrão. A variável opcional PAYROLL_TEST_PDF causa uma gravação local de PDF. Isto é uma revisão do código dos testes; o resultado efetivo da execução deve ser registado separadamente no relatório de validação do pacote.

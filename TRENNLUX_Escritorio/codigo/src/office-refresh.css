@@ -1,0 +1,695 @@
+/* The office shell is independent of the embedded Taskio payroll view. */
+body:not(.taskio-payroll) {
+  --office-header-height: 64px;
+  --office-header-gutter: clamp(16px, 2.2vw, 32px);
+  grid-template-rows: var(--office-header-height) 1fr;
+  --office-orange: #cf9634;
+  --menu-hover: #faf3e6;
+  --menu-selected: color-mix(in srgb, var(--office-orange) 25%, white);
+  --menu-selected-text: #392a14;
+  --office-ink: #292d31;
+  --office-muted: #626b72;
+  --office-line: #e0e3e5;
+  --office-gutter: clamp(20px, 3vw, 42px);
+  background: #f7f8fa;
+}
+body:not(.taskio-payroll) #side {
+  top: var(--office-header-height);
+  height: calc(100dvh - var(--office-header-height));
+}
+body:not(.taskio-payroll) .office-workspace { min-width: 0; }
+body:not(.taskio-payroll) #officeHeader {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  grid-column: 1 / -1;
+  height: var(--office-header-height);
+  padding: 0 var(--office-header-gutter);
+  border: 0;
+  border-bottom: 5px solid #f6d7a5;
+  background: var(--office-orange);
+  color: #322611;
+  box-shadow: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
+body:not(.taskio-payroll) .office-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+body:not(.taskio-payroll) .header-brand {
+  display: block;
+  width: auto;
+  height: 20px;
+  max-width: 100%;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+body:not(.taskio-payroll) .office-header-time {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: .65em;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body:not(.taskio-payroll) #companyPortrait:not([hidden]) { margin-left: auto; }
+body:not(.taskio-payroll) #companyPortrait:not([hidden]) + .office-header-time { margin-left: 0; }
+@media (max-width: 760px) {
+  body:not(.taskio-payroll) { --office-header-gutter: 16px; }
+  body:not(.taskio-payroll) .office-header-time {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+}
+body:not(.taskio-payroll) .office-workspace > main {
+  width: 100%;
+  max-width: 944px;
+  padding: 28px var(--office-gutter) 48px;
+  margin: 0 auto;
+  min-width: 0;
+}
+body:not(.taskio-payroll) #message:not(:empty) {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid #e5d8bf;
+  border-radius: 8px;
+  background: #fffcf7;
+}
+body:not(.taskio-payroll) .office-home {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+body:not(.taskio-payroll) .office-home-watermark {
+  position: absolute;
+  z-index: -1;
+  top: 230px;
+  left: 50%;
+  width: min(95%, 790px);
+  transform: translateX(-50%);
+  opacity: .045;
+  pointer-events: none;
+  user-select: none;
+}
+body:not(.taskio-payroll) .office-home-watermark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+body:not(.taskio-payroll) .home-heading { margin: 0 0 23px; }
+body:not(.taskio-payroll) main h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -.025em;
+}
+body:not(.taskio-payroll) .home-heading h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -.025em;
+}
+body:not(.taskio-payroll) .home-heading p {
+  margin: 6px 0 0;
+  color: var(--office-muted);
+  font-size: 14px;
+}
+body:not(.taskio-payroll) .office-home .homeTools {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 20px;
+}
+body:not(.taskio-payroll) .office-home .homeTools section { margin: 0; }
+/* The five approved analogue city clocks retain their existing appearance. */
+body:not(.taskio-payroll) .office-home .home-search {
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 20px 22px;
+  gap: 10px 12px;
+  border: 1px solid var(--office-line);
+  border-radius: 12px;
+  background: #fffffff2;
+  box-shadow: none;
+}
+body:not(.taskio-payroll) .home-search label {
+  font-size: 16px;
+  font-weight: 400;
+}
+body:not(.taskio-payroll) .home-search input,
+body:not(.taskio-payroll) .home-search button {
+  min-height: 44px;
+  height: 44px;
+  border-radius: 7px;
+}
+body:not(.taskio-payroll) .home-search button[type=submit] {
+  padding: 9px 20px;
+  background: var(--office-orange);
+  border: 1px solid #bd862c;
+  color: #322611;
+  font-weight: 400;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
+}
+body:not(.taskio-payroll) .home-search button[type=submit]:hover { background: #c38b2d; filter: none; }
+body:not(.taskio-payroll) .attendance-card {
+  margin: 0 0 20px;
+  padding: 24px;
+  border: 1px solid var(--office-line);
+  border-radius: 12px;
+  background: #fffffff2;
+  box-shadow: 0 3px 12px #25292804;
+}
+body:not(.taskio-payroll) #clock {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+body:not(.taskio-payroll) .attendance-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+body:not(.taskio-payroll) .attendance-top > div { min-width: 0; }
+body:not(.taskio-payroll) .eyebrow {
+  display: block;
+  color: var(--office-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+body:not(.taskio-payroll) .attendance-client {
+  display: block;
+  margin-top: 5px;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+body:not(.taskio-payroll) .timer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #f0f2f3;
+  color: #586168;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+body:not(.taskio-payroll) .timer-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+body:not(.taskio-payroll) .timer-status[data-state=running] { background: #eaf4ec; color: #28643c; }
+body:not(.taskio-payroll) .timer-status[data-state=paused] { background: #fff3da; color: #855f16; }
+body:not(.taskio-payroll) .timer-status[data-state=stopped] { background: #edf2f0; color: #465f53; }
+body:not(.taskio-payroll) .timer-status[data-state=saving] { background: #fff3da; color: #855f16; }
+body:not(.taskio-payroll) .timer-status[data-state=error] { background: #fbede8; color: #9a3e25; }
+body:not(.taskio-payroll) .attendance-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 0 22px;
+}
+body:not(.taskio-payroll) .timer-readout { display: flex; flex-direction: column; gap: 5px; }
+body:not(.taskio-payroll) #clock .elapsed-display {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(32px, 3.4vw, 40px);
+  line-height: 1.1;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  color: #30373c;
+}
+body:not(.taskio-payroll) .timer-caption { color: var(--office-muted); font-size: 12px; }
+body:not(.taskio-payroll) #clock .watch-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body:not(.taskio-payroll) #clock .watch-controls button,
+body:not(.taskio-payroll) .attendance-footer button,
+body:not(.taskio-payroll) .timer-feedback button {
+  justify-content: flex-start;
+  min-width: 78px;
+  padding: 9px 14px;
+  border: 1px solid #d7dde0;
+  border-radius: 7px;
+  color: #374047;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+body:not(.taskio-payroll) #clock .watch-controls button:is([data-act=start],[data-act=resume]) {
+  background: var(--office-orange);
+  border-color: #bd862c;
+  color: #322611;
+}
+body:not(.taskio-payroll) #clock .watch-controls button[data-act=stop] {
+  background: #354047;
+  border-color: #354047;
+  color: #fff;
+}
+body:not(.taskio-payroll) #clock .watch-controls button[data-act=reset] {
+  background: transparent;
+  border-color: transparent;
+  color: #626b72;
+}
+body:not(.taskio-payroll) #clock .watch-controls button:enabled:hover { background: #f1f3f4; filter: none; }
+body:not(.taskio-payroll) #clock .watch-controls button:is([data-act=start],[data-act=resume]):enabled:hover { background: #c38b2d; }
+body:not(.taskio-payroll) #clock .watch-controls button[data-act=stop]:enabled:hover { background: #243038; }
+body:not(.taskio-payroll) #clock .watch-controls button:active:enabled {
+  transform: none;
+  box-shadow: none;
+}
+body:not(.taskio-payroll) #clock .watch-controls button:disabled { opacity: .42; cursor: default; }
+body:not(.taskio-payroll) .attendance-description { margin: 0 0 18px; color: #626b72; font-size: 12px; }
+body:not(.taskio-payroll) .attendance-description input { justify-content: flex-start; margin-top: 6px; color: #30373c; font-size: 14px; }
+body:not(.taskio-payroll) .attendance-service { margin: 0 0 18px; font-size: 13px; line-height: 1.5; color: #626b72; }
+body:not(.taskio-payroll) .attendance-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #e9eced;
+}
+body:not(.taskio-payroll) #clock .watch-times {
+  justify-content: flex-start;
+  gap: 22px;
+  flex-wrap: wrap;
+  color: #626b72;
+  font-size: 12px;
+  line-height: 1.5;
+}
+body:not(.taskio-payroll) #clock .watch-times time { color: #374047; font-weight: 400; }
+body:not(.taskio-payroll) .attendance-footer button {
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 0;
+  border: 0;
+  color: #88601d;
+  background: transparent;
+}
+body:not(.taskio-payroll) .timer-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  color: #47604f;
+  font-size: 13px;
+}
+body:not(.taskio-payroll) .timer-feedback:empty { display: none; }
+body:not(.taskio-payroll) .secondary-clock {
+  display: block;
+  padding: 18px 20px;
+  margin: 0 0 24px;
+  border: 1px solid var(--office-line);
+  border-radius: 10px;
+  background: white;
+}
+body:not(.taskio-payroll) .secondary-clock .attendance-body { padding: 14px 0; }
+body:not(.taskio-payroll) .secondary-clock #clock .elapsed-display { font-size: 30px; }
+body:not(.taskio-payroll) .secondary-clock .attendance-client { font-size: 16px; }
+body:not(.taskio-payroll) .secondary-clock .attendance-description { margin-bottom: 12px; }
+body:not(.taskio-payroll) dialog { padding: 24px; border-color: #dbe0e3; border-radius: 12px; }
+body:not(.taskio-payroll) dialog h2 { margin: 0 0 18px; font-size: 21px; }
+body:not(.taskio-payroll) dialog .actions { justify-content: flex-end; gap: 10px; margin-top: 18px; }
+body:not(.taskio-payroll) dialog .actions button { justify-content: flex-start; padding: 9px 16px; }
+body:not(.taskio-payroll) dialog button.primary { color: #322611; background: var(--office-orange); border-color: #bd862c; }
+body:not(.taskio-payroll) #timerClientSearch,
+body:not(.taskio-payroll) #timerClientChoices { min-height: 44px; }
+body:not(.taskio-payroll) #timerClientEmpty { margin: 0 0 12px; font-size: 13px; }
+body:not(.taskio-payroll) #side nav .company-nav-back {
+  color: #805922;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+body:not(.taskio-payroll) .company-nav-label {
+  padding: 12px;
+  margin: 0 0 10px;
+  border-left: 2px solid transparent;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+body:not(.taskio-payroll) .company-nav-label small,
+body:not(.taskio-payroll) .company-nav-label strong { display: block; }
+body:not(.taskio-payroll) .company-nav-label small {
+  color: #747b80;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+body:not(.taskio-payroll) .company-nav-label strong { font-size: 15px; line-height: 1.45; font-weight: 400; }
+body:not(.taskio-payroll) .company-nav-section {
+  display: grid;
+  gap: 3px;
+  padding-left: 10px;
+  margin: 12px 0 0 8px;
+  border-left: 1px solid #e4e6e8;
+}
+body:not(.taskio-payroll) .company-nav-section[hidden] { display: none; }
+body:not(.taskio-payroll) .company-nav-section .company-nav-section { margin-top: 0; }
+body:not(.taskio-payroll) .company-nav-section > small {
+  padding: 4px 12px 8px;
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+body:not(.taskio-payroll) #side nav .company-nav-section button,
+body:not(.taskio-payroll) #side nav .company-nav-back { white-space: normal; overflow-wrap: anywhere; }
+body:not(.taskio-payroll) .company-nav-logo { max-width: 140px; max-height: 52px; width: auto; height: auto; object-fit: contain; margin-bottom: 10px; }
+body:not(.taskio-payroll) :is(button,a,input,select,textarea):focus-visible { outline: 2px solid #915e18; outline-offset: 3px; }
+body.taskio-payroll #officeHeader { display: none; }
+body.taskio-payroll .office-workspace { display: contents; }
+
+@media (max-width: 900px) and (min-width: 701px) {
+  body:not(.taskio-payroll) .attendance-body { align-items: flex-start; }
+}
+@media (max-width: 700px) {
+  body:not(.taskio-payroll) { --office-gutter: 16px; }
+  body:not(.taskio-payroll) #side { height: auto; z-index: 19; overflow: visible; }
+  body:not(.taskio-payroll) #side .brandbar { justify-content: flex-start; }
+  body:not(.taskio-payroll) #side.menu-open nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 10px 14px 16px;
+    max-height: calc(100dvh - var(--office-header-height) - 59px);
+    overflow: auto;
+    background: white;
+    border-bottom: 1px solid #dedfe1;
+    box-shadow: 0 10px 18px #1f282512;
+  }
+  body:not(.taskio-payroll) .office-workspace > main { padding: 23px 16px 36px; }
+  body:not(.taskio-payroll) .home-heading { margin-bottom: 19px; }
+  body:not(.taskio-payroll) .home-heading h1 { font-size: 25px; }
+  body:not(.taskio-payroll) .office-home .home-search { padding: 16px; }
+  body:not(.taskio-payroll) .attendance-card { padding: 18px 16px; }
+  body:not(.taskio-payroll) .attendance-top { gap: 12px; }
+  body:not(.taskio-payroll) .attendance-client { font-size: 16px; }
+  body:not(.taskio-payroll) .timer-status { padding: 4px 8px; font-size: 11px; }
+  body:not(.taskio-payroll) .attendance-body { display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch; gap: 20px; padding: 21px 0; }
+  body:not(.taskio-payroll) #clock .elapsed-display { font-size: 36px; }
+  body:not(.taskio-payroll) #clock .watch-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+  body:not(.taskio-payroll) #clock .watch-controls button { min-width: 0; min-height: 44px; }
+  body:not(.taskio-payroll) .secondary-clock { padding: 16px; }
+  body:not(.taskio-payroll) .secondary-clock .attendance-body { gap: 14px; }
+  body:not(.taskio-payroll) dialog { padding: 20px 16px; }
+  body:not(.taskio-payroll) .office-home-watermark { top: 245px; width: 100%; }
+}
+@media print {
+  body:not(.taskio-payroll) #officeHeader,
+  body:not(.taskio-payroll) .office-home-watermark { display: none; }
+}
+
+#companyPortrait:not([hidden]) {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 46px; height: 46px; padding: 4px; border-radius: 9px;
+  color: #69441b; background: #fffaf2; border: 1px solid #eac58f;
+  font-size: 16px; font-weight: 400;
+}
+#companyPortrait img { width: 100%; height: 100%; object-fit: contain; }
+
+.pay-company-details {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(128px,24%,205px);
+  grid-template-areas: "title brand" "express brand" "data brand" "actions actions";
+  gap: 12px clamp(16px,3vw,32px);
+  align-items: start;
+}
+.pay-company-details > .pay-express-action { grid-area: express; }
+.pay-company-details > h2 { grid-area: title; align-self: center; margin: 0; }
+.pay-company-details > .pay-table { grid-area: data; min-width: 0; }
+.pay-company-details .pay-table :is(th,td) { white-space: normal; overflow-wrap: anywhere; }
+.pay-company-details .pay-table :is(th,td):first-child { padding-left: 0; }
+.pay-company-details > .actions { grid-area: actions; margin: 0; }
+.pay-details-brand {
+  grid-area: brand;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 8px;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow-wrap: anywhere;
+}
+.pay-details-brand img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.pay-details-brand:has(img) { grid-template: minmax(0,1fr) / minmax(0,1fr); }
+.pay-details-brand span {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 8px;
+  background: #faf5ec; color: #785724; font-size: 17px;
+}
+@media (max-width: 600px) {
+  .pay-company-details {
+    grid-template-columns: minmax(0,1fr) minmax(0,38%);
+    grid-template-areas: "title brand" "express express" "data data" "actions actions";
+    gap: 12px;
+  }
+  .pay-company-details > .actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .pay-company-details .pay-express-action > a { width: 100%; box-sizing: border-box; }
+  .pay-details-brand { padding: 0; max-width: 134px; justify-self: end; }
+  .pay-details-brand button { max-width: 100%; white-space: normal; }
+}
+body:not(.taskio-payroll) .module-heading,
+body:not(.taskio-payroll) .home-search label { font-size: 16px; font-weight: 400; margin: 0; }
+body:not(.taskio-payroll) .module-heading { margin-bottom: 12px; }
+body:not(.taskio-payroll) .homeTools { padding: 18px 22px; border: 1px solid var(--office-line); border-radius: 12px; background: white; }
+body:not(.taskio-payroll) .office-home :is(.home-search,.attendance-card,.homeTools) { padding-inline: clamp(14px,2vw,22px); }
+#results .client-matches { max-height: min(520px,60dvh); overflow: auto; overscroll-behavior: contain; }
+#results button.client-match {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.85fr);
+  width: 100%; min-height: 26px; height: auto; align-items: center; gap: 12px;
+  margin: 0; padding: 4px 8px; text-align: left; line-height: 17px;
+  border: 0; border-bottom: 1px solid #e8e9ea; border-radius: 0;
+  background: white; color: #283037; font-size: 13px; font-weight: 400; box-shadow: none;
+}
+#results .client-match small { font-size: 12px; color: #57616a; overflow-wrap: anywhere; }
+#results button.client-match:hover, #results button.client-match:focus-visible { background: var(--menu-hover); outline-offset: -2px; }
+@media (pointer:coarse) { #results button.client-match { min-height: 32px; } }
+@media (max-width:420px) { #companyPortrait:not([hidden]) { width: 36px; height: 36px; } }
+
+body:not(.taskio-payroll) .office-home-watermark {
+  inset: 0 0 auto auto; transform: none;
+  width: min(44%,330px); opacity: .075;
+  background: #de8d24;
+  mask: url('__LOGO__') center / contain no-repeat;
+}
+body:not(.taskio-payroll) .office-home-watermark img { visibility: hidden; }
+
+.rav-overview>div,.rav-overview dl{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.rav-overview dl{align-items:stretch;margin:16px 0 0}
+.rav-overview dl div{display:flex;flex-direction:column-reverse;flex:1;background:#fff8eb;border-left:3px solid #ce8420;padding:12px 16px;border-radius:5px}
+.rav-overview dd{margin:0;font-weight: 400;font-size:26px;font-variant-numeric:tabular-nums}
+.rav-overview dt{font-size:14px;line-height:1.4}
+.rav-overview a{color:#704008;font-weight: 400;padding:10px 0}
+@media(max-width:550px){.rav-overview dl{gap:8px}.rav-overview dl div{padding:10px}.rav-overview h2{margin:0}#results button.client-match{min-height:44px}input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}}
+
+@media screen {
+  body:not(.taskio-payroll) :is(h1,h2,h3,h4,label,summary,button,input,select,textarea,th,strong,b,.module-heading,.attendance-client,.timer-status,.eyebrow) {font-family:inherit;font-weight:400}
+  body:not(.taskio-payroll) .attendance-card .module-heading {font-size:16px;margin-bottom:8px}
+  body:not(.taskio-payroll) .attendance-client {font-size:14px;margin-top:2px}
+  body:not(.taskio-payroll) .attendance-card .eyebrow {text-transform:none;letter-spacing:normal}
+  body:not(.taskio-payroll) .attendance-card {padding:clamp(12px,2vw,18px)}
+  body:not(.taskio-payroll) :is(label,.row > *,input,select,textarea) {min-width:0}
+}
+
+body:not(.taskio-payroll) #clock .timer-idle {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+  font:400 14px/1.4 system-ui,sans-serif;
+}
+.timer-idle time {font-variant-numeric:tabular-nums;color:#586168}
+.timer-idle > span {flex-basis:100%;overflow-wrap:anywhere}
+body:not(.taskio-payroll) #clock .timer-idle button {
+  min-height:44px;margin:0;padding:7px 14px;font:inherit;
+  border:1px solid #bd862c;border-radius:6px;background:var(--office-orange);color:#322611;
+}
+@media screen {
+ body:not(.taskio-payroll) {font-family:"Segoe UI",Arial,sans-serif}
+ body:not(.taskio-payroll) :is(button,input,select,textarea,time,pre,.elapsed-display,#clock .timer-idle) {font-family:inherit}
+ body:not(.taskio-payroll) main:has(.client-workspace) {width:100%;max-width:1500px}
+ .client-workspace {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start;gap:18px}
+ .client-workspace > * {min-width:0}
+ .client-workspace section,.client-workspace details {margin:0 0 10px}
+ .client-workspace .row {flex-wrap:wrap;gap:6px}
+ body:not(.taskio-payroll) .client-toolbar button.primary {background:var(--office-orange);border-color:#a87929;color:#30210d}
+ #results button.client-match[aria-pressed=true] {background:var(--menu-selected);box-shadow:inset 3px 0 var(--office-orange)}
+ #clientProfile {scroll-margin-top:135px;overflow-wrap:anywhere}
+ #clientProfile .attendance-body {display:grid;gap:8px;padding:8px 0}
+ #clientProfile office-archive {display:block}
+ .cash-filter,.cash-metrics,.arc-tools {display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+ .cash-filter label {display:grid;gap:4px}
+ .cash-filter :is(select,input,button) {margin:0;height:38px}
+ .cash-metrics {align-items:stretch;margin:14px 0}
+ .cash-metrics div {flex:1 1 150px;background:white;padding:12px;border:1px solid var(--office-line);border-radius:6px}
+ .cash-metrics div:first-child {border-top:2px solid var(--office-orange)}
+ .cash-metrics dt {color:var(--office-muted);font-size:13px}
+ .cash-metrics dd {margin:4px 0 0;font-variant-numeric:tabular-nums;font-size:21px}
+ .arc-content {min-width:0;overflow:auto}
+ .arc-tools button,.arc-tools a {font:inherit;font-size:13px}
+ .world-clocks svg {max-width:90px;filter:none}
+ @media(max-width:800px){.client-workspace{grid-template-columns:minmax(0,1fr)}.client-workspace #results .client-matches{max-height:43dvh}.cash-metrics{gap:5px}.cash-metrics div{flex-basis:105px;padding:8px}}
+}
+
+@media screen {
+  body:not(.taskio-payroll) #view { --panel-gap: 12px; --panel-padding: clamp(12px, 1.6vw, 18px); }
+  #view > h1 { margin-bottom: var(--panel-gap); }
+  .office-home .world-clocks { border: 0; padding: 0; background: transparent; }
+  body:not(.taskio-payroll) .office-home :is(.homeTools,.home-search,.rav-overview) {
+    margin-block: 0 var(--panel-gap);
+    padding: var(--panel-padding);
+  }
+  body:not(.taskio-payroll) .office-home .home-search {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+  }
+  .office-home .home-search input { max-width: none; min-width: 0; }
+  .office-home #results:empty { display: none; }
+  .client-workspace { gap: var(--panel-gap); }
+  .client-workspace:has(.client-list:only-child) { grid-template-columns: minmax(0,1fr); }
+  .client-list { container-type: inline-size; padding: var(--panel-padding); }
+  .client-directory-heading h1 { margin: 0; }
+  .client-directory-heading .actions { margin: 0; }
+  .client-directory-heading .actions button { min-height: 40px; margin: 0; }
+  .client-list { --directory-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr); }
+  .client-list .directory-columns, .client-list #results button.client-match {
+    display: grid; grid-template-columns: var(--directory-columns); column-gap: 12px;
+  }
+  .client-list .directory-columns { margin-block: 14px 8px; align-items: end; }
+  .client-list .directory-columns label { display: grid; gap: 4px; min-width: 0; margin: 0; }
+  .client-list .directory-columns input { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; margin: 0; }
+  .client-list #results .row { padding-block: 2px 6px; }
+  .client-list #results .client-matches { border-top: 1px solid var(--office-line); }
+  .client-list #results button.client-match { padding-block: 8px; padding-inline: 0; overflow-wrap: anywhere; }
+  .client-list #results .client-match > span { padding-inline: 4px; }
+  .client-list #results .client-match > span + span { font-variant-numeric: tabular-nums; }
+  @container (max-width: 500px) {
+    .client-list .directory-columns, .client-list #results button.client-match { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 10px; }
+    .client-list .directory-columns label:first-child, .client-list #results .client-match > span:first-child { grid-column: 1/-1; }
+    .client-list .directory-columns { row-gap: 8px; }
+  }
+  #clientProfile > :is(section,details) { padding: var(--panel-padding); margin: 0 0 var(--panel-gap); }
+  #clientProfile .row :is(h1,h2), #view > .row h1 { margin: 0; line-height: 1.3; }
+  #clientProfile h1 { font-size: 20px; }
+  #clientProfile .row h2 { font-size: 16px; }
+  #clientProfile .row + :is(p,details,office-archive) { margin-top: 10px; }
+  #clientProfile section > p:empty { display: none; }
+  .cash-filter label { margin: 0; }
+  .cash-filter :is(select,input) { min-width: 9em; }
+  .cash-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .cash-metrics div { display: flex; flex-direction: column; gap: 6px; }
+  .cash-metrics dd { margin: auto 0 0; overflow-wrap: anywhere; }
+  .cash-metrics + section, .cash-metrics ~ section { padding: var(--panel-padding); margin: var(--panel-gap) 0; }
+  .finance-entry { display: grid; gap: 4px; padding: 10px 0; }
+  .finance-entry .minor { margin: 0; }
+  .finance-entry .row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; }
+  .finance-entry .row span { text-align: right; font-variant-numeric: tabular-nums; }
+  .finance-entry .actions { margin-top: 3px; }
+  .arc-tree { margin: 0; border: 0; }
+  #clientProfile .arc-tree details { margin-block: 0; }
+  #clientProfile .arc-pane { border-left: 0; border-top: 1px solid var(--office-line); }
+  .arc-tools { align-items: center; gap: 8px; margin: 8px 0; }
+  @media (max-width: 650px) {
+    .office-home .home-search :is(input,button) { grid-column: auto; }
+    .cash-filter { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) auto; gap: 6px; }
+    .cash-filter :is(input,select) { min-width: 0; width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .cash-metrics { grid-template-columns: 1fr; }
+    .cash-metrics div { flex-direction: row; justify-content: space-between; align-items: baseline; }
+    .cash-metrics dd { flex-shrink: 0; margin: 0; font-size: 17px; }
+  }
+}
+
+@media screen {
+  #view .client-workspace :is(.client-directory-heading, #clientProfile) :is(button, a.btn):not(.arc-file) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 42px;
+    height: auto;
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid #c9ced2;
+    border-radius: 6px;
+    background: #fafbfc;
+    color: #292d31;
+    font: 400 14px/1.25 "Segoe UI", Arial, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    box-shadow: none;
+    text-shadow: none;
+    filter: none;
+    transform: none;
+  }
+  #view .client-workspace :is(.client-directory-heading, #clientProfile) :is(button:enabled, a.btn):not(.arc-file):hover {
+    background: #edf0f2;
+  }
+
+}
+
+#side nav a {
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+@media screen {
+  body:not(.taskio-payroll) :is(#side nav, #ravTabs, .arc-tree) :is(a[href], button:enabled, summary):is(:hover, :focus-visible):where(:not([aria-current]), [aria-current="false"]) {
+    background: var(--menu-hover);
+  }
+  body:not(.taskio-payroll) :is(#side nav, #ravTabs, .arc-tree) [aria-current]:not([aria-current="false"]) {
+    background: var(--menu-selected);
+    color: var(--menu-selected-text);
+  }
+  body:not(.taskio-payroll) #side nav [aria-current]:not([aria-current="false"]) {
+    border-left-color: var(--office-orange);
+  }
+}

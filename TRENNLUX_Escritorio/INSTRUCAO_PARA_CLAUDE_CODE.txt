@@ -1,0 +1,22 @@
+Quero que analises o meu projeto existente TRENNLUX Escritório. Abre a pasta TRENNLUX_Escritorio deste pacote e começa por ler CLAUDE.md, LEIA_PRIMEIRO.txt e os documentos de contexto funcional, mapa técnico e acessos.
+
+O código completo da versão publicada 136 está em codigo/, commit f3f4c568b837ed377d6d0cc172e89c581f2d7721. A aplicação está no ChatGPT Sites com o nome histórico "RAV Assist · Trennlux":
+https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio
+
+O objetivo é compreender o estado real e continuar a aplicação existente, sobretudo a Contabilidade Express da transportadora para 2025. O projeto também inclui clientes, arquivo, ordenados e RAV Assist. O Taskio da Sauberlux é outra aplicação, com uma integração de horas/ordenados documentada neste código.
+
+Começa pela cópia local e apresenta:
+1. A estrutura real do projeto e as dependências externas.
+2. O que está implementado e o que os testes comprovam.
+3. Os problemas concretos ou inconsistências que encontres.
+4. Os acessos e os dados de produção que ainda são necessários para validar o funcionamento real.
+5. Uma proposta ordenada das correções e dos passos para concluir o trabalho.
+
+Preserva a separação por empresa e projeto, as correções manuais e o histórico. Na contabilidade, trata CS/UBS como a mesma conta quando os documentos o confirmam; distingue salários, reembolsos e movimentos privados do titular. A regra dos CHF 700 é contextual para pagamentos a funcionários, não geral para todas as despesas.
+
+Consulta as instruções completas das automações incluídas no pacote. A sua existência e os testes locais não provam que os documentos reais estejam todos processados.
+
+A autenticação de produção depende da minha conta ChatGPT e os segredos estão identificados no guia de acessos. Não interpretes valores ocultos ou exemplos como chaves válidas. O pacote dá acesso ao código; os dados operacionais estão no R2 e não foram exportados.
+
+Comunica comigo em português de Portugal. Dá-me conclusões concretas, distinguindo código, teste, requisito e estado de produção.
+

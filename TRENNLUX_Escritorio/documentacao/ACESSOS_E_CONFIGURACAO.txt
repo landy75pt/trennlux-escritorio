@@ -1,0 +1,132 @@
+TRENNLUX ESCRITÓRIO — ACESSOS E CONFIGURAÇÃO
+Verificado em 02.12.2026
+
+A. ACESSO À APLICAÇÃO
+
+Escritório:
+https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio
+RAV:
+https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio/rav
+
+Conta titular: silva@trennlux.ch
+Nome do titular no Sites: José Carlos Gonçalves Ferreira Da Silva
+Política atual: custom, com o titular como único utilizador autorizado.
+Visitantes externos: 0. Editores adicionais: 0.
+A palavra-passe da conta ChatGPT não é devolvida pelos conectores e não consta desta entrega.
+
+A configuração RAV_EXTRA_LOGIN=paused desativa a segunda camada interna de password/passkey, mas o login ChatGPT Sites continua obrigatório. Abrir o URL no Claude Code não lhe concede automaticamente a identidade do titular.
+
+B. LOCALIZAÇÃO DO CÓDIGO E PUBLICAÇÃO
+
+Projeto: appgprj_6b01ab62d5d08191afbf7ebadeaf48d7
+Título no Sites: RAV Assist · Trennlux
+Repositório: appgrepo_b3f05bbbca0481918d3fce970778b513
+Fornecedor do repositório: cloudflare_artifact
+Branch: main
+Remote:
+https://git.chatgpt-team.site/26573b9d-856c-4483-842f-cb4ea204fb05/appgprj_6b01ab62d5d08191afbf7ebadeaf48d7.git
+Commit: f3f4c568b837ed377d6d0cc172e89c581f2d7721
+Versão: 136
+
+O acesso Git obtido pela integração Sites é temporário e limitado ao repositório. Não é uma palavra-passe permanente. O pacote contém o snapshot do código para utilização local independente desse acesso. Uma ligação GitHub autónoma não foi confirmada.
+
+Para atualizar o projeto original através do ambiente autorizado, os mecanismos Sites são get_site, create_source_repository_write_credential, abertura do repositório e o fluxo de publicação do mesmo project_id. O Claude Code externo não recebe essas ferramentas por abrir este pacote. Não substituir o project_id por um identificador inventado.
+
+C. CONFIGURAÇÃO PUBLICADA — REVISÃO 8
+
+Valores não secretos confirmados:
+
+GMX_RELAY_URL = https://rav-assist-gmx.silva-4d2.workers.dev/
+RAV_EXTRA_LOGIN = paused
+RAV_MAIL_FROM = info@trennlux.ch
+
+Segredos presentes, com valor ocultado pelo fornecedor:
+
+EXPRESS_WORKER_HASH
+RAV_RELAY_TOKEN
+RAV_SCHEDULE_HASH
+
+Última atualização de configuração devolvida: 2026-11-30T17:54:20.799605+00:00.
+O inventário atual é configuracao/estado_verificado.json.
+configuracao/variaveis_ambiente.example é um modelo informativo, não um ficheiro que o código carregue automaticamente.
+
+O código também reconhece RAV_MAIL_API_KEY e PAYROLL_TASKIO_PAIR. Estas variáveis não apareceram no inventário publicado consultado; isso não prova a ausência da configuração equivalente guardada no R2.
+
+D. ARMAZENAMENTO E DADOS
+
+O manifesto declara r2:"BUCKET" e d1:null. A aplicação principal usa objetos JSON e binários em R2. A conta Cloudflare, o identificador físico do bucket e as credenciais administrativas de R2 não foram disponibilizados por esta consulta Sites.
+
+O prefixo dos dados de cada utilizador é:
+P = encodeURIComponent(oai-authenticated-user-id) + "/"
+
+Principais caminhos:
+P + office/state.json
+P + office/backups/
+P + clients/
+P + files/
+P + payroll/companies/
+P + express/{companyId}/ledger.json
+P + express/{companyId}/{projectId}/files/
+P + payroll-integrations/taskio.json
+P + mail-settings/central
+
+O mapa técnico inclui os restantes caminhos e os requisitos de concorrência. Uma exportação integral exige os objetos de estado, os binários, as relações e as configurações necessárias. Não foram exportados dados operacionais nesta entrega.
+
+Uma leitura de API pode ter efeitos de migração: GET /escritorio/api pode normalizar e persistir nomes/documentos. Analisar o handler antes de considerar uma consulta estritamente sem escrita.
+
+E. TASKIO / SAUBERLUX
+
+A integração de horas/ordenados usa:
+https://dmmirwsxbvsyxcpioeqp.supabase.co/rest/v1/rpc/payroll_period_snapshot
+
+A publishable key consta do código de src/payroll-sync.js e é uma chave pública. O acesso à integração exige adicionalmente o token privado do header x-taskio-payroll e o tenant esperado. Esses dados e os mapeamentos são guardados em:
+P + payroll-integrations/taskio.json
+
+A configuração opcional PAYROLL_TASKIO_PAIR suporta uma associação previamente provisionada. O valor não estava presente na configuração Sites consultada.
+
+O código também contém um redirecionamento de determinados bookmarks Sauberlux para:
+https://taskio-wdw0.onrender.com/?view=salarios
+
+Este pacote inclui o código da integração; não inclui o repositório, a base de dados ou os acessos administrativos do Taskio.
+
+F. E-MAIL — SMTP2GO E RELAY GMX
+
+O percurso principal de envio em src/mail.js usa:
+https://eu-api.smtp2go.com/v3/
+
+A chave privada SMTP2GO pode vir de RAV_MAIL_API_KEY ou do objeto:
+P + mail-settings/central
+
+No R2, a chave é cifrada com AES-GCM. A derivação usa RAV_RELAY_TOKEN e a cifra associa os dados ao prefixo do utilizador. Uma migração tem de preservar o acesso à chave correspondente ou reconfigurar o remetente de forma validada. Mudar apenas RAV_RELAY_TOKEN pode impedir a leitura da configuração cifrada existente.
+
+O relay GMX é um Worker separado. O código está em gmx/ e o URL configurado é:
+https://rav-assist-gmx.silva-4d2.workers.dev/
+
+Esse relay usa RAV_RELAY_TOKEN. A existência do código/URL não comprova o seu funcionamento atual. A palavra-passe GMX e as credenciais da conta SMTP2GO não foram obtidas nesta preparação.
+
+G. AUTOMAÇÕES E PROCESSADOR EXPRESS
+
+As duas tarefas associadas estão ativas na configuração consultada:
+
+1. Processar a fila da Contabilidade Express
+   ID: Automation_c06159ab02408191a7b0f35736134aeb
+   Frequência: horária.
+   Definição completa: configuracao/automacao_contabilidade_express.json
+
+2. Procuras de emprego dos clientes RAV
+   ID: Automation_c87db1d2e95081918fc380461636e130
+   Segunda, quarta e sexta, 08:00 Europe/Zurich.
+   Definição completa: configuracao/automacao_rav_assist.json
+
+Essas tarefas são geridas no ChatGPT. Copiar o código não cria as mesmas tarefas no Claude Code ou noutro servidor.
+
+O consumidor Express usa Python, PyMuPDF, Pillow e Tesseract. A automação obtém a origem e a credencial de acesso da integração Sites, envia OAI-Sites-Authorization e a prova X-Express-Worker, e processa a fila. O código e a derivação estão em express-worker/process.py; EXPRESS_WORKER_HASH guarda a verificação correspondente. A tarefa RAV usa um mecanismo semelhante com X-RAV-Schedule e RAV_SCHEDULE_HASH.
+
+Os valores de sessão não são incluídos no pacote. Num ambiente externo, é necessário configurar um mecanismo autorizado de autenticação e agendamento para o destino escolhido; um URL e os nomes das variáveis não substituem essas credenciais.
+
+H. O QUE O CLAUDE CODE PODE FAZER COM ESTA ENTREGA
+
+Pode ler todo o snapshot exportado, analisar a arquitetura, executar os testes, construir a aplicação e abrir o preview local. Pode preparar propostas ou alterações locais com base no código.
+
+O acesso aos registos reais, envios, armazenamento e publicação depende de credenciais/autorização próprias dos serviços. Os valores ocultos e os dados operacionais ausentes estão identificados acima, sem os substituir por valores inventados.
+

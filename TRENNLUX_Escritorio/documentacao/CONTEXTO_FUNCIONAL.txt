@@ -1,0 +1,104 @@
+TRENNLUX ESCRITÓRIO — CONTEXTO FUNCIONAL PARA CLAUDE CODE
+Preparado em 02.12.2026 | Língua de trabalho: português de Portugal
+
+1. OBJETIVO E ÂMBITO
+
+O titular, Carlos Silva, quer continuar o projeto existente TRENNLUX Escritório e compreender o seu estado real. A aplicação destina-se ao trabalho de escritório para várias empresas e clientes, incluindo contabilidade, processamento de salários, documentação e apoio a candidaturas RAV. A prioridade operacional recente é o Contabilidade Express: transformar documentos e extratos em lançamentos contabilísticos fundamentados, reduzindo o trabalho manual e mantendo o processamento quando a aplicação está fechada.
+
+Este documento reúne contexto e requisitos de conversas anteriores. Não substitui a inspeção do código, dos dados e das configurações entregues no restante pacote. “Requisito” significa comportamento pretendido; não significa que esteja implementado. Não contém passwords, tokens, códigos de acesso ou outras credenciais.
+
+O nome histórico RAV Assist e o endereço que contém “rav-assist-trennlux” estão associados ao projeto de escritório. Taskio é a aplicação da Sauberlux, com funções próprias de limpeza, planeamento, horas e salários. A existência de integrações pretendidas não permite tratar as bases de dados ou os projetos como equivalentes.
+
+2. CLIENTES E EMPRESAS
+
+Requisitos: organizar o trabalho por empresa/cliente; permitir consultar fichas e distinguir entidades ativas e inativas; manter documentos, projetos contabilísticos e resultados ligados à entidade correta. A separação entre empresas tem de persistir nas consultas, importações, exportações e tarefas em segundo plano.
+
+No contexto do trabalho de contabilidade do Carlos foram referidos: SF Reinigung, Sauberlux, Trennlux GmbH, Santos Clean, Olivia Pedra, Os Lobos no Trilho, Joana Amado, JAL GmbH, Filipe Bruno e Raios de Sol. Esta lista é contexto de negócio: não comprova que todas essas entidades estejam criadas, ativas ou completas na aplicação.
+
+Em 26.11.2026, uma resposta anterior descreveu sete empresas navegáveis e ligação entre Ordenados/Sauberlux e Taskio. Essas afirmações devem ser confrontadas com o código e os registos atuais antes de serem consideradas validadas. A associação de uma empresa a outro módulo deve respeitar a entidade jurídica e evitar duplicações.
+
+3. CONTABILIDADE EXPRESS: ORGANIZAÇÃO E FLUXO
+
+Requisitos pedidos em 30.11.2026:
+
+- Integrar o Contabilidade Express dentro da área de Contabilidades, por empresa.
+- Permitir projetos individuais com nome próprio para extratos, documentos digitalizados ou lotes de trabalho; guardar o progresso persistentemente.
+- Aceitar PDFs com texto, PDFs digitalizados, imagens e talões; aplicar OCR quando necessário.
+- Processar documentos de forma retomável, por páginas ou unidades identificáveis, sem repetir movimentos após interrupções.
+- Extrair os movimentos e a respetiva origem; sugerir classificação contabilística, incluindo Soll, Haben e Gegenkonto.
+- Permitir editar os movimentos duvidosos e corrigir grupos semelhantes, preservando as decisões do utilizador.
+- Reconhecer duplicados entre documentos, reimportações e execuções; mostrar o motivo da suspeita.
+- Usar um plano de contas provisório claramente identificado enquanto não estiver importado e validado o plano ShakeHands.
+- Disponibilizar “Reclassificar automaticamente”, aproveitando correções e informação já existente.
+- Produzir relatórios por contas, totais, saldos, pendentes, duplicados e exportações PDF/Excel.
+
+O reconhecimento deve combinar nome do beneficiário/fornecedor, IBAN, descrição, montante, data, histórico e conteúdo documental. Carlos pediu uma cobertura ampla: combustível foi um exemplo, não o único tipo de despesa a reconhecer. A aplicação deve explicar dúvidas reais e não classificar à força para aumentar uma percentagem.
+
+4. CONTABILIDADE DA TRANSPORTADORA: EXERCÍCIO 2025
+
+Dados e instruções fornecidos pelo utilizador:
+
+- Período: 01.01.2025 a 31.12.2025, para tratar a contabilidade e os impostos de 2025.
+- Extratos Credit Suisse e UBS: representam a mesma conta bancária, embora o número tenha mudado. Evitar duplicar o banco ou contar duas vezes períodos sobrepostos.
+- Apresentar o saldo em 01.01.2025 e em 31.12.2025 e explicar diferenças por conciliar.
+- Entradas: pagamentos mensais da DHL Schweiz, entradas privadas do titular e recebimentos Helsana, que foram mencionados como movimentos a repor/considerar na análise.
+- Saídas: combustível, manutenção, ordenados, alimentação, seguros de responsabilidade civil e viaturas, entre outras despesas.
+- Levantamentos de numerário: transferência Banco → Caixa, não uma despesa automaticamente.
+- Transferências privadas de Carlos Silva: separar dos salários e das receitas/despesas operacionais; apresentar entradas, saídas e saldo do titular numa conta/resumo próprio, sujeito à classificação final no plano de contas.
+
+Exemplos de contas indicados para ShakeHands: combustível 4650/1020; recebimentos 1020/6200; levantamentos 1000/1020. São indicações específicas do utilizador e não autorização para aplicar o mesmo lançamento a qualquer movimento com uma descrição semelhante.
+
+Combustível adicional: o utilizador referiu, aproximadamente desde outubro de 2025, 1,5 depósitos por semana, com cerca de CHF 150 por depósito/70 litros, pagos por caixa quando não aparecem no banco. Tratar isto como informação fornecida a verificar e distinguir estimativas de valores documentados. Evitar duplicar combustível que já conste dos extratos ou talões.
+
+5. IDENTIFICAÇÃO DE ORDENADOS E REEMBOLSOS
+
+Foram mencionados Diogo, Gabriel, Rodrigo e Mohamed como funcionários relacionados com os pagamentos da transportadora. Carlos identificou pagamentos de cerca de CHF 4’000 e outros valores elevados como ordenados, frequentemente pagos nos dias 25, 26 ou 27. Pagamentos de CHF 100–300 a funcionários foram descritos como despesas/reembolsos, nomeadamente combustível.
+
+Regra operacional dos CHF 700, contextualizada para pagamentos a funcionários:
+
+- Abaixo de CHF 700: despesa/reembolso, de acordo com o contexto disponível.
+- Acima de CHF 700: indício de ordenado, cruzando destinatário, descrição e histórico.
+- Exatamente CHF 700: confirmar.
+
+Não aplicar este limiar a todas as saídas bancárias: uma fatura de fornecedor superior a CHF 700 não se transforma num salário. Analisar separadamente transferências distintas feitas no mesmo dia. Manter os movimentos privados do titular à parte. A correção de uma classificação pelo utilizador deve ajudar a reconhecer movimentos comparáveis, sem alterar indiscriminadamente períodos ou entidades.
+
+6. PROCESSAMENTO EM SEGUNDO PLANO E ESTADO REAL
+
+Requisito expresso: o trabalho deve continuar no servidor com a aplicação fechada, com fila persistente, retoma, progresso real e indicação de erros. Reabrir a aplicação deve mostrar o estado guardado. A tarefa não deve depender de uma página ou dispositivo permanecer aberto.
+
+O contexto disponível identifica uma automação denominada “Processar a fila da Contabilidade Express”, com frequência horária. A existência dessa tarefa não comprova que o OCR terminou, que todos os documentos foram lidos ou que a classificação está correta. É necessário verificar as dependências e o resultado de cada execução.
+
+Problemas reportados pelo utilizador em 30.11.2026: análise demorada; apenas 27 movimentos classificados num momento observado; combustível e pagamentos de salários óbvios ainda não reconhecidos. O utilizador pediu que a taxa de reconhecimento aumentasse e introduziu correções na aplicação.
+
+Uma resposta anterior do assistente mencionou um teste com 500 movimentos, 475 automáticos e 25 pendentes. Não apresentar esses números como resultado validado dos documentos reais da Trennlux. A expectativa de deixar apenas 20–30 movimentos para confirmar em 500 é um objetivo de produtividade. O relatório de 2025 foi anteriormente descrito como provisório, com outubro/novembro ainda não totalmente conciliados; o estado atual deve ser conferido.
+
+7. ORDENADOS E RELAÇÃO COM SAUBERLUX/TASKIO
+
+O escritório deve apoiar o processamento de salários por empresa. No caso da Sauberlux, existe uma ligação pretendida ao Taskio, onde são tratados funcionários, horas e folhas salariais. Confirmar no código se essa ligação é consulta, importação, redirecionamento ou sincronização; não presumir integração bidirecional.
+
+Regras conhecidas da Sauberlux: salários do mês X pagos a 15 do mês seguinte; novembro de 2026 é pago em 15.12.2026. As folhas referem-se ao período trabalhado, não ao mês do pagamento. O modelo aprovado é “Sauberlux_Lohnabrechnung_Elegant.pdf”. Foram pedidos Folhas, Lohnjournal, Lohnausweis e Lohndeklaration SVA, com descontos individualizados AHV/ALV/KTG/UVG/UVGZ/BVG/Quellensteuer/ZPK.
+
+Estes requisitos pertencem ao domínio salarial da Sauberlux e ajudam a definir a integração; não significam que todos esses documentos já sejam produzidos pelo escritório. Contratos, taxas, apólices, BVG, dados fiscais e horas têm de corresponder ao funcionário e período. Não converter dados não validados em folhas definitivas nem duplicar funcionários na importação.
+
+8. RAV ASSIST
+
+Requisitos conhecidos do módulo de candidaturas:
+
+- Gerir a procura e as candidaturas por cliente, com quantidade semanal configurável, porque nem todos têm a mesma obrigação.
+- Caso de referência: Sandra, três candidaturas por semana, à segunda, quarta e sexta às 08h00; foi pedido trabalho retroativo desde 01.10.2026. Confirmar registos existentes antes de repetir ações.
+- Depois de preenchida uma data, apresentá-la bloqueada, com botão para editar quando necessário.
+- Guardar automaticamente as candidaturas e os anúncios correspondentes; a impressão é facultativa.
+- Permitir PDFs individuais, por semana e por mês, tanto das candidaturas como dos anúncios.
+- Associar comprovativo de envio e distinguir preparação, envio efetivo e prova disponível.
+- Preencher os formulários/relatórios a partir das candidaturas realmente registadas; retirar dos relatórios os números pessoais que o utilizador pediu para excluir.
+- Nos pagamentos, permitir registar o montante efetivamente pago e a data.
+
+Houve trabalho anterior sobre ligação GMX e instalação no Windows, incluindo melhoria de um ícone arredondado. O estado da autenticação, do envio e da instalação deve ser verificado. Não considerar uma candidatura enviada só porque foi redigida ou porque existe uma tarefa agendada.
+
+9. ARQUIVO, APRESENTAÇÃO E CRITÉRIOS DE CONTINUIDADE
+
+Requisitos: conservar documentos de origem, resultados, correções e comprovativos de forma organizada por cliente/empresa, projeto e período. A persistência deve permitir retomar trabalho e produzir relatórios sem depender do histórico desta conversa. Este é um requisito funcional; a existência de um módulo autónomo de arquivo precisa de confirmação no código.
+
+Preferências visuais indicadas: botões no laranja claro do logótipo TRENNLUX; área de contabilidade sem relógio/contador decorativo. Esta preferência não elimina a necessidade de mostrar progresso útil do processamento. Comunicar com Carlos em português de Portugal.
+
+Ao analisar o pacote, identificar concretamente o que existe, os dados efetivamente disponíveis, as falhas reproduzíveis e as dependências externas. Preservar correções manuais, separação entre empresas e histórico. Distinguir requisitos de resultados comprovados e documentar o que falta para concluir o trabalho. A entrega deste contexto não implica que código, dados ou credenciais já tenham sido importados ou executados no Claude Code.

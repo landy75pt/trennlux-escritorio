@@ -1,0 +1,91 @@
+{
+  "verified_on": "2026-12-02",
+  "timezone": "Europe/Zurich",
+  "application_name": "TRENNLUX Escritório",
+  "sites_project_title": "RAV Assist · Trennlux",
+  "project_id": "appgprj_6b01ab62d5d08191afbf7ebadeaf48d7",
+  "current_live_url": "https://rav-assist-trennlux.silva725678.chatgpt.site",
+  "office_url": "https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio",
+  "rav_url": "https://rav-assist-trennlux.silva725678.chatgpt.site/escritorio/rav",
+  "platform": "ChatGPT Sites",
+  "runtime": "Cloudflare Workers ES modules",
+  "published_version": 136,
+  "published_source_commit": "f3f4c568b837ed377d6d0cc172e89c581f2d7721",
+  "published_version_id": "appgprj_6b01ab62d5d08191afbf7ebadeaf48d7~appgver_5ed39d8b78008191b09b1a4703ea89b4",
+  "deployment_id": "appgdep_6b0dc3c2fcac8191aedcb68bd1b8d000",
+  "deployment_status": "succeeded",
+  "deployment_updated_at": "2026-11-30T18:43:38.313805+00:00",
+  "access": {
+    "mode": "custom",
+    "current_user_role": "owner",
+    "owners": [
+      {
+        "name": "José Carlos Gonçalves Ferreira Da Silva",
+        "email": "silva@trennlux.ch",
+        "role": "owner"
+      }
+    ],
+    "external_visitor_count": 0,
+    "editors": [],
+    "groups": []
+  },
+  "source_repository": {
+    "remote_url": "https://git.chatgpt-team.site/26573b9d-856c-4483-842f-cb4ea204fb05/appgprj_6b01ab62d5d08191afbf7ebadeaf48d7.git",
+    "branch": "main",
+    "provider": "cloudflare_artifact",
+    "app_repository_id": "appgrepo_b3f05bbbca0481918d3fce970778b513",
+    "repository": "appgprj_6b01ab62d5d08191afbf7ebadeaf48d7",
+    "exported_commit": "f3f4c568b837ed377d6d0cc172e89c581f2d7721",
+    "export_includes_git_history": false,
+    "standalone_github_repository_verified": false
+  },
+  "storage_manifest": {
+    "d1": null,
+    "r2": "BUCKET"
+  },
+  "environment": {
+    "revision": 8,
+    "updated_at": "2026-11-30T17:54:20.799605+00:00",
+    "entries": [
+      {
+        "key": "EXPRESS_WORKER_HASH",
+        "is_secret": true,
+        "value": null,
+        "value_status": "redacted_by_provider"
+      },
+      {
+        "key": "GMX_RELAY_URL",
+        "is_secret": false,
+        "value": "https://rav-assist-gmx.silva-4d2.workers.dev/",
+        "value_status": "verified"
+      },
+      {
+        "key": "RAV_EXTRA_LOGIN",
+        "is_secret": false,
+        "value": "paused",
+        "value_status": "verified"
+      },
+      {
+        "key": "RAV_MAIL_FROM",
+        "is_secret": false,
+        "value": "info@trennlux.ch",
+        "value_status": "verified"
+      },
+      {
+        "key": "RAV_RELAY_TOKEN",
+        "is_secret": true,
+        "value": null,
+        "value_status": "redacted_by_provider"
+      },
+      {
+        "key": "RAV_SCHEDULE_HASH",
+        "is_secret": true,
+        "value": null,
+        "value_status": "redacted_by_provider"
+      }
+    ]
+  },
+  "production_data_exported": false,
+  "note": "Snapshot de código e documentação de transferência; não é um backup dos objetos R2 nem uma autorização de acesso à produção. Não contém credenciais temporárias da sessão Sites."
+}
+

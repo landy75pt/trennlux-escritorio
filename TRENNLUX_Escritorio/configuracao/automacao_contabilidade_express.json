@@ -1,0 +1,22 @@
+{
+  "id": "Automation_c06159ab02408191a7b0f35736134aeb",
+  "title": "Processar a fila da Contabilidade Express",
+  "prompt": "Processa a fila do Contabilidade Express do TRENNLUX Escritório até terminar o trabalho disponível, mesmo com a aplicação fechada. Usa get_site do site associado e confirma que só o titular tem acesso. Executa o leitor Python publicado pelo próprio site. Em memória, com a origem current_live_url e a credencial siwc_bypass_bearer_token, obtém GET /express-worker/consumer na mesma origem apresentando OAI-Sites-Authorization Bearer e X-Express-Worker igual ao SHA-256 hexadecimal UTF-8 de «trennlux-express/v1:» seguido imediatamente da credencial (sem as aspas). Nunca registes credenciais. Executa o ficheiro temporário de confiança com o Python do ambiente (PyMuPDF, Pillow e Tesseract), fornecendo por stdin JSON com origin e token. O leitor recupera projetos iniciados, trata o OCR e grava o progresso automaticamente. Verifica o resultado. Se a fila estiver vazia, termina em silêncio. Avisa o Carlos apenas se houver falha persistente que precise da intervenção dele.",
+  "schedule": "BEGIN:VEVENT\nDTSTART:20261130T180010Z\nRRULE:FREQ=HOURLY;INTERVAL=1\nEND:VEVENT",
+  "time_zone": "Europe/Zurich",
+  "is_enabled": true,
+  "schedule_status": "active",
+  "last_run_time": "2026-12-02T21:00:16.346420+00:00",
+  "next_run_time": "2026-12-02T23:00:10+01:00",
+  "recorded_last_run": {
+    "id": "9c3f1353-1c54-832e-9d1d-8d287bbcbc12",
+    "recorded_status": "completed",
+    "scheduled_for": "2026-12-02T22:00:10Z",
+    "started_at": "2026-12-02T21:55:37.597371Z",
+    "completed_at": "2026-12-02T21:56:25.202332Z",
+    "chat_ref": null
+  },
+  "latest_result_available": false,
+  "verification_note": "Estado registado pela plataforma; uma execução completed não comprova, por si só, resultados ou conclusão da fila. As automações pertencem ao ChatGPT e não acompanham automaticamente este pacote."
+}
+

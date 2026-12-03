@@ -1,0 +1,20 @@
+# Inventário informativo da configuração Sites, verificado em 02.12.2026.
+# A aplicação não carrega este ficheiro automaticamente.
+# Valores públicos confirmados:
+GMX_RELAY_URL=https://rav-assist-gmx.silva-4d2.workers.dev/
+RAV_EXTRA_LOGIN=paused
+RAV_MAIL_FROM=info@trennlux.ch
+
+# Segredos presentes em produção, ocultados pelo fornecedor:
+# EXPRESS_WORKER_HASH=<obter_configuracao_autorizada>
+# RAV_RELAY_TOKEN=<obter_configuracao_autorizada>
+# RAV_SCHEDULE_HASH=<obter_configuracao_autorizada>
+
+# Suportados pelo código mas não presentes no inventário consultado:
+# RAV_MAIL_API_KEY=<opcional; a configuração pode estar cifrada no R2>
+# PAYROLL_TASKIO_PAIR=<JSON de provisionamento temporário, quando aplicável>
+
+# Binding de armazenamento declarado em codigo/.openai/hosting.json:
+# BUCKET: R2
+# D1: null
+

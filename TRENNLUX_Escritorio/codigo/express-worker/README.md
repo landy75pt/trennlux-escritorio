@@ -1,0 +1,5 @@
+# Processamento no servidor
+
+A tarefa associada ao site privado consulta a fila de Contabilidade Express. Cada execução usa a versão publicada do repositório do próprio site, Python com as dependências de requirements.txt e o executável tesseract. O comando é `python express-worker/process.py`. Fornecer por stdin um objeto JSON com `origin` igual ao current_live_url e `token` igual ao siwc_bypass_bearer_token obtidos de get_site. Manter as credenciais apenas em memória e enviá-las exclusivamente ao site confirmado privado do titular. O processo termina quando a fila está vazia. Uma nova execução pode retomar páginas depois de expirar a reserva de três minutos. Em caso de rotação da credencial do site, atualizar EXPRESS_WORKER_HASH para o SHA-256 hexadecimal da prova derivada em process.py.
+
+Os extratos originais e as páginas são tratados no servidor. A pesquisa externa só usa uma designação comercial isolada de uma sociedade. Um resultado público com designação exata serve de contexto na revisão.

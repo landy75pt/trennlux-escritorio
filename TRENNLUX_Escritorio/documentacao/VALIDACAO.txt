@@ -1,0 +1,38 @@
+TRENNLUX ESCRITÓRIO — VALIDAÇÃO DA ENTREGA
+Data: 02.12.2026
+
+Origem
+- Projeto appgprj_6b01ab62d5d08191afbf7ebadeaf48d7.
+- Versão 136, publicação confirmada com status succeeded.
+- Commit f3f4c568b837ed377d6d0cc172e89c581f2d7721.
+- Exportação dos 126 ficheiros versionados; histórico Git não incluído.
+
+Execução efetuada numa cópia local da exportação
+- Node: v24.22.3.
+- Python: 3.12.16.
+- npm test: exit code 0; 24 testes, 24 aprovados, 0 falhas.
+- O mesmo comando executou npm run build com sucesso.
+- npm run validate: exit code 0; artefacto ESM válido com export default.fetch.
+
+O conjunto npm test é formado por 17 ficheiros de teste. Algumas verificações produzem vários subtestes, resultando nos 24 testes reportados pelo runner.
+
+Mensagens observadas
+- Aviso npm sobre a opção de ambiente http-proxy.
+- Três avisos "Recurso PDF externo." durante as verificações PDF.
+- Os testes terminaram com sucesso apesar desses avisos; não foram efetuadas alterações para os ocultar.
+
+Âmbito da prova
+Os testes verificam comportamento com fixtures e serviços simulados. Não validam:
+- os extratos reais ou a conciliação do ano 2025;
+- a conclusão da fila real;
+- o envio de candidaturas reais;
+- a correção de salários reais;
+- os acessos externos do ambiente onde o Claude Code será utilizado.
+
+O mapa técnico foi produzido por inspeção estática; esta folha regista a execução efetuada depois dessa inspeção.
+
+Não foram criados testes novos nem alterada a aplicação de produção para preparar esta entrega.
+
+Integridade e reprodutibilidade
+O build alterou apenas a linha archiveZip do worker gerado, porque o ZIP incorporado do utilitário de arquivo conserva timestamps dos ficheiros. Foram comparados os conteúdos de todos os membros desse ZIP: os bytes dos ficheiros são idênticos. O worker do snapshot foi reposto byte a byte a partir do commit original após a validação. Assim, os 126 ficheiros em codigo/ correspondem ao snapshot versionado; o novo build pode voltar a alterar os timestamps desse ZIP sem alterar o conteúdo funcional.
+

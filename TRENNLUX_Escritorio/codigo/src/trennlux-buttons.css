@@ -1,0 +1,38 @@
+@media screen {
+  body:not(.taskio-payroll) {
+    --button-gold: #cf9634;
+    --button-fill: color-mix(in srgb, var(--button-gold) 38%, white);
+    --button-hover: color-mix(in srgb, var(--button-gold) 65%, white);
+    --button-selected: color-mix(in srgb, var(--button-gold) 80%, white);
+  }
+
+  body:not(.taskio-payroll) .pay-tabs {
+    --button-hover: var(--menu-hover);
+    --button-selected: var(--menu-selected);
+  }
+  /* Navigation and directory rows have their own interaction states. */
+  /* Share the company list's Abrir finish across office modules and dialogs. */
+  body:not(.taskio-payroll) :where(:not(nav *, .client-match)):is(button, a.btn, a[role="button"], input[type="submit"], input[type="button"]) {
+    background: var(--button-fill) !important;
+    color: #392a14 !important;
+    border: 1px solid var(--button-gold) !important;
+    border-radius: 6px !important;
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    font-weight: 400 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  body:not(.taskio-payroll) :where(:not(nav *, .client-match)):is(button:enabled, a.btn, a[role="button"], input[type="submit"]:enabled, input[type="button"]:enabled):hover {
+    background: var(--button-hover) !important;
+  }
+  body:not(.taskio-payroll) :where(:not(nav *, .client-match)):is(button, a.btn):is(.sel,.active,[aria-current]:not([aria-current="false"]),[aria-pressed="true"]) {
+    background: var(--button-selected) !important;
+  }
+  body:not(.taskio-payroll) :where(:not(nav *, .client-match)):is(button, a.btn, a[role="button"], input[type="submit"], input[type="button"]):focus-visible {
+    outline: 2px solid #805216;
+    outline-offset: 2px;
+  }
+  body:not(.taskio-payroll) :where(:not(nav *, .client-match)):is(button,input[type="submit"],input[type="button"]):disabled { opacity: .55; }
+}

@@ -1,0 +1,67 @@
+TRENNLUX ESCRITÓRIO — VERIFICAÇÃO DO PACOTE PARA CLAUDE CODE
+Data: 02.12.2026
+Âmbito: snapshot local do commit f3f4c568b837ed377d6d0cc172e89c581f2d7721.
+Repositório analisado: trennlux_source/.sites-checkout.
+
+RESULTADO
+
+Foram inventariados os 126 ficheiros versionados, com um total de 25.079.630 bytes. O checkout estava limpo. Não foram alterados ficheiros do projeto e não foram feitos pedidos à aplicação publicada.
+
+Não foram encontrados ficheiros .env, bases locais SQLite, dumps SQL, folhas CSV/XLSX ou ficheiros JSONL no checkout. A pesquisa de assinaturas não encontrou chaves privadas PEM, tokens GitHub, identificadores AWS de credenciais, chaves com o formato OpenAI/Anthropic, JWT completos ou URIs de bases de dados com utilizador e palavra-passe. O worker/index.js também foi incluído nesta pesquisa de assinaturas.
+
+Isto é uma verificação do código disponível, não uma prova de ausência de qualquer segredo possível. Não foram inspecionados os objetos privados guardados na aplicação, as palavras-passe configuradas em produção, os valores secretos das variáveis de ambiente ou todos os commits históricos. Uma exportação deste snapshot não corresponde a uma cópia de segurança dos dados de produção.
+
+RECOMENDAÇÃO PARA A EXPORTAÇÃO
+
+1. Exportar a lista exata de ficheiros devolvida por git ls-files ou um git archive deste commit. Isso preserva o código, os scripts, os testes, os recursos, as licenças e o manifesto de alojamento.
+2. Excluir a pasta .git, caches, ficheiros temporários, saídas de execução, credenciais de sessão e qualquer ficheiro .env que venha a ser criado fora do código versionado.
+3. Não embalar o token temporário do repositório nem o siwc_bypass_bearer_token como credenciais reutilizáveis do Claude Code. São acessos da sessão/plataforma e não uma conta independente do utilizador.
+4. Documentar as variáveis necessárias com valores públicos ou marcadores vazios, assinalando os segredos que têm de ser obtidos/configurados pelo titular no serviço correspondente.
+5. O manifesto .openai/hosting.json contém identificadores e nomes de recursos. Não foi identificada uma palavra-passe nesse ficheiro. Pode acompanhar o snapshot para identificar a origem; não deve ser usado para publicar inadvertidamente sobre a produção.
+
+PONTOS QUE EXIGEM CONTEXTO
+
+Ficheiro: scripts/test-express-intelligence.mjs
+Linhas: 7, 18 e 38.
+Conteúdo: números com formato de IBAN suíço em fixtures de testes.
+Avaliação: aparecem em testes de classificação. A proveniência do número não foi validada nesta revisão; não apresentar estes testes como dados contabilísticos de produção. Para uma publicação pública futura, rever e anonimizar coerentemente as fixtures antes de publicar. O pacote privado solicitado pelo titular pode preservar o snapshot com esta identificação.
+
+Ficheiro: scripts/test-payroll-server.mjs
+Linha: 86.
+Conteúdo: número com formato AHV em fixture de teste.
+Avaliação: não é uma exportação de um registo salarial de produção. Não usar o número como identificação de um trabalhador real. A revisão não validou a sua proveniência fora do teste.
+
+Ficheiro: scripts/test-rav-mail.mjs
+Linha: 16.
+Conteúdo: apiKey literal.
+Avaliação: o próprio valor contém um marcador explícito de teste; não foi identificada aqui uma chave operacional. O mesmo ficheiro inclui destinatários de teste noutras linhas.
+
+Ficheiros: src/app.html e src/handler.js.
+Conteúdo: endereços de e-mail da configuração/interação e rotas de teste de correio, além de referências a marcas e serviços do projeto.
+Avaliação: o pacote não deve ser descrito como totalmente anónimo. Estas personalizações fazem parte do código existente; nenhum valor secreto correspondente foi identificado nelas.
+
+Ficheiros: src/password.js, src/passkey.js, src/handler.js, src/mail.js, gmx/worker.js e gmx/smtp.js.
+Conteúdo: lógica de autenticação, leitura de configuração, prova de autorização, encaminhamento de correio e uso de palavras-passe recebidas em execução.
+Avaliação: a existência dessas rotinas não significa que as credenciais operacionais estejam no snapshot. Os acessos de produção precisam de documentação separada; não inventar valores nem inferir uma palavra-passe a partir do código.
+
+FORMULÁRIOS PDF
+
+src/vendor/estv-form11.pdf: 1 página, 44 campos de formulário, nenhum campo com valor preenchido.
+src/vendor/rav-716-007-de.pdf: 2 páginas, 201 campos de formulário, nenhum campo com valor preenchido.
+São modelos versionados; não foram detetados aqui formulários de clientes preenchidos.
+
+TAMANHO E RECURSOS
+
+worker/index.js: 13.907.498 bytes. É o artefacto grande versionado do Worker; pode ser incluído para manter fidelidade ao snapshot, mesmo sendo possível reconstruí-lo a partir das fontes.
+src/vendor/heic-to.min.js: 3.224.697 bytes.
+src/vendor/express/eng.traineddata.gz: 1.967.599 bytes.
+src/vendor/express/tesseract-core-lstm.wasm.gz: 1.055.092 bytes.
+src/vendor/xlsx.full.min.js: 951.904 bytes.
+src/vendor/estv-form11.pdf: 713.497 bytes.
+src/vendor/pdf-lib.min.js: 525.099 bytes.
+
+Os recursos de OCR, PDF, imagem e Excel e respetivas licenças devem acompanhar o código. Excluí-los apenas para reduzir o ZIP pode impedir a construção ou o funcionamento das funcionalidades.
+
+NOTA PARA TRABALHO FUTURO
+
+O .gitignore existente só cobre dist/ e site.tar.gz. Antes de criar configuração local no Claude Code, proteger também os ficheiros de segredos, caches e exportações de dados para que não sejam incluídos por acidente num novo commit. Esta revisão não alterou o .gitignore do projeto.

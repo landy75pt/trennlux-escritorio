@@ -1,0 +1,222 @@
+<!--OFFICE_SHELL--><script>
+if(location.pathname==='/escritorio'&&!location.search){try{
+ const key='express-picker-return',resume=JSON.parse(localStorage.getItem(key));localStorage.removeItem(key);
+ if(resume&&Date.now()-resume.time<1800000&&/^\/escritorio\/express\/[a-zA-Z0-9-]+\?project=[a-zA-Z0-9-]+$/.test(resume.path))location.replace(resume.path);
+}catch{}}
+</script><div class="office-workspace"><main><div id="message" role="status"></div><div id="view">A carregar o escritório…</div></main></div><article id="receiptPrintout" hidden></article><dialog id="visitSummary" aria-labelledby="summaryTitle"><h2 id="summaryTitle">Resumo do atendimento</h2><p id="summaryClient"></p><span>Valor a cobrar</span><strong id="summaryAmount"></strong><dl id="summaryDetails"></dl><label>Quantidade de envelopes · CHF 3.50/un.<input id="summaryEnvelopes" type="number" min="0" step="1" inputmode="numeric" value="0"></label><label>Quantidade de cartas impressas · CHF 5.00/un.<input id="summaryLetters" type="number" min="0" step="1" inputmode="numeric" value="0"></label><p id="summaryError" role="alert" class="error"></p><div class="actions"><button type="button" class="primary" id="summaryPaid" autofocus>Pago</button><button type="button" id="summaryPrint">Imprimir</button></div></dialog><dialog id="dlg"><form id="form"><h2 id="title"></h2><div id="fields" class="grid"></div><p class="error" id="err"></p><div class="actions"><button type="submit" class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button></div></form></dialog><script src="/pdf-lib.js"></script><script>
+const $=s=>document.getElementById(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state,rav,rev,screen='Início',current='',search='',showResults=false,page=0,saveForm,locked=false,loading=0;
+let directoryFilters={name:'',dob:'',phone:''};
+/*OFFICE_NAVIGATION*/
+/*REDE_READER*/
+const metadata={redeNo:"Número REDE",title:"Tratamento",mobile:"Telemóvel",name:'Nome completo',dob:'Data de nascimento',street:'Morada',postcode:'Código postal',town:'Localidade',phone:'Telefone privado',email:'E-mail',ahv:'Número AVS / AHV',nationality:'Nacionalidade',language:'Idioma',observations:'Observações'};
+const money=n=>new Intl.NumberFormat('de-CH',{style:'currency',currency:'CHF'}).format(n/100);
+const date=s=>new Date(s).toLocaleString('pt-PT',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'});
+const hms=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+const numericOrder=new Intl.Collator('pt-PT',{numeric:true,sensitivity:'base'});
+function compareClients(a,b){return Number(!a.redeNo)-Number(!b.redeNo)||numericOrder.compare(a.redeNo||'',b.redeNo||'')||numericOrder.compare(a.name,b.name)||numericOrder.compare(a.id,b.id)}
+function ravOverview(){
+ const applications=rav.filter(c=>c.active).flatMap(c=>c.apps||[]).filter(a=>!a.sent);
+ const ready=applications.filter(a=>a.ready).length;
+ return '<section class="rav-overview"><div><h2>RAV Assist</h2><a href="/escritorio/rav">Abrir candidaturas →</a></div><dl><div><dt>Com documentação pendente ou contacto em falta</dt><dd>'+ (applications.length-ready)+'</dd></div><div><dt>Com anexos, contacto e fonte</dt><dd>'+ready+'</dd></div></dl></section>';
+}
+let directoryCache;
+function clients(){if(directoryCache?.state===state&&directoryCache?.rav===rav)return directoryCache.list;const all=new Map(rav.map(r=>[r.id,{...r.profile,id:r.id,name:r.name,rav:r}]));Object.values(state.clients).forEach(c=>all.set(c.id,{...all.get(c.id),...c}));const list=[...all.values()].sort(compareClients);directoryCache={state,rav,list,all};return list}
+function client(k){clients();return directoryCache.all.get(k)}
+const sum=(a,f)=>a.reduce((n,i)=>n+f(i),0),paid=v=>sum(state.payments.filter(p=>p.visit===v.id),p=>p.cents);
+const btn=(t,a,id='',primary=false)=>'<button type="button" class="'+(primary?'primary':'')+'" data-act="'+esc(a)+'" data-id="'+esc(id)+'">'+esc(t)+'</button>';
+const field=(k,t,v='',type='text',attr='')=>'<label>'+esc(t)+'<input name="'+esc(k)+'" type="'+type+'" value="'+esc(v)+'" '+attr+'></label>';
+const select=(k,t,items,val)=>'<label>'+esc(t)+'<select required name="'+k+'">'+items.map(([id,n])=>'<option value="'+esc(id)+'" '+(id===val?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
+const area=(k,t,v='')=>'<label class="wide">'+esc(t)+'<textarea name="'+k+'">'+esc(v)+'</textarea></label>';
+function modal(t,fields,fn,submitLabel='Guardar'){$('title').textContent=t;$('fields').innerHTML=fields;$('err').textContent='';saveForm=fn;$('form').querySelector('[type="submit"]').textContent=submitLabel;$('dlg').showModal()}
+$('cancel').onclick=()=>{if(!locked)$('dlg').close()};
+$('dlg').addEventListener('cancel',e=>{if(locked)e.preventDefault()});
+$('form').onsubmit=async e=>{e.preventDefault();if(locked)return;locked=true;const submit=e.target.querySelector('[type="submit"]'),label=submit.textContent;submit.disabled=true;$('cancel').disabled=true;submit.textContent='A guardar…';try{await saveForm(Object.fromEntries(new FormData(e.target)));$('dlg').close()}catch(e){$('err').textContent=e.message}finally{locked=false;submit.disabled=false;$('cancel').disabled=false;submit.textContent=label}};
+/*OFFICE_TIMER*/
+const cityClocks=[['Nova Iorque','America/New_York'],['Lisboa','Europe/Lisbon'],['Londres','Europe/London'],['Zurique','Europe/Zurich'],['Tóquio','Asia/Tokyo']].map(([city,zone])=>({city,format:new Intl.DateTimeFormat('pt-PT',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})}));
+const stationMarks=Array.from({length:60},(_,i)=>{
+ const hour=i%5===0;
+ return '<path transform="rotate('+i*6+')" d="M0 -85v'+(hour?10:3)+'" stroke="#202324" stroke-width="'+(hour?3:1)+'"/>';
+}).join('');
+function cityFace(i){
+ return '<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="93" fill="#fffdf8" stroke="#c39653" stroke-width="2"/>'+stationMarks+
+ '<path id="wh'+i+'" d="M0 9V-53" stroke="#161919" stroke-linecap="round" stroke-width="5"/><path id="wm'+i+'" d="M0 12V-78" stroke="#161919" stroke-linecap="round" stroke-width="3"/>'+
+ '<g id="ws'+i+'" fill="#b37c25"><path d="M0 21V-72" stroke="#b37c25" stroke-width="2.5"/><circle r="4"/></g></svg>';
+}
+function worldPanel(){return '<section class="world-clocks" aria-label="Hora local">'+cityClocks.map(({city},i)=>'<figure>'+cityFace(i)+'<figcaption>'+city+'<time id="wt'+i+'"></time></figcaption></figure>').join('')+'</section>'}
+function updateWorld(now=new Date()){if(!$('wt0'))return;cityClocks.forEach(({format},i)=>{const t=format.format(now),[h,m,s]=t.split(':').map(Number);$('wt'+i).textContent=t.slice(0,5);for(const [id,degrees] of [['wh',h%12*30+m/2],['wm',m*6+s/10],['ws',s*6]])$(id+i).setAttribute('transform','rotate('+degrees+')')})}
+setInterval(updateWorld,1000);
+function dateKey(value){
+ const text=String(value||'').trim();
+ const iso=text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+ if(iso)return iso[1]+iso[2]+iso[3];
+ const local=text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+ return local?local[3]+local[2].padStart(2,'0')+local[1].padStart(2,'0'):'';
+}
+const foldDirectoryText=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function phoneDigits(value){
+ const phone=String(value||'').replace(/[\s()./-]/g,'');
+ return phone.replace(/^(?:\+41|0041)0?/,'0').replace(/^41(?=\d{9}$)/,'0').replace(/\D/g,'');
+}
+function contactNumbers(c){
+ return [...new Set([c.phone,c.mobile,c.phone2].filter(Boolean))];
+}
+function directory(){
+ directoryCache=null;
+ const home=screen==='Início';
+ const q=foldDirectoryText(search.trim()),birth=dateKey(q);
+ const homePhone=/^[+\d().\s-]+$/.test(q)?phoneDigits(q):'';
+ const words=foldDirectoryText(directoryFilters.name).trim().split(/\s+/).filter(Boolean);
+ const dob=dateKey(directoryFilters.dob),phone=phoneDigits(directoryFilters.phone);
+ const list=clients().filter(c=>{
+  if(home)return (birth&&dateKey(c.dob)===birth)||
+   (homePhone&&contactNumbers(c).some(v=>phoneDigits(v).includes(homePhone)))||
+   foldDirectoryText([c.redeNo,c.name,c.town,c.phone,c.mobile,c.email,c.ahv].join(' ')).includes(q);
+  const name=foldDirectoryText([c.name,c.redeNo].join(' '));
+  return words.every(word=>name.includes(word))&&(!dob||dateKey(c.dob)===dob)&&
+   (!directoryFilters.phone.trim()||Boolean(phone)&&contactNumbers(c).some(v=>phoneDigits(v).includes(phone)));
+ });
+ const count=list.length+(list.length===1?' cliente':' clientes')+
+  (!home&&state.redeReview?.length?' · '+state.redeReview.length+' '+(state.redeReview.length===1?'registo REDE pendente':'registos REDE pendentes'):'');
+ const rows=list.map(c=>{
+  const name='<span>'+esc((c.redeNo?'N.º '+c.redeNo+' · ':'')+c.name)+(c.rav?' <small>RAV</small>':'')+'</span>';
+  const dob=dateKey(c.dob).replace(/^(\d{4})(\d{2})(\d{2})$/,'$3.$2.$1');
+  const numbers=contactNumbers(c).map(esc).join('<br>');
+  const details=home?'<small>'+esc([c.dob,c.town,c.email||c.phone].filter(Boolean).join(' · '))+'</small>':
+   '<span>'+esc(dob||'—')+'</span><span>'+(numbers||'—')+'</span>';
+  return '<button type="button" class="client-match" aria-pressed="'+(c.id===current)+'" data-act="open" data-id="'+esc(c.id)+'">'+name+details+'</button>';
+ }).join('');
+ return '<div class="row">'+(home?'<h2>Lista de clientes</h2>':'')+'<small role="status">'+count+'</small></div><div class="client-matches">'+rows+'</div>'+
+  (list.length?'':'<p class="muted">Nenhum cliente encontrado.</p>');
+}
+function clientWorkspace(){
+ const selected=client(current);
+ const input=(key,label,type,placeholder='')=>'<label>'+label+'<input type="'+type+'" name="'+key+'" placeholder="'+placeholder+'" value="'+esc(directoryFilters[key])+'"></label>';
+ const actions=(state.redeSummary?'':btn('Importar Excel REDE','rede'))+btn('Novo cliente','edit','',true);
+ return '<div class="client-workspace"><section class="client-list"><div class="row client-directory-heading"><h1>Clientes</h1><div class="actions">'+actions+'</div></div>'+
+  '<form id="clientFilters" class="directory-columns" role="search" aria-label="Pesquisar clientes">'+input('name','Nome','search','Pesquisar por nome')+
+  input('dob','Data de nascimento','date')+input('phone','Número de telefone','tel','Pesquisar por telefone')+'</form>'+
+  '<div id="results"></div></section>'+(selected?'<div id="clientProfile">'+profile(selected)+'</div>':'')+'</div>';
+}
+function finances(list){return list.slice().reverse().map(v=>{const p=paid(v),due=v.cents-p;return '<div class="item finance-entry"><div class="row"><b>'+esc(v.description)+'</b><span>'+money(v.cents)+'</span></div><small>'+esc(client(v.client)?.name)+' · '+date(v.date)+' · '+(v.kind==='fixed'?'Preço fixo':hms(v.ms))+'</small><p class="minor">Pago '+money(p)+' · Em aberto '+money(due)+'</p><div class="actions">'+btn('Fatura PDF','invoice',v.id)+(due>0?btn('Registar pagamento','pay',v.id):'')+state.payments.filter(p=>p.visit===v.id).map(p=>btn('Recibo '+p.number+' · '+money(p.cents),'receipt',p.id)).join('')+'</div></div>'}).join('')||'<p class="muted">Sem atendimentos registados.</p>'}
+/*ARCHIVE_BROWSER*/
+function profile(c){const visits=state.visits.filter(v=>v.client===c.id),total=sum(visits,v=>v.cents),got=sum(visits,paid);
+return '<section><div class="row"><div class="actions">'+(c.photo?'<img class="avatar" src="'+esc(c.photo)+'" alt="Fotografia de identificação">':'')+'<div><h1>'+esc(c.name)+'</h1><small>'+esc([c.postcode,c.town].filter(Boolean).join(' '))+'</small></div></div>'+btn('Editar ficha','edit',c.id)+'</div><p>'+esc([c.email,c.phone].filter(Boolean).join(' · '))+'</p><details><summary>Dados pessoais</summary>'+Object.entries(metadata).filter(([k])=>c[k]).map(([k,v])=>'<p><small>'+v+'</small><br>'+esc(c[k])+'</p>').join('')+'</details></section>'+attendancePanel(c)+'<details><summary>Resumo financeiro</summary><p>Pago <b>'+money(got)+'</b> · Em aberto <b>'+money(total-got)+'</b></p></details><section><div class="row"><h2>Histórico de atendimentos e faturação</h2>'+btn('Serviço a preço fixo','fixed',c.id)+'</div>'+finances(visits)+'</section><section><div class="row"><h2>Correspondência e relatórios</h2>'+btn('Novo registo','note')+'</div>'+state.notes.filter(n=>n.client===c.id).reverse().map(n=>'<div class="item"><b>'+esc(n.kind)+'</b> · '+date(n.date)+'<p style="white-space:pre-wrap">'+esc(n.body)+'</p></div>').join('')+'</section><section><div class="row"><h2>Documentos</h2>'+btn('Adicionar documento','attach')+'</div>'+docs(state.documents.filter(d=>d.client===c.id))+((c.rav?.docs||[]).length?docs(c.rav.docs.map(d=>({...d,ravFile:true}))):'')+'</section><section><div class="row"><h2>RAV Assist</h2>'+(c.rav?'<a href="/escritorio/rav?cliente='+encodeURIComponent(c.id)+'" class="btn">Abrir processo RAV</a>':'')+'</div>'+(c.rav?(c.rav.apps||[]).slice().reverse().map(a=>'<p>'+esc([a.date,a.company,a.job].filter(Boolean).join(' · '))+'</p>').join('')||'<p>Sem candidaturas.</p>':'<p class="muted">Sem processo RAV associado.</p>'+btn('Abrir processo RAV','enrol',c.id)+'')+'</section>'}
+function attendancePanel(c){
+ if(state.timer&&state.timer.client!==c.id)return '<section>Atendimento em curso · '+btn(client(state.timer.client)?.name||'Abrir ficha','open',state.timer.client)+'</section>';
+ return '<section class="attendance-card"><h2>Atendimento</h2><div id="clock" aria-label="Contador de atendimento"></div></section>';
+}
+let cashMode='date',cashDate='';
+const swissDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit'});
+function cashView(){
+ const day=cashDate||swissDay.format(new Date()),period=cashMode==='month'?day.slice(0,7):day;
+ const matches=item=>swissDay.format(new Date(item.date)).startsWith(period);
+ const visits=state.visits.filter(matches),payments=state.payments.filter(matches);
+ const metric=(title,cents)=>'<div><dt>'+title+'</dt><dd>'+money(cents)+'</dd></div>';
+ const receipts=payments.slice().reverse().map(p=>'<div class="item"><div class="row"><span>'+esc(client(p.client)?.name)+' · '+esc(p.method)+'</span>'+btn('Recibo '+p.number+' · '+money(p.cents),'receipt',p.id)+'</div><small>'+date(p.date)+'</small></div>').join('');
+ return '<h1>Caixa</h1><div class="cash-filter"><label>Consulta<select id="cashMode"><option value="date">Dia</option><option value="month" '+(cashMode==='month'?'selected':'')+'>Mês</option></select></label><label>Período<input id="cashPeriod" type="'+cashMode+'" value="'+period+'"></label>'+btn('Hoje','cashToday')+'</div><dl class="cash-metrics">'+metric('Recebido no período',sum(payments,p=>p.cents))+metric('Faturado no período',sum(visits,v=>v.cents))+metric('Em aberto das faturas do período',sum(visits,v=>v.cents-paid(v)))+'</dl><section><h2>Recebimentos</h2>'+(receipts||'<p>Sem recebimentos neste período.</p>')+'</section><section><h2>Faturas</h2>'+finances(visits)+'</section>';
+}
+function render(){
+ const company=screen==='Contabilidade'&&pay.companyId&&pay.state&&!payEmbedded()?payCompany():null;
+ const portrait=$('companyPortrait');
+ const showPortrait=company&&(pay.area!=='empresa'||pay.tab!=='dados');
+ portrait.hidden=!showPortrait;
+ portrait.innerHTML=showPortrait?payPortrait(company):'';
+ document.body.classList.toggle('office-payroll',screen==='Contabilidade');$('nav').innerHTML=paySidebar()||officeNavigation(screen,screen==='Contabilidade'?payDirectoryMenu():'');
+let html='';
+if(screen==='Clientes')html=clientWorkspace();
+else if(screen==='Início'){
+ html='<div class="office-home"><div class="office-home-watermark" aria-hidden="true"><img src="__LOGO__" alt=""></div><div class="home-heading"><h1>Escritório</h1><p>Clientes e atendimentos</p><a class="btn primary" href="/escritorio?area=contabilidade">Contabilidade Express</a></div><div class="homeTools"><h2 class="module-heading">Relógios</h2>'+worldPanel()+'</div>'+
+  '<form id="lookup" class="client-toolbar home-search"><label for="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>Pesquisar cliente</label>'+
+  '<input id="search" type="search" aria-label="Pesquisar clientes" placeholder="Nome, n.º REDE, data de nascimento ou telefone" value="'+esc(search)+'"><button type="submit">Pesquisar</button></form><section id="results"></section>';
+}
+else if(screen==='Contabilidade')html=payView();
+else if(screen==='Caixa')html=cashView();
+else if(screen==='Documentos')html='<div class="row"><h1>Documentos</h1>'+btn('Importar índice do arquivo','import')+'</div><section><h2>Por identificar</h2>'+docs(state.documents.filter(d=>!d.client))+'</section>';
+else if(screen==='Impostos')html='<h1>Impostos</h1><iframe src="/escritorio/impostos" title="Conversões fiscais"></iframe>';
+else html='<h1>Configurações</h1><section><div class="row"><h2>Faturação do escritório</h2>'+btn('Editar','settings')+'</div><p>'+esc(state.issuer)+' · '+money(state.rate*100)+'/hora</p></section><section><h2>Arquivo e cópias de segurança</h2><p>O arquivo Windows lê as digitalizações e prepara um índice para importar. Cada alteração ao escritório guarda uma cópia da versão anterior no servidor.</p><div class="actions"><a class="btn" href="/escritorio/arquivo.zip">Descarregar arquivo Windows</a>'+btn('Exportar lista para o OCR','roster')+btn('Exportar dados do escritório','export')+btn('Importar índice','import')+'</div></section><details><summary>Histórico de alterações</summary>'+state.audit.slice(-100).reverse().map(a=>'<p>'+date(a.date)+' · '+esc(({rede:'Importação REDE',client:'Ficha de cliente',start:'Início',pause:'Pausa',resume:'Retoma',stop:'Atendimento guardado',reset:'Contador reiniciado',fixed:'Serviço a preço fixo',pay:'Pagamento',note:'Registo',settings:'Configurações',archive:'Importação',attachment:'Documento adicionado',assign:'Documento identificado',photo:'Fotografia confirmada'})[a.action])+' '+esc(client(a.client)?.name||'')+'</p>').join('')+'</details>';
+if(screen==='Início')html+=ravOverview()+'</div>';
+ const oldScroll=document.querySelector?.('.client-matches')?.scrollTop||0;
+ $('view').innerHTML=html;if($('clock'))clock();updateWorld();
+ if($('cashMode')){
+  $('cashMode').onchange=e=>{cashMode=e.target.value;render()};
+  $('cashPeriod').onchange=e=>{if(e.target.value){cashDate=cashMode==='month'?e.target.value+'-01':e.target.value;render()}};
+ }
+if(screen==='Clientes'||screen==='Início'){
+ const updateResults=()=>{const panel=$('results');panel.hidden=screen==='Início'&&!showResults;panel.innerHTML=panel.hidden?'':directory()};
+ updateResults();
+ const matches=document.querySelector?.('.client-matches');if(matches)matches.scrollTop=oldScroll;
+ if(screen==='Clientes'){
+  $('clientFilters').oninput=e=>{directoryFilters[e.target.name]=e.target.value;updateResults()};
+  $('clientFilters').onsubmit=e=>{e.preventDefault();updateResults()};
+ }else{
+  $('search').oninput=e=>{search=e.target.value;showResults=Boolean(search.trim());page=0;updateResults()};
+  $('lookup').onsubmit=e=>{e.preventDefault();showResults=Boolean(search.trim());page=0;updateResults()};
+ }
+}}
+function saveFile(name,blob){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+/*OFFICE_RECEIPT*/
+async function pdf(v,p){
+ if(p){const bytes=await receiptBytes(v,p,state.payments,client(v.client),document.querySelector('#officeHeader .header-brand').src);saveFile('Recibo-'+p.number+'.pdf',new Blob([bytes],{type:'application/pdf'}));return}
+ const {PDFDocument,StandardFonts}=PDFLib,doc=await PDFDocument.create(),page=doc.addPage([595,842]),font=await doc.embedFont(StandardFonts.Helvetica),c=client(v.client);let y=785;
+function line(value,size=12){const clean=Array.from(String(value),ch=>{try{font.encodeText(ch);return ch}catch{return '?'}}).join('');let row='';for(const ch of clean){if(ch==='\n'||font.widthOfTextAtSize(row+ch,size)>490){page.drawText(row,{x:50,y,size,font});y-=size+6;row=''}if(ch!=='\n')row+=ch}page.drawText(row,{x:50,y,size,font});y-=size+10}
+line(v.issuer||'TRENNLUX',21);if(v.address)line(v.address);line('Fatura n.º '+v.number,19);line(date(v.date));line('Cliente: '+(v.billName||c?.name));line(v.billAddress||'');line(v.description);if(v.kind==='fixed')line('Serviço a preço fixo');else{line('Atendimento: '+date(v.date)+' · '+hms(v.ms));line('Tarifário: '+money(v.rate*100)+'/hora')}line('Valor do serviço: '+money(v.cents));saveFile('Fatura-'+v.number+'.pdf',new Blob([await doc.save()],{type:'application/pdf'}))}
+const chooser=(val='')=>select('client','Cliente',[['','Selecionar cliente'],...clients().map(c=>[c.id,c.name])],val);
+
+async function action(a,k){
+ if(a.startsWith('pay-'))return payAction(a.slice(4),k);
+ if(a==='tab'&&k==='Contabilidade')return payAction('list','');
+ if(a==='tab'){$('side').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false')}
+ if(a==='cashToday'){cashMode='date';cashDate='';render();return}
+ if(a==='tab'||a==='list'||a==='open'){if(a==='tab'||a==='list'){directoryFilters={name:'',dob:'',phone:''};search='';showResults=false;page=0}screen=a==='tab'?k:'Clientes';current=a==='open'?k:'';if(a==='tab'&&k==='Caixa'){cashDate='';cashMode='date'}render();if(a==='open'&&window.matchMedia?.('(max-width:800px)').matches)$('clientProfile')?.scrollIntoView({block:'start'});return}
+ if(a==='rede'){modal('Importar lista REDE','<label class="wide">Lista de clientes REDE.xlsx<input type="file" id="redeFile" required accept=".xlsx"></label>',async()=>{const rows=await redeRows($('redeFile').files[0]);await change('rede',{rows});$('message').textContent=state.redeSummary.imported+' fichas importadas · '+state.redeSummary.review+' para revisão.'});return}
+ if(a==='review'){const items=state.redeReview||[];modal('Revisão REDE','<div class="wide"><p>'+state.redeSummary.imported+' fichas importadas. '+items.length+' linhas para revisão.</p>'+items.map(r=>'<details><summary>Linha '+r.line+' · '+esc(r.name||'Sem nome')+'</summary><p>'+esc(r.reasons.join(' · '))+'</p>'+Object.entries(metadata).filter(([k])=>r[k]).map(([k,t])=>'<p>'+t+' · '+esc(r[k])+'</p>').join('')+r.matches.map(k=>'<p>Possível correspondência · '+esc(client(k)?.name)+'</p>').join('')+'</details>').join('')+'</div>',async()=>{});return}
+ if(a==='edit'){const c=client(k)||{};modal(k?'Editar ficha':'Novo cliente',Object.entries(metadata).map(([f,t])=>f==='observations'?area(f,t,c[f]):field(f,t,c[f],f==='dob'?'date':f==='email'?'email':'text',f==='name'?'required maxlength="150"':'')).join(''),v=>change('client',{...v,client:k}));return}
+ if(a==='enrol'){const c=client(k),parts=c.name.trim().split(/\s+/);modal('Abrir processo RAV',field('firstName','Nome próprio',parts.shift(),'text','required')+field('lastName','Apelido',parts.join(' '),'text','required'),async v=>{const r=await fetch('/api/clients/'+encodeURIComponent(k),{method:'PUT',headers:{'X-RAV-Write':'1','Content-Type':'application/json'},body:JSON.stringify({id:k,...v,name:v.firstName+' '+v.lastName,active:true,rules:[],docs:[],apps:[],profile:Object.fromEntries(['dob','street','postcode','town','phone','email','ahv'].map(f=>[f,c[f]||'']))})});if(!r.ok)throw Error('Não foi possível abrir o processo. Atualiza a ficha.');location.assign('/escritorio/rav?cliente='+encodeURIComponent(k))});return}
+ if(a==='reset'){if(timerPending)return;if(!state.timer){await runTimerAction('reset');return}const t=state.timer,operation={action:'reset',frozenMs:elapsed(),data:{requestId:crypto.randomUUID(),...(t.id?{timerId:t.id}:{}),timerStart:t.start,client:t.client}};modal('Reiniciar contador','<p class="wide">Voltar a 00:00:00 para este cliente? O tempo contado até agora será descartado.</p>',()=>runTimerAction('reset',{},operation),'Reiniciar');return}
+ if(a==='fixed'){
+  modal('Serviço a preço fixo',field('description','Serviço acordado','','text','required maxlength="500"')+field('total','Preço total em CHF','','number','min="25" step=".01" required')+field('advance','Recebido agora em CHF','0','number','min="0" step=".01" required')+select('method','Meio de pagamento',['Numerário','Transferência','TWINT','Cartão'].map(x=>[x,x])),v=>change('fixed',{client:k,description:v.description,cents:Math.round(Number(v.total)*100),advance:Math.round(Number(v.advance)*100),method:v.method}));return}
+ if(a==='start'){if(timerPending)return;return startAttendance()}
+ if(a==='stop'){if(!state.timer||timerPending)return;await runTimerAction('stop',{description:timerDescription.trim()||'Atendimento de escritório'});return}
+ if(a==='pause'||a==='resume'){await runTimerAction(a);return}
+ if(a==='retry-timer'){const failed=timerFailure;if(failed)await runTimerAction(failed.operation.action,failed.operation.data,failed.operation);return}
+ if(a==='pay'){const v=state.visits.find(x=>x.id===k),due=(v.cents-paid(v))/100;modal('Registar pagamento',field('amount','Valor em CHF',due.toFixed(2),'number','min="0.01" step="0.01" max="'+due+'" required')+select('method','Meio de pagamento',['Numerário','Transferência','TWINT','Cartão'].map(x=>[x,x])),v=>change('pay',{visit:k,cents:Math.round(Number(v.amount)*100),method:v.method}));return}
+ if(a==='invoice'||a==='receipt'){const p=a==='receipt'?state.payments.find(x=>x.id===k):null;await pdf(state.visits.find(x=>x.id===(p?p.visit:k)),p);return}
+ if(a==='note'){modal('Novo registo',select('kind','Tipo',['Correspondência','Relatório','Nota'].map(x=>[x,x]))+area('body','Texto'),v=>change('note',{...v,client:current}));return}
+ if(a==='settings'){modal('Faturação do escritório',field('issuer','Nome do emitente',state.issuer,'text','required')+field('rate','Tarifa horária em CHF',state.rate,'number','step=".01" min=".01" required')+area('address','Morada do emitente',state.address),v=>change('settings',{...v,rate:Number(v.rate)}));return}
+ if(a==='export'||a==='roster'){const data=a==='roster'?clients().map(c=>({id:c.id,name:c.name,birthDate:c.dob||''})):{version:1,exported:new Date().toISOString(),office:state,rav:rav};saveFile(a==='roster'?'clientes.json':'TRENNLUX-escritorio.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));return}
+ if(a==='unassign'){const d=state.documents.find(x=>x.id===k);modal('Desassociar documento','<p>'+esc(d.archiveName||d.name)+'</p><p>O documento ficará em Documentos, por identificar.</p>',()=>change('unassign',{document:k,client:d.client}));return}
+ if(a==='assign'){const d=state.documents.find(x=>x.id===k);modal('Identificar documento','<p class="wide">'+esc(d.archiveName||d.name)+'</p>'+chooser(d.client||d.suggested),v=>change('assign',{document:k,...v}));return}
+ if(a==='photo'){const d=state.documents.find(x=>x.id===k);modal('Confirmar fotografia de identificação','<div class="wide"><img style="max-width:160px" src="'+esc(d.photoProposal)+'" alt="Fotografia encontrada"><p>Usar esta fotografia na ficha de '+esc(client(d.client)?.name)+'?</p></div>',()=>change('photo',{document:k,client:d.client}));return}
+ if(a==='attach'){modal('Adicionar documento','<label class="wide">Ficheiro (até 32 MB)<input id="attachFile" required type="file"></label>',async()=>{const f=$('attachFile').files[0];if(!f||f.size>33554432)throw Error('Escolhe um ficheiro até 32 MB.');const r=await fetch('/api/files',{method:'POST',headers:{'X-RAV-Write':'1'},body:f});if(!r.ok)throw Error('Não foi possível guardar o ficheiro.');const {id}=await r.json();await change('attachment',{client:current,file:id,name:f.name})});return}
+ if(a==='import'){modal('Importar índice do arquivo','<label class="wide">Índice JSON preparado pelo arquivo Windows<input id="manifest" type="file" accept=".json" required></label>',async()=>{const d=JSON.parse(await $('manifest').files[0].text());if(d.schema==='trennlux.descricoes.v1'&&Array.isArray(d.documents)){
+  for(let i=0;i<d.documents.length;i+=250)await change('describeArchive',{documents:d.documents.slice(i,i+250)});
+  $('message').textContent='Nomes dos documentos atualizados.';return
+ }if(d.schema==='trennlux.identificacao.v1'&&Array.isArray(d.documents)){
+  for(let i=0;i<d.documents.length;i+=250)await change('identifyArchive',{documents:d.documents.slice(i,i+250)});
+  $('message').textContent='Identificação concluída.';return
+ }if(d.schema!=='trennlux.arquivo.v1'||!Array.isArray(d.documents))throw Error('Índice inválido.');const scanner=!!d.pcloudCode&&!d.linkOriginals,known=new Set(state.documents.filter(x=>scanner?x.file:d.linkOriginals?x.pcloudZip||x.file:true).map(x=>x.id)),list=d.documents.filter(x=>!known.has(x.id));for(let i=0;i<list.length;i+=24){$('err').textContent='A importar '+(i+1)+' de '+list.length;const batch=list.slice(i,i+24);
+ if(scanner)for(let j=0;j<batch.length;j+=3){
+  await Promise.all(batch.slice(j,j+3).map(async item=>{
+   for(let retry=0;;retry++){
+    const r=await fetch('/escritorio/scanner/file',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({id:item.id,code:d.pcloudCode,fileId:item.fileId,size:item.size})});
+    if(r.ok)return;
+    if(retry===2||r.status<429)throw Error('Falhou o ficheiro '+item.name+' ('+r.status+'). Podes retomar a importação.');
+    await new Promise(done=>setTimeout(done,1000*(retry+1)))
+   }
+  }))
+ }
+ await change('archive',{schema:d.schema,documents:batch,scanner,sourceCode:d.pcloudCode})}$('message').textContent=list.length+' documentos importados.'});return}
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
+ if(b.matches('a[data-act="tab"]')){
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+  e.preventDefault();
+  if(!locked&&location.href!==b.href)history.pushState(null,'',b.href);
+ }
+ if(locked)return;try{$('message').textContent='';await action(b.dataset.act,b.dataset.id)}catch(e){$('message').textContent=e.message}});
+async function sync(){if(locked||$('dlg').open||document.hidden)return;try{await refresh()}catch(e){$('message').textContent=e.message}}
+/*PAYROLL_UI*/
+window.addEventListener('popstate',()=>location.reload());
+window.addEventListener('focus',sync);setInterval(()=>{if(!document.activeElement?.matches('input,select,textarea,iframe'))sync()},20000);payLaunch();
+</script></html>
