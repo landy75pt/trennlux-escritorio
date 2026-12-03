@@ -120,6 +120,9 @@ function updateWorld(now=new Date()){if(!$('wt0'))return;
   const off=$('wo'+i);if(off)off.textContent=i===home?'Escritório':(diff>0?'+':'−')+Math.abs(diff/60).toString().replace('.',',')+' h';
   const fig=$('wf'+i);if(fig?.toggleAttribute)fig.toggleAttribute('data-night',h<7||h>=19);
  });
+ // No telemóvel os relógios deslizam: começar com Zurique (a nossa hora) ao centro.
+ const strip=document.querySelector?.('.world-clocks'),homeFig=$('wf'+home);
+ if(strip&&homeFig&&!strip.dataset.centred&&strip.scrollWidth>strip.clientWidth){strip.dataset.centred='1';strip.scrollLeft=homeFig.offsetLeft-strip.offsetLeft-(strip.clientWidth-homeFig.offsetWidth)/2}
  if(!worldSweep&&typeof requestAnimationFrame==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)worldSweep=requestAnimationFrame(sweepWorld);
 }
 setInterval(updateWorld,1000);
