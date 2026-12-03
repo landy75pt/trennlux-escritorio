@@ -15,6 +15,42 @@ const date=s=>new Date(s).toLocaleString('pt-PT',{timeZone:'Europe/Zurich',dateS
 const hms=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
 const numericOrder=new Intl.Collator('pt-PT',{numeric:true,sensitivity:'base'});
 function compareClients(a,b){return Number(!a.redeNo)-Number(!b.redeNo)||numericOrder.compare(a.redeNo||'',b.redeNo||'')||numericOrder.compare(a.name,b.name)||numericOrder.compare(a.id,b.id)}
+function homeDashboard(){
+ const ico=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+ const I={people:ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>'),cash:ico('<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M7 15h3"/>'),open:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),rav:ico('<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/>'),chart:ico('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),doc:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),tax:ico('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="m9.5 13.5 5-5"/>')};
+ const today=swissDay.format(new Date()),todayPay=state.payments.filter(p=>swissDay.format(new Date(p.date))===today);
+ const open=state.visits.map(v=>({v,due:v.cents-paid(v)})).filter(x=>x.due>0).sort((a,b)=>String(a.v.date).localeCompare(String(b.v.date)));
+ const apps=rav.filter(c=>c.active).flatMap(c=>(c.apps||[]).filter(a=>!a.sent).map(a=>({...a,client:c})));
+ const ready=apps.filter(a=>a.ready),pending=apps.length-ready.length,loose=state.documents.filter(d=>!d.client);
+ const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',hour:'numeric',hourCycle:'h23'}).format(new Date()));
+ const longDay=new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Zurich',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+ const kpi=(icon,label,value,note,act,id)=>'<a class="t-kpi card" href="#" data-act="'+act+'" data-id="'+esc(id)+'"><span><i>'+icon+'</i>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></a>';
+ const n=(x,one,many)=>x+' '+(x===1?one:many);
+ const tasks=[
+  ...open.slice(0,4).map(({v,due})=>'<li><span class="t-dot">'+I.open+'</span><div><a href="#" data-act="open" data-id="'+esc(v.client)+'"><b>'+esc(client(v.client)?.name||'Cliente')+'</b></a><small>Fatura de '+date(v.date)+'</small></div><span class="t-pill bad">'+money(due)+'</span></li>'),
+  ready.length?'<li><span class="t-dot">'+I.rav+'</span><div><a href="/escritorio/rav"><b>'+n(ready.length,'candidatura pronta','candidaturas prontas')+' a enviar</b></a><small>Com anexos, contacto e fonte</small></div><span class="t-pill ok">Pronto</span></li>':'',
+  pending?'<li><span class="t-dot">'+I.rav+'</span><div><a href="/escritorio/rav"><b>'+n(pending,'candidatura','candidaturas')+' por completar</b></a><small>Documentação pendente ou contacto em falta</small></div><span class="t-pill">Pendente</span></li>':'',
+  loose.length?'<li><span class="t-dot">'+I.doc+'</span><div><a href="#" data-act="tab" data-id="Documentos"><b>'+n(loose.length,'documento','documentos')+' por identificar</b></a><small>Associar ao cliente certo</small></div><span class="t-pill">Pendente</span></li>':''
+ ].filter(Boolean).join('');
+ const more=open.length>4?'<p class="t-empty">E mais '+n(open.length-4,'fatura em aberto','faturas em aberto')+' na Caixa.</p>':'';
+ const shortcut=(icon,title,note,attrs)=>'<a '+attrs+'><i>'+icon+'</i><span>'+title+'<br><small>'+note+'</small></span></a>';
+ return '<div class="t-hello"><div><h1>'+(hour<12?'Bom dia':hour<20?'Boa tarde':'Boa noite')+'</h1><p>'+esc(longDay.charAt(0).toUpperCase()+longDay.slice(1))+'</p></div><div class="actions"><a class="btn" href="/escritorio/rav">RAV Assist</a><a class="btn primary" href="/escritorio?area=contabilidade">Contabilidade Express</a></div></div>'+
+ '<div class="t-kpis">'+
+  kpi(I.people,'Clientes',clients().length,n(rav.filter(c=>c.active).length,'processo RAV ativo','processos RAV ativos'),'tab','Clientes')+
+  kpi(I.cash,'Recebido hoje',money(sum(todayPay,p=>p.cents)),n(todayPay.length,'recebimento','recebimentos'),'tab','Caixa')+
+  kpi(I.open,'Em aberto',money(sum(open,x=>x.due)),n(open.length,'fatura','faturas'),'tab','Caixa')+
+  '<a class="t-kpi card" href="/escritorio/rav"><span><i>'+I.rav+'</i>Candidaturas RAV</span><strong>'+apps.length+'</strong><small>'+ready.length+' prontas · '+pending+' pendentes</small></a>'+
+ '</div><div class="t-grid"><div>'+
+  '<section class="t-card"><div class="t-card-head"><h2>Para tratar</h2><a href="#" data-act="tab" data-id="Caixa">Ver caixa →</a></div>'+(tasks?'<ul class="t-tasks">'+tasks+'</ul>'+more:'<p class="t-empty">Nada pendente. Faturas pagas, candidaturas enviadas e documentos identificados.</p>')+'</section>'+
+ '</div><div>'+
+  '<section class="t-card"><div class="t-card-head"><h2>Atalhos</h2></div><div class="t-shortcuts">'+
+   shortcut(I.chart,'Contabilidade','Express e salários','href="/escritorio?area=contabilidade"')+
+   shortcut(I.cash,'Caixa','Recebimentos do dia','href="#" data-act="tab" data-id="Caixa"')+
+   shortcut(I.doc,'Documentos','Arquivo e digitalizações','href="#" data-act="tab" data-id="Documentos"')+
+   shortcut(I.tax,'Impostos','Conversões fiscais','href="#" data-act="tab" data-id="Impostos"')+
+  '</div></section>'+
+ '</div></div>';
+}
 function ravOverview(){
  const applications=rav.filter(c=>c.active).flatMap(c=>c.apps||[]).filter(a=>!a.sent);
  const ready=applications.filter(a=>a.ready).length;
@@ -126,7 +162,7 @@ function render(){
 let html='';
 if(screen==='Clientes')html=clientWorkspace();
 else if(screen==='Início'){
- html='<div class="office-home"><div class="office-home-watermark" aria-hidden="true"><img src="__LOGO__" alt=""></div><div class="home-heading"><h1>Escritório</h1><p>Clientes e atendimentos</p><a class="btn primary" href="/escritorio?area=contabilidade">Contabilidade Express</a></div><div class="homeTools"><h2 class="module-heading">Relógios</h2>'+worldPanel()+'</div>'+
+ html='<div class="office-home">'+homeDashboard()+'<div class="homeTools"><h2 class="module-heading">Relógios</h2>'+worldPanel()+'</div>'+
   '<form id="lookup" class="client-toolbar home-search"><label for="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>Pesquisar cliente</label>'+
   '<input id="search" type="search" aria-label="Pesquisar clientes" placeholder="Nome, n.º REDE, data de nascimento ou telefone" value="'+esc(search)+'"><button type="submit">Pesquisar</button></form><section id="results"></section>';
 }
@@ -135,7 +171,7 @@ else if(screen==='Caixa')html=cashView();
 else if(screen==='Documentos')html='<div class="row"><h1>Documentos</h1>'+btn('Importar índice do arquivo','import')+'</div><section><h2>Por identificar</h2>'+docs(state.documents.filter(d=>!d.client))+'</section>';
 else if(screen==='Impostos')html='<h1>Impostos</h1><iframe src="/escritorio/impostos" title="Conversões fiscais"></iframe>';
 else html='<h1>Configurações</h1><section><div class="row"><h2>Faturação do escritório</h2>'+btn('Editar','settings')+'</div><p>'+esc(state.issuer)+' · '+money(state.rate*100)+'/hora</p></section><section><h2>Arquivo e cópias de segurança</h2><p>O arquivo Windows lê as digitalizações e prepara um índice para importar. Cada alteração ao escritório guarda uma cópia da versão anterior no servidor.</p><div class="actions"><a class="btn" href="/escritorio/arquivo.zip">Descarregar arquivo Windows</a>'+btn('Exportar lista para o OCR','roster')+btn('Exportar dados do escritório','export')+btn('Importar índice','import')+'</div></section><details><summary>Histórico de alterações</summary>'+state.audit.slice(-100).reverse().map(a=>'<p>'+date(a.date)+' · '+esc(({rede:'Importação REDE',client:'Ficha de cliente',start:'Início',pause:'Pausa',resume:'Retoma',stop:'Atendimento guardado',reset:'Contador reiniciado',fixed:'Serviço a preço fixo',pay:'Pagamento',note:'Registo',settings:'Configurações',archive:'Importação',attachment:'Documento adicionado',assign:'Documento identificado',photo:'Fotografia confirmada'})[a.action])+' '+esc(client(a.client)?.name||'')+'</p>').join('')+'</details>';
-if(screen==='Início')html+=ravOverview()+'</div>';
+if(screen==='Início')html+='</div>';
  const oldScroll=document.querySelector?.('.client-matches')?.scrollTop||0;
  $('view').innerHTML=html;if($('clock'))clock();updateWorld();
  if($('cashMode')){
@@ -208,7 +244,7 @@ async function action(a,k){
  }
  await change('archive',{schema:d.schema,documents:batch,scanner,sourceCode:d.pcloudCode})}$('message').textContent=list.length+' documentos importados.'});return}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.matches('a[href="#"]'))e.preventDefault();
  if(b.matches('a[data-act="tab"]')){
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
   e.preventDefault();

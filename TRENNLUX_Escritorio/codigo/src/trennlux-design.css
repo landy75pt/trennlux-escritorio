@@ -1,0 +1,258 @@
+/* ==========================================================================
+   TRENNLUX Escritório · sistema visual
+   Menu lateral castanho escuro (cor do ícone), dourado do logótipo, temas
+   claro e escuro escolhidos pelo utilizador (data-theme: light|dark|auto).
+   Carregado depois de todos os outros estilos do escritório.
+   ========================================================================== */
+:root{
+  --t-gold:#ecc343;--t-gold-2:#e0a93a;--t-gold-ink:#28231c;
+  --t-side:linear-gradient(180deg,#2f2920 0%,#241f18 55%,#1d1914 100%);
+  --t-side-ink:#e9dfcf;--t-side-muted:#a99a84;--t-side-hover:rgba(236,195,67,.08);--t-side-sel:rgba(236,195,67,.16);--t-side-line:rgba(255,255,255,.07);
+  --t-radius:14px;--t-radius-sm:10px;--t-side-w:248px;--t-top-h:64px;
+  --t-font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+:root,:root[data-theme=light]{
+  --t-bg:#f6f2ec;--t-card:#fff;--t-soft:#fbf8f3;--t-ink:#221d17;--t-muted:#736a5f;--t-line:#e7dfd3;--t-line-2:#d9cfc0;
+  --t-input:#fff;--t-chip:#fbf0d9;--t-chip-ink:#8a5f12;--t-accent:#a8740f;--t-top:rgba(246,242,236,.86);
+  --t-ok:#e6f3ea;--t-ok-ink:#25633a;--t-warn:#fdf1d8;--t-warn-ink:#8a5f12;--t-bad:#fbe7e4;--t-bad-ink:#a3352a;
+  --t-shadow:0 1px 2px rgba(40,35,28,.05),0 6px 20px rgba(40,35,28,.05);color-scheme:light;
+}
+:root[data-theme=dark]{
+  --t-bg:#1a1712;--t-card:#231f19;--t-soft:#29241d;--t-ink:#f1e9dc;--t-muted:#a99d8d;--t-line:#352e25;--t-line-2:#463d31;
+  --t-input:#1e1a15;--t-chip:#3a2f1c;--t-chip-ink:#f0c860;--t-accent:#ecc343;--t-top:rgba(26,23,18,.86);
+  --t-ok:#1f3324;--t-ok-ink:#9bd6ab;--t-warn:#3a2f1c;--t-warn-ink:#f0c860;--t-bad:#3b211d;--t-bad-ink:#f3a497;
+  --t-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){:root[data-theme=auto]{
+  --t-bg:#1a1712;--t-card:#231f19;--t-soft:#29241d;--t-ink:#f1e9dc;--t-muted:#a99d8d;--t-line:#352e25;--t-line-2:#463d31;
+  --t-input:#1e1a15;--t-chip:#3a2f1c;--t-chip-ink:#f0c860;--t-accent:#ecc343;--t-top:rgba(26,23,18,.86);
+  --t-ok:#1f3324;--t-ok-ink:#9bd6ab;--t-warn:#3a2f1c;--t-warn-ink:#f0c860;--t-bad:#3b211d;--t-bad-ink:#f3a497;
+  --t-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark;
+}}
+
+/* ---------- Base ------------------------------------------------------- */
+html body:not(.taskio-payroll){
+  --office-orange:var(--t-gold-2);--office-ink:var(--t-ink);--office-muted:var(--t-muted);--office-line:var(--t-line);
+  --office-header-height:var(--t-top-h);
+  background:var(--t-bg);color:var(--t-ink);font-family:var(--t-font);
+  display:grid;grid-template-columns:var(--t-side-w) minmax(0,1fr);grid-template-rows:var(--t-top-h) 1fr;min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+}
+html body:not(.taskio-payroll) :is(small,.muted){color:var(--t-muted)}
+html body:not(.taskio-payroll) a{color:inherit}
+html body:not(.taskio-payroll) main :is(h1){font-size:clamp(24px,2.6vw,30px);font-weight:600;letter-spacing:-.03em;color:var(--t-ink)}
+html body:not(.taskio-payroll) main :is(h2,summary){font-weight:600;letter-spacing:-.015em;color:var(--t-ink)}
+html body:not(.taskio-payroll) main h2{font-size:18px}
+html body:not(.taskio-payroll) :focus-visible{outline:2px solid var(--t-gold-2)!important;outline-offset:2px}
+
+/* ---------- Menu lateral (castanho) ------------------------------------ */
+html body:not(.taskio-payroll) #side{
+  grid-column:1;grid-row:1/-1;position:sticky;top:0;height:100dvh;z-index:30;
+  background:var(--t-side);color:var(--t-side-ink);border:0;padding:18px 14px 20px;
+  display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;
+}
+#side .brandbar{display:block;padding:2px 6px 18px;margin-bottom:12px;border-bottom:1px solid var(--t-side-line)}
+#side .side-brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+#side .side-icon{width:40px;height:40px;border-radius:11px;box-shadow:0 0 0 1px rgba(236,195,67,.25),0 4px 14px rgba(0,0,0,.35)}
+#side .side-brand>span{display:grid;gap:3px}
+#side .side-word{height:15px;width:auto;display:block}
+#side .side-brand small{color:var(--t-side-muted)!important;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+html body:not(.taskio-payroll) #side #menuToggle{display:none}
+html body:not(.taskio-payroll) #side nav{display:grid!important;gap:2px;margin:0;border:0;align-content:start}
+html body:not(.taskio-payroll) #side nav :is(a,button){
+  display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:8px 12px;margin:0;
+  border:0!important;border-radius:10px!important;background:none!important;color:var(--t-side-ink)!important;
+  font-size:14px;font-weight:500;text-decoration:none;text-align:left;box-shadow:none!important;transition:background .15s,color .15s;
+}
+html body:not(.taskio-payroll) #side nav :is(a,button):hover{background:var(--t-side-hover)!important;color:#fff!important}
+html body:not(.taskio-payroll) #side nav :is(a.sel,a[aria-current=page],[aria-current=true]){background:var(--t-side-sel)!important;color:var(--t-gold)!important;font-weight:600}
+html body:not(.taskio-payroll) #side nav :is(small,.muted){color:var(--t-side-muted)!important}
+html body:not(.taskio-payroll) #side nav>a::before{
+  content:"";flex:none;width:18px;height:18px;background:currentColor;opacity:.9;
+  -webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;
+}
+#side nav>a{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3C/svg%3E")}
+#side nav>a[href="/escritorio"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M10 21v-6h4v6'/%3E%3C/svg%3E")}
+#side nav>a[href$="clientes"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2'/%3E%3C/svg%3E")}
+#side nav>a[href$="caixa"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='6' width='19' height='13' rx='2.5'/%3E%3Cpath d='M2.5 10.5h19M7 15h3'/%3E%3C/svg%3E")}
+#side nav>a[href$="documentos"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h4'/%3E%3C/svg%3E")}
+#side nav>a[href$="impostos"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/%3E%3Cpath d='m9.5 13.5 5-5M9.5 9h.01M14.5 13h.01'/%3E%3C/svg%3E")}
+#side nav>a[href$="contabilidade"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E")}
+#side nav>a[href^="/escritorio/rav"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2.5'/%3E%3Cpath d='M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18'/%3E%3C/svg%3E")}
+#side nav>a[href$="configuracoes"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'/%3E%3C/svg%3E")}
+/* Submenu da contabilidade (empresas) dentro do menu castanho */
+html body:not(.taskio-payroll) #side nav :is(.company-menu,.company-nav,details,section,div){background:transparent!important;border-color:var(--t-side-line)!important;color:var(--t-side-ink)}
+html body:not(.taskio-payroll) #side nav :is(.company-menu,.company-nav,div)>:is(a,button){padding-left:41px;font-size:13px;min-height:34px;font-weight:400}
+
+/* ---------- Barra superior --------------------------------------------- */
+html body:not(.taskio-payroll) #officeHeader{
+  grid-column:2;grid-row:1;position:sticky;top:0;z-index:20;height:var(--t-top-h);
+  display:flex;align-items:center;gap:14px;padding:0 clamp(18px,3vw,36px);
+  background:var(--t-top)!important;-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);
+  border:0!important;border-bottom:1px solid var(--t-line)!important;color:var(--t-ink)!important;box-shadow:none;
+}
+html body:not(.taskio-payroll) #officeHeader .office-heading{display:none}
+html body:not(.taskio-payroll) #officeHeader .header-brand{filter:none}
+html body:not(.taskio-payroll) .office-header-time{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t-muted)}
+html body:not(.taskio-payroll) #officeTime{font-weight:600;color:var(--t-ink);padding:5px 10px;border-radius:999px;background:var(--t-soft);border:1px solid var(--t-line)}
+.theme-switch{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:var(--t-soft);border:1px solid var(--t-line);flex:none}
+html body .theme-switch button{
+  display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px!important;border:0!important;border-radius:999px!important;
+  background:transparent!important;color:var(--t-muted)!important;font-size:13px!important;font-weight:500;box-shadow:none!important;cursor:pointer;
+}
+html body .theme-switch button svg{width:16px;height:16px}
+html body .theme-switch button:hover{color:var(--t-ink)!important}
+html body .theme-switch button[aria-checked=true]{background:var(--t-card)!important;color:var(--t-ink)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
+html body .theme-switch button[aria-checked=true] svg{color:var(--t-accent)}
+
+/* ---------- Área de trabalho ------------------------------------------- */
+html body:not(.taskio-payroll) .office-workspace{grid-column:2;grid-row:2;min-width:0}
+html body:not(.taskio-payroll) .office-workspace>main{max-width:1120px;padding:30px clamp(18px,3vw,40px) 64px}
+html body:not(.taskio-payroll) :is(section,details,dialog,.attendance-card,.home-search,.card,.panel){
+  background:var(--t-card)!important;border:1px solid var(--t-line)!important;border-radius:var(--t-radius)!important;color:var(--t-ink);box-shadow:var(--t-shadow);
+}
+html body:not(.taskio-payroll) :is(section,details) :is(section,details){box-shadow:none;background:var(--t-soft)!important}
+html body:not(.taskio-payroll) #message:not(:empty){background:var(--t-warn)!important;border:1px solid var(--t-line)!important;color:var(--t-warn-ink);border-radius:var(--t-radius-sm)}
+html body:not(.taskio-payroll) .item{border-color:var(--t-line)!important}
+html body:not(.taskio-payroll) dialog{box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html body:not(.taskio-payroll) dialog::backdrop{background:rgba(20,16,12,.55);backdrop-filter:blur(2px)}
+
+/* Controlos */
+html body:not(.taskio-payroll) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
+  background:var(--t-input)!important;color:var(--t-ink)!important;border:1px solid var(--t-line-2)!important;border-radius:var(--t-radius-sm)!important;min-height:42px;
+}
+html body:not(.taskio-payroll) :is(input,select,textarea):focus{border-color:var(--t-gold-2)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--t-gold-2) 25%,transparent)!important;outline:0}
+html body:not(.taskio-payroll) ::placeholder{color:var(--t-muted);opacity:.8}
+html body:not(.taskio-payroll) main :is(button,.btn):not(.name):not([role=tab]){
+  min-height:40px;border-radius:var(--t-radius-sm)!important;border:1px solid var(--t-line-2)!important;background:var(--t-card)!important;
+  color:var(--t-ink)!important;font-weight:500;box-shadow:0 1px 1px rgba(0,0,0,.04);transition:background .15s,border-color .15s,transform .05s;
+}
+html body:not(.taskio-payroll) main :is(button,.btn):not(.name):not([role=tab]):hover{background:var(--t-soft)!important;border-color:var(--t-gold-2)!important}
+html body:not(.taskio-payroll) main :is(button,.btn):active{transform:translateY(1px)}
+html body:not(.taskio-payroll) :is(main,dialog) :is(button.primary,.btn.primary,button[type=submit].primary,.home-search button[type=submit]){
+  background:linear-gradient(180deg,#f3c75a,#e0a93a)!important;border:1px solid #b8821f!important;color:var(--t-gold-ink)!important;font-weight:600;
+}
+html body:not(.taskio-payroll) :is(main,dialog) :is(button.primary,.btn.primary,.home-search button[type=submit]):hover{filter:brightness(1.05)}
+html body:not(.taskio-payroll) :is(main,dialog) :is(button.danger,.danger){color:var(--t-bad-ink)!important}
+html body:not(.taskio-payroll) .name{color:var(--t-ink)!important;font-weight:600}
+html body:not(.taskio-payroll) .tag{background:var(--t-chip)!important;color:var(--t-chip-ink)!important;border-radius:999px;padding:2px 9px;font-weight:600;font-size:12px}
+
+/* Tabelas */
+html body:not(.taskio-payroll) table{border-collapse:separate;border-spacing:0;width:100%}
+html body:not(.taskio-payroll) :is(th,td){border-color:var(--t-line)!important;background:transparent;color:inherit}
+html body:not(.taskio-payroll) th{color:var(--t-muted)!important;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;background:var(--t-soft)!important}
+html body:not(.taskio-payroll) tbody tr:hover td{background:color-mix(in srgb,var(--t-gold-2) 6%,transparent)}
+
+/* Separadores internos (ex.: RAV) */
+html body:not(.taskio-payroll) main nav:not(#nav){border-color:var(--t-line)!important}
+html body:not(.taskio-payroll) main nav:not(#nav) :is(a,button){color:var(--t-muted)!important;background:none!important;border-radius:0!important;border:0!important;border-bottom:2px solid transparent!important;box-shadow:none!important}
+html body:not(.taskio-payroll) main nav:not(#nav) :is(.sel,[aria-current]){color:var(--t-ink)!important;border-bottom-color:var(--t-gold-2)!important;font-weight:600}
+
+/* Tema escuro: neutralizar fundos brancos fixos dos módulos antigos */
+:root:is([data-theme=dark]) body:not(.taskio-payroll) .office-workspace [style*="background:#fff"],
+:root:is([data-theme=dark]) body:not(.taskio-payroll) .office-workspace [style*="background: white"],
+:root:is([data-theme=dark]) body:not(.taskio-payroll) .office-workspace [style*="background:white"]{background:var(--t-card)!important;color:var(--t-ink)!important}
+:root[data-theme=dark] body:not(.taskio-payroll) .office-workspace :is(li,dd,dt,p,span,label,legend,strong,b){color:inherit}
+:root[data-theme=dark] body:not(.taskio-payroll) .office-workspace img:not(.avatar):not([src*="webp"]){filter:none}
+@media (prefers-color-scheme:dark){
+  :root[data-theme=auto] body:not(.taskio-payroll) .office-workspace :is([style*="background:#fff"],[style*="background:white"],[style*="background: white"]){background:var(--t-card)!important;color:var(--t-ink)!important}
+}
+
+/* ---------- Início --------------------------------------------------- */
+html body:not(.taskio-payroll) .office-home{max-width:none}
+html body:not(.taskio-payroll) .office-home-watermark{display:none}
+.t-hello{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 22px}
+.t-hello h1{margin:0}
+.t-hello p{margin:4px 0 0;color:var(--t-muted);font-size:14px}
+.t-hello .actions{gap:8px}
+.t-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}
+html body:not(.taskio-payroll) .t-kpi{display:block;padding:16px 18px;margin:0;text-decoration:none;color:var(--t-ink);transition:border-color .15s,transform .15s}
+html body:not(.taskio-payroll) a.t-kpi:hover{border-color:var(--t-gold-2)!important;transform:translateY(-1px)}
+.t-kpi span{display:flex;align-items:center;gap:8px;color:var(--t-muted);font-size:13px;font-weight:500}
+.t-kpi span i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--t-chip);color:var(--t-chip-ink);font-style:normal}
+.t-kpi span i svg{width:16px;height:16px}
+.t-kpi strong{display:block;margin:10px 0 2px;font-size:26px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.t-kpi small{font-size:12.5px}
+.t-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+html body:not(.taskio-payroll) .t-card{padding:18px 20px;margin:0 0 18px}
+.t-card>header,.t-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;position:static;padding:0;background:none;border:0;height:auto}
+.t-card-head h2{margin:0!important;font-size:16px!important}
+.t-card-head a{font-size:13px;color:var(--t-accent)!important;text-decoration:none;font-weight:600}
+.t-tasks{list-style:none;margin:0;padding:0}
+.t-tasks li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--t-line)}
+.t-tasks li:first-child{border-top:0}
+.t-tasks li>div{flex:1;min-width:0}
+.t-tasks li b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-tasks li small{font-size:12.5px}
+.t-tasks .t-dot{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--t-soft);border:1px solid var(--t-line);color:var(--t-accent)}
+.t-tasks .t-dot svg{width:17px;height:17px}
+.t-tasks a{text-decoration:none}
+.t-empty{color:var(--t-muted);font-size:14px;padding:8px 0;margin:0}
+.t-pill{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--t-chip);color:var(--t-chip-ink);white-space:nowrap}
+.t-pill.ok{background:var(--t-ok);color:var(--t-ok-ink)}
+.t-pill.bad{background:var(--t-bad);color:var(--t-bad-ink)}
+.t-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t-shortcuts a{display:grid;gap:8px;padding:14px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-soft);text-decoration:none;color:var(--t-ink);font-size:13.5px;font-weight:600;transition:border-color .15s,background .15s}
+.t-shortcuts a:hover{border-color:var(--t-gold-2);background:var(--t-card)}
+.t-shortcuts a i{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--t-gold-ink);color:var(--t-gold);font-style:normal}
+.t-shortcuts a i svg{width:17px;height:17px}
+.t-shortcuts a small{font-weight:400;font-size:12px}
+html body:not(.taskio-payroll) .office-home .home-search{padding:16px 18px;margin:0 0 18px}
+html body:not(.taskio-payroll) .office-home .homeTools{margin:0}
+html body:not(.taskio-payroll) .office-home .homeTools>section{box-shadow:var(--t-shadow)}
+
+/* ---------- Barra de separadores (telemóvel) ------------------------- */
+.tabbar{display:none}
+@media (max-width:860px){
+  html body:not(.taskio-payroll){display:block;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  html body:not(.taskio-payroll) #officeHeader{padding:0 14px;gap:10px}
+  html body:not(.taskio-payroll) #officeHeader .office-heading{display:flex}
+  html body:not(.taskio-payroll) #officeHeader .header-brand{height:16px;filter:none}
+  :root[data-theme=dark] body:not(.taskio-payroll) #officeHeader .header-brand{filter:brightness(1.15)}
+  html body:not(.taskio-payroll) .office-header-time{gap:6px}
+  html body:not(.taskio-payroll) #officeDate{display:none}
+  .theme-switch button span{display:none}
+  html body .theme-switch button{padding:5px 8px!important;min-height:30px}
+  /* O menu lateral passa a folha que abre a partir de «Mais» */
+  html body:not(.taskio-payroll) #side{
+    position:fixed;left:8px;right:8px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));height:auto;max-height:70dvh;
+    border-radius:20px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.45);transform:translateY(16px);opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;
+  }
+  html body:not(.taskio-payroll) #side.menu-open{opacity:1;transform:none;pointer-events:auto}
+  #side .brandbar{padding:0 4px 12px;margin-bottom:8px}
+  html body:not(.taskio-payroll) #side nav{grid-template-columns:1fr 1fr;gap:4px}
+  body.sheet-open::after{content:"";position:fixed;inset:0;background:rgba(15,12,9,.45);z-index:25}
+  html body:not(.taskio-payroll) .office-workspace>main{padding:20px 14px 32px}
+  .tabbar{
+    display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--t-side);border-top:1px solid rgba(236,195,67,.18);
+  }
+  .tabbar :is(a,button){
+    display:grid;justify-items:center;gap:3px;padding:6px 0!important;min-height:52px;border:0!important;border-radius:12px!important;background:none!important;
+    color:var(--t-side-muted)!important;font-size:11px!important;font-weight:500;text-decoration:none;box-shadow:none!important;cursor:pointer;
+  }
+  .tabbar svg{width:22px;height:22px}
+  .tabbar [aria-current=page],.tabbar [aria-expanded=true]{color:var(--t-gold)!important}
+  .tabbar [aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(236,195,67,.35))}
+  .t-kpis{grid-template-columns:1fr 1fr;gap:10px}
+  html body:not(.taskio-payroll) .t-kpi{padding:13px 14px}
+  .t-kpi strong{font-size:22px}
+  .t-grid{grid-template-columns:minmax(0,1fr)}
+  .t-hello .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+}
+@media print{.tabbar,.theme-switch{display:none!important}}
+
+/* ---------- Ajustes de prioridade sobre estilos antigos ---------------- */
+html body #officeHeader .theme-switch button[data-theme-choice]{background:transparent!important;border:0!important;color:var(--t-muted)!important;box-shadow:none!important}
+html body #officeHeader .theme-switch button[data-theme-choice]:hover{color:var(--t-ink)!important}
+html body #officeHeader .theme-switch button[data-theme-choice][aria-checked=true]{background:var(--t-card)!important;color:var(--t-ink)!important;box-shadow:0 1px 3px rgba(0,0,0,.14)!important}
+html body:not(.taskio-payroll) :is(main,dialog) :is(button.primary,a.btn.primary,.home-search button[type=submit]):not(.name):not([role=tab]){
+  background:linear-gradient(180deg,#f3c75a,#e0a93a)!important;border:1px solid #b8821f!important;color:var(--t-gold-ink)!important;font-weight:600}
+html body:not(.taskio-payroll) .office-home .homeTools{background:var(--t-card)!important;border:1px solid var(--t-line)!important;border-radius:var(--t-radius)!important;box-shadow:var(--t-shadow);margin:0 0 18px}
+html body:not(.taskio-payroll) .office-home .homeTools .world-clocks{background:transparent!important;border:0!important;box-shadow:none!important}
+html body:not(.taskio-payroll) .module-heading{color:var(--t-ink)!important;font-weight:600!important;font-size:16px}
+html body:not(.taskio-payroll) .world-clocks :is(figcaption,time){color:var(--t-ink)}
+html body:not(.taskio-payroll) .world-clocks time{color:var(--t-muted)}
+:root[data-theme=dark] .t-shortcuts a i{background:var(--t-chip);color:var(--t-gold)}
+@media (prefers-color-scheme:dark){:root[data-theme=auto] .t-shortcuts a i{background:var(--t-chip);color:var(--t-gold)}}
