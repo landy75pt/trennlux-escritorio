@@ -78,7 +78,7 @@ def main():
         subprocess.run(['curl', '-sS', '-A', 'TRENNLUX-Copia/1.0', '-X', 'MKCOL', f'{WEBDAV}{FOLDER}/', '-o', '/dev/null'], capture_output=True)
         name = os.path.basename(archive)
         curl('-T', archive, f'{WEBDAV}{FOLDER}/{name}')
-        # Confirmar que o pCloud tem o ficheiro com o tamanho certo.
+        # Confirmar que o pCloud já mostra o ficheiro enviado.
         listing = curl('-X', 'PROPFIND', '-H', 'Depth: 1', f'{WEBDAV}{FOLDER}/').decode('utf-8', 'replace')
         if name not in listing:
             raise RuntimeError('o pCloud não mostra a cópia acabada de enviar')
