@@ -362,3 +362,10 @@ html body:not(.taskio-payroll) #side nav .company-nav-section>small{display:bloc
 @media (max-width:860px){
   html body:not(.taskio-payroll) #side.menu-open nav{position:static;max-height:none;padding:0;margin:0;background:none;border:0;box-shadow:none;overflow:visible}
 }
+
+/* iPhone (Safari com barra flutuante): a barra de baixo prolonga o fundo até ao fim do ecrã,
+   para o conteúdo não aparecer entre a barra da aplicação e a barra do Safari. */
+@media (max-width:960px){
+  .tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:120px;background:#1d1914;pointer-events:none}
+  html{background:#1d1914}
+}
