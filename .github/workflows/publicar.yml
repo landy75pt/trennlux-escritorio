@@ -1,0 +1,20 @@
+# Publica o Worker "trennlux-escritorio" na Cloudflare sempre que há alterações no main.
+# Precisa, uma única vez, de dois segredos no GitHub (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  — token da Cloudflare com o modelo "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID — ID da conta Cloudflare
+name: Publicar na Cloudflare
+on:
+  push:
+    branches: [main]
+    paths: ['cloudflare/**', 'wrangler.toml', '.github/workflows/publicar.yml']
+  workflow_dispatch:
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy

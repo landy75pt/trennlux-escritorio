@@ -8,5 +8,12 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ao parar, abre o resumo habitual (envelopes, cartas, Pago, Imprimir) e a fatura entra no período da Caixa.
 - Testado localmente com R2 simulado: iniciar a partir da Caixa, contador, valor, parar e resumo, sem erros na consola.
 
+## 04.12.2026 — Selos e impressões no contador da Caixa
+- O cartão «Atendimento» da Caixa tem botões − / + para **Selos / envelopes** (CHF 3.50/un.) e **Impressões** (CHF 5.00/un.).
+- O valor «A cobrar» soma em tempo real o tempo (CHF 120/hora, mínimo CHF 25) com os selos e as impressões.
+- As quantidades ficam guardadas no aparelho durante o atendimento (sobrevivem a recarregar a página) e passam para o resumo ao parar.
+- A versão de 03.12 (contador na Caixa) nunca tinha sido publicada na Cloudflare. Adicionado `.github/workflows/publicar.yml` para publicar automaticamente a partir do GitHub.
+- Testado localmente com R2 simulado: 2 selos + 1 impressão = CHF 37.00, recarregar, parar, resumo com as mesmas quantidades, Pago — sem erros na consola.
+
 ## 03.12.2026 — Ícone 3D
 - Ícones `/escritorio/icon-180.png`, `icon-192.png` e `icon-512.png`: pássaro dourado em relevo (3D), com mais brilho, sombra e halo sobre fundo castanho-escuro.
