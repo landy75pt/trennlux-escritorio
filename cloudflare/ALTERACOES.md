@@ -47,3 +47,14 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Trennlux GmbH: pagamentos a Jorge Costa Rodrigues (compra da carrinha) vão sozinhos para a 1530, sem ficar por confirmar.
 - Classificação automática de contrapartes indicadas pelo Carlos (Leasing Mercedes-Benz Financial 4160; Strassenverkehrsamt 4560; SVA 4070; Vita Sammelstiftung 4080; Suva 4085 nova; AXA 4520; Swisscom 4730; Urlimann, Spar Tankstelle, Hausermann Station 4650; Borioli, Hausermann, Best Drive, Mercedes-Benz Automobil, Fábio de Souza e multas 4320; Migros, Bauhaus, Jumbo, Bruno Röllin 4790; Grill/Takeaway/Bistro 4091; Saldo Dienstleistungspreis 4220; ordenados de Rodrigo Martins Costa, Georg Imre e Zukri El Amrani 4000; Sauberlux GmbH 1440 Darlehen, conta nova). Na Trennlux GmbH a gasolina já não pede para conferir o talão.
 - Contas novas no plano: 4085 Unfallversicherung (Suva), 4325 Privatanteil Fahrzeug, 4710 Home Office Büroaufwand, 4800 Abschreibung Fahrzeuge.
+
+## 05.12.2026 — Caixa no modo escuro
+- Quadros «Recebido / Faturado / Em aberto» com as cores do tema (antes fundo branco fixo; no modo escuro os números não se viam).
+- Recebimentos de atendimentos sem cliente mostram «Cliente de passagem» (antes só «.»).
+
+## 05.12.2026 — Aprender com a Buchungsliste ShakeHands
+- Plano de contas → «Aprender com Buchungsliste ShakeHands»: lê o PDF exportado do ShakeHands (data, beleg, texto, Soll, Haben, valor; texto em várias linhas junta-se ao lançamento).
+- O plano de contas do programa não muda (decisão do Carlos: o plano do programa é o certo). Cada conta da lista é ligada a uma conta do programa, com sugestão automática (ex.: SF Reinigung 3000 Wareneinkauf → 3800, 3800 Fremdarbeiten → 4050, 1120 Fahrzeuge → 1530, 4050 UVG/KTG → 4085, 4760 Rechtsschutz → 4530, 4170 Miete Hebebühne → 4790, 6270 → 4325); refeições (Verpflegung) → 4091.
+- As contrapartes (texto depois da «/» e o início do texto) ficam em `s.learned.rules` e são usadas nas sugestões depois do histórico confirmado; com contas diferentes para a mesma contraparte fica por conferir. Movimentos confirmados não mudam.
+- Pode guardar-se como modelo (`express-modelos/<nome>.json`) e aplicá-lo noutra empresa com «Aplicar modelo de contrapartes»; «Esquecer contrapartes aprendidas» remove-as.
+- Testado localmente com a Buchungsliste 2025 da SF Reinigung: 387 lançamentos, 151 contrapartes; modelo aplicado numa segunda empresa; sem erros na consola.
