@@ -3452,11 +3452,15 @@ function inseratPdf(ad,url,day){
   ['h2','Stellenbeschreibung'],
   ['t',inseratText(desc.description)]
  ];
+ return textPdf('INSERAT · Job-Room (Arbeitsmarktplattform des Bundes, job-room.ch)',blocks,'Archiviert am '+date(day)+' aus dem offiziellen Datensatz von job-room.ch.');
+}
+// PDF de texto simples (Helvetica, WinAnsi), A4: Inserats e cópias dos e-mails enviados.
+function textPdf(header,blocks,footer){
  // PDF mínimo (Helvetica, WinAnsi), A4, com quebra de linha e de página.
  const W=595,H=842,M=50,pages=[];let ops=[],y=H-M;
- const enc=t=>[...t].map(c=>{const n=c.charCodeAt(0);if(c==='\\'||c==='('||c===')')return '\\'+c;if(n>=32&&n<127)return c;if(n>=160&&n<256)return '\\'+n.toString(8).padStart(3,'0');return {'–':'\\226','—':'\\227','•':'\\225','’':'\\222','‘':'\\221','“':'\\223','”':'\\224','€':'\\200'}[c]||'?'}).join('');
+ const enc=t=>[...t].map(c=>{const n=c.charCodeAt(0);if(c==='\\'||c==='('||c===')')return '\\'+c;if(n>=32&&n<127)return c;if(n>=160&&n<256)return '\\'+n.toString(8).padStart(3,'0');return {'–':'\\226','—':'\\227','•':'\\225','’':'\\222','…':'\\205','‘':'\\221','“':'\\223','”':'\\224','€':'\\200'}[c]||'?'}).join('');
  const page=()=>{if(ops.length)pages.push(ops);ops=[];y=H-M};
- const head=()=>{ops.push('BT /F2 9 Tf 0.45 0.33 0.1 rg '+M+' '+(H-32)+' Td ('+enc('INSERAT · Job-Room (Arbeitsmarktplattform des Bundes, job-room.ch)')+') Tj ET');ops.push('0.8 0.65 0.3 RG 0.8 w '+M+' '+(H-38)+' m '+(W-M)+' '+(H-38)+' l S');y=H-M-10};
+ const head=()=>{ops.push('BT /F2 9 Tf 0.45 0.33 0.1 rg '+M+' '+(H-32)+' Td ('+enc(header)+') Tj ET');ops.push('0.8 0.65 0.3 RG 0.8 w '+M+' '+(H-38)+' m '+(W-M)+' '+(H-38)+' l S');y=H-M-10};
  page();head();
  const write=(text,size,font,gap)=>{
   const max=Math.floor((W-2*M)/(size*0.52));
@@ -3470,7 +3474,7 @@ function inseratPdf(ad,url,day){
   y-=gap;
  };
  for(const [kind,text] of blocks){if(!text)continue;if(kind==='h1')write(text,15,'F2',6);else if(kind==='h2')write(text,12,'F2',2);else if(kind==='b')write(text,12,'F2',4);else write(text,10,'F1',8)}
- write('Archiviert am '+date(day)+' aus dem offiziellen Datensatz von job-room.ch.',8,'F1',0);
+ if(footer)write(footer,8,'F1',0);
  pages.push(ops);
  const objs=[],add=s=>{objs.push(s);return objs.length};
  const font1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),font2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
@@ -3576,8 +3580,8 @@ function ravMonthRows(apps,font){
  const clean=v=>String(v||'').trim().replace(/\s+/g,' ');
  const rows=[];
  for(const a of apps){
-  const d=ravMonthDetails(a),extent=Number(d.extent||String(a.workload||'').match(/(\d+)\s*%?$/)?.[1]||0);
-  const employer=[a.company,d.address||a.city].map(clean).filter(Boolean).join(', ');
+  const d=ravMonthDetails(a),pct=[...String(a.workload||'').concat(' ',a.job||'').matchAll(/(\d{1,3})\s*%/g)].map(m=>+m[1]).filter(n=>n>0&&n<=100),extent=Number(d.extent||String(a.workload||'').match(/(\d+)\s*%?$/)?.[1]||(pct.length?Math.max(...pct):0));
+  const firm=clean(a.company),where=clean(d.address||a.city).replace(new RegExp('^'+firm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*,\\s*','i'),''),employer=[firm,where].filter(Boolean).join(', ');
   const contact=[clean(d.contact||a.mailTo||a.contactEmail),clean(d.phone)].filter(Boolean).join(', ');
   let companyLines=[...wrap(employer,192),...wrap(contact,192)];
   if(companyLines.length>3){const compact=wrap([employer,contact].filter(Boolean).join(' · '),192);if(compact.length<companyLines.length)companyLines=compact}
@@ -3611,28 +3615,66 @@ async function ravMonthForm(c,month,apps){
  }
  return result;
 }
+// Cópia legível do e-mail de candidatura enviado (a partir do .eml arquivado), para o RAV.
+function emlRead(raw){
+ const text=String(raw||''),split=text.search(/\r?\n\r?\n/),head=split<0?text:text.slice(0,split);
+ const header=n=>{const m=head.match(new RegExp('^'+n+':[ \\t]*(.*(?:\\r?\\n[ \\t].*)*)','mi'));return m?m[1].replace(/\r?\n[ \t]+/g,' ').trim():''};
+ const dec=v=>v.replace(/=\?UTF-8\?B\?([^?]*)\?=/gi,(_,b)=>{try{return new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0)))}catch{return ''}});
+ let body='';const m=text.match(/Content-Type: text\/plain[^\r\n]*\r?\nContent-Transfer-Encoding: base64\r?\n\r?\n([A-Za-z0-9+\/=\r\n]+)/i);
+ if(m){try{body=new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s+/g,'')),c=>c.charCodeAt(0)))}catch{}}
+ const files=[...text.matchAll(/filename\*=UTF-8''([^\r\n;]+)/gi)].map(x=>{try{return decodeURIComponent(x[1])}catch{return x[1]}});
+ return {from:dec(header('From')),to:header('To'),replyTo:header('Reply-To'),date:header('Date'),subject:dec(header('Subject')),body:body.replace(/\r\n/g,'\n'),files};
+}
+function ravMailCopyPdf(a,raw){
+ const m=raw?emlRead(raw):{},day=String(a.sentDate||'').slice(0,10).split('-').reverse().join('.');
+ const line=(k,v)=>v?k+': '+v:'';
+ const blocks=[['h1','Bewerbung per E-Mail'],['b',[a.company,a.job].filter(Boolean).join(' · ')],
+  ['t',[line('Von',m.from||a.mailFrom),line('An',m.to||a.mailTo||a.contactEmail),line('Antwort an',m.replyTo||a.mailReplyTo),line('Gesendet',m.date?new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'}).format(new Date(m.date)):day),line('Betreff',m.subject),line('Anhänge',(m.files||[]).join(', ')),line('Versand-ID',a.providerReceipt)].filter(Boolean).join('\n')],
+  ...(m.body?[['h2','Nachricht'],['t',m.body]]:[])];
+ return textPdf('KOPIE DER GESENDETEN BEWERBUNG · TRENNLUX RAV Assist',blocks,'Kopie aus dem Versandarchiv des Programms.');
+}
+// Sem ficheiro do Inserat: página com os dados do anúncio guardados na candidatura.
+function ravInseratFallbackPdf(a){
+ const line=(k,v)=>v?k+': '+v:'',d=ravMonthDetails(a);
+ return textPdf('INSERAT · Angaben aus dem Bewerbungsdossier',[['h1',a.job||'Stelle'],['b',a.company||''],
+  ['t',[line('Adresse',d.address||a.city),line('Kontakt',d.contact),line('Telefon',d.phone),line('E-Mail',a.contactEmail||a.mailTo),line('Pensum',a.workload||(d.extent?d.extent+' %':'')),line('Quelle',a.source),line('Link',a.adUrl),line('Konsultiert',String(a.consulted||a.date||'').slice(0,10).split('-').reverse().join('.'))].filter(Boolean).join('\n')]],
+  'Das Original-Inserat ist nicht als Datei archiviert; siehe Link.');
+}
 async function ravMonthPackage(bucket,prefix,c,month,example=false){
  let apps=(c.apps||[]).filter(a=>String(a.sentDate||'').startsWith(month));
  // Exemplo: sem envios no mês, usa as candidaturas preparadas no mês (sem as alterar).
  if(example&&!apps.length)apps=(c.apps||[]).filter(a=>String(a.date||'').startsWith(month)).map(a=>({...a,sentDate:a.sentDate||a.date,channel:a.channel||'E-mail'}));
  apps.sort((x,y)=>String(x.sentDate).localeCompare(String(y.sentDate)));
  const pdf=await ravMonthForm(c,month,apps),notes=[];
+ const append=async bytes=>{const src=await PDFLibServer.PDFDocument.load(bytes,{ignoreEncryption:true});for(const pg of await pdf.copyPages(src,src.getPageIndices()))pdf.addPage(pg)};
  for(const a of apps){
-  if(a.kind==='spontaneous')continue;
-  const f=a.adFile?.id&&idOK(a.adFile.id)&&await bucket.get(prefix+'files/'+a.adFile.id);
-  let bytes=f&&/\.pdf$/i.test(a.adFile.name||'')?new Uint8Array(await f.arrayBuffer()):null;
-  // Registo .json do Job-Room ainda sem cópia em PDF: faz a cópia na hora.
-  if(!bytes&&f&&a.source==='Job-Room'&&/\.json$/i.test(a.adFile.name||'')){try{bytes=inseratPdf(await f.json(),a.adUrl,a.consulted||a.date)}catch{}}
-  if(!bytes){notes.push((a.company||'Candidatura')+': Inserat em falta ou noutro formato (ver na ficha).');continue}
-  try{const src=await PDFLibServer.PDFDocument.load(bytes,{ignoreEncryption:true});for(const pg of await pdf.copyPages(src,src.getPageIndices()))pdf.addPage(pg)}
-  catch{notes.push((a.company||'Candidatura')+': não foi possível juntar o Inserat.')}
+  const who=a.company||'Candidatura';
+  if(a.kind!=='spontaneous'){
+   const f=a.adFile?.id&&idOK(a.adFile.id)&&await bucket.get(prefix+'files/'+a.adFile.id),name=a.adFile?.name||'';
+   try{
+    if(f&&/\.pdf$/i.test(name))await append(new Uint8Array(await f.arrayBuffer()));
+    else if(f&&/\.(jpe?g|png)$/i.test(name)){
+     const bytes=new Uint8Array(await f.arrayBuffer()),img=/\.png$/i.test(name)?await pdf.embedPng(bytes):await pdf.embedJpg(bytes);
+     const pg=pdf.addPage([595,842]),k=Math.min(515/img.width,762/img.height,1);
+     pg.drawImage(img,{x:(595-img.width*k)/2,y:842-40-img.height*k,width:img.width*k,height:img.height*k});
+    }
+    else if(f&&/\.json$/i.test(name)&&a.source==='Job-Room')await append(inseratPdf(await f.json(),a.adUrl,a.consulted||a.date));
+    else if(f&&/\.(html?|txt)$/i.test(name))await append(textPdf('INSERAT',[['h1',a.job||'Stelle'],['b',a.company||''],['t',inseratText(await f.text())],['t',a.adUrl?'Link: '+a.adUrl:'']],''));
+    else{await append(ravInseratFallbackPdf(a));notes.push(who+': sem ficheiro do Inserat; juntei uma página com os dados do anúncio'+(a.adUrl?' e o link':'')+'.')}
+   }catch{notes.push(who+': não foi possível juntar o Inserat.')}
+  }
+  // Cópia do e-mail enviado (ou, sem arquivo, os dados do envio).
+  if(a.channel==='E-mail'||a.proof||a.mailTo){
+   try{const raw=a.proof?.id&&idOK(a.proof.id)&&await bucket.get(prefix+'files/'+a.proof.id);await append(ravMailCopyPdf(a,raw?await raw.text():''));if(!raw)notes.push(who+': sem cópia arquivada do e-mail; juntei os dados do envio.')}
+   catch{notes.push(who+': não foi possível juntar a cópia do e-mail.')}
+  }
  }
  return {apps,notes,bytes:await pdf.save()};
 }
 async function ravMonthMail(cfg,to,c,month,pack,example){
  const {apps,notes,bytes}=pack,now=new Date();
  const label=month.split('-').reverse().join('.'),file='RAV-'+String(c.name).replace(/[^\p{L}\d]+/gu,'-')+'-'+month+(example?'-EXEMPLO':'')+'.pdf';
- const text=[(example?'EXEMPLO · ':'')+'Arbeitsbemühungen '+label+' · '+c.name,'',...(example?['Este é um exemplo pedido no programa: nada foi enviado às empresas e nada foi marcado como entregue.','']:[]),apps.length?apps.length+' candidatura(s) '+(example?'deste mês':'enviada(s) neste mês')+'. O PDF junto tem o formulário RAV preenchido e os Inserats, pronto a imprimir.':'Atenção: não houve candidaturas enviadas neste mês para este cliente.',...apps.map(a=>'· '+String(a.sentDate).slice(0,10).split('-').reverse().join('.')+' · '+a.company+' · '+a.job),...(notes.length?['','A conferir:',...notes]:[]),'','Resultado no formulário: «noch offen», exceto quando foi registado outro no programa.'].join('\n');
+ const text=[(example?'EXEMPLO · ':'')+'Arbeitsbemühungen '+label+' · '+c.name,'',...(example?['Este é um exemplo pedido no programa: nada foi enviado às empresas e nada foi marcado como entregue.','']:[]),apps.length?apps.length+' candidatura(s) '+(example?'deste mês':'enviada(s) neste mês')+'. O PDF junto tem o formulário RAV preenchido e, para cada candidatura, o Inserat e a cópia do e-mail enviado, pronto a imprimir.':'Atenção: não houve candidaturas enviadas neste mês para este cliente.',...apps.map(a=>'· '+String(a.sentDate).slice(0,10).split('-').reverse().join('.')+' · '+a.company+' · '+a.job),...(notes.length?['','A conferir:',...notes]:[]),'','Resultado no formulário: «noch offen», exceto quando foi registado outro no programa.'].join('\n');
  const boundary='rav-m-'+crypto.randomUUID(),mid=crypto.randomUUID();
  const mime=['From: =?UTF-8?B?'+mailBase64(encoder.encode('TRENNLUX · RAV Assist'))+'?= <'+cfg.from+'>','To: '+to,'Date: '+now.toUTCString(),'Message-ID: <'+mid+'@'+cfg.from.split('@')[1]+'>','Subject: =?UTF-8?B?'+mailBase64(encoder.encode((example?'[EXEMPLO] ':'')+'RAV '+label+' · '+c.name))+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',mailLines(encoder.encode(text)),'--'+boundary,'Content-Type: application/pdf',"Content-Disposition: attachment; filename*=UTF-8''"+encodeURIComponent(file),'Content-Transfer-Encoding: base64','',mailLines(bytes),'--'+boundary+'--'].join('\r\n');
  if(mailIsResend(cfg)){const out=await resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:(example?'[EXEMPLO] ':'')+'RAV '+label+' · '+c.name,text,attachments:[{filename:file,content:mailBase64(bytes)}],id:mid});return {ok:out.state==='accepted',error:out.code||'',file}}

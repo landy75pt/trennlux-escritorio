@@ -77,3 +77,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ao guardar a chave, se ainda não saiu nenhum exemplo, o programa envia sozinho o exemplo do pacote do mês para info@trennlux.ch.
 - Correção: o estado da «Automação RAV» nas Definições de envio dava erro 502.
 - Cron do exemplo de 05.12 retirado (`crons = []`); os horários diários e mensais continuam desligados até aprovação.
+
+## 05.12.2026 — Pacote do mês RAV completo
+- Para cada candidatura, o PDF junta agora o Inserat **e a cópia do e-mail enviado** (de/para, data, assunto, anexos e texto).
+- Inserat em imagem (JPG/PNG) ou texto também entra; sem ficheiro, entra uma página com os dados do anúncio e o link (e fica assinalado no e-mail).
+- Formulário: Pensum marcado também a partir do cargo («100%», «80–100%»); o nome da empresa já não aparece repetido na morada.
