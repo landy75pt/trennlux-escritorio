@@ -28,3 +28,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - O campo «Cliente (opcional)» procura por nome ou n.º enquanto se escreve; Enter escolhe quando há só um resultado; «Mudar» troca o cliente escolhido.
 - Se não houver correspondência: «+ Criar cliente … com o n.º N», com N = último n.º da lista + 1; o cliente criado fica escolhido.
 - Testado localmente com R2 simulado: procura, criação do n.º 105, atendimento sem cliente, atendimento com cliente com selos e impressões (CHF 37.00) — sem erros na consola.
+
+## 05.12.2026 — Nome da aplicação
+- Manifesto (name e short_name), título no iPhone e título da página principal passam a «Trennlux».
