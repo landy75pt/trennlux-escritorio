@@ -21,3 +21,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 05.12.2026 — Ícone novo
 - Ícones `/escritorio/icon-180.png`, `icon-192.png`, `icon-512.png`, `/icon-192.png`, `/icon-512.png` e `/icon.png`: ave dourada do logotipo (desenho enviado pelo Carlos), sem brilho à volta, sobre castanho muito escuro, a ocupar 80 % da largura.
 - `imagens/trennlux-icone.png`: cópia pública para a página de entrada da Cloudflare Access.
+- Endereços dos ícones com `?v=20261205` (manifesto e páginas), para o computador e o telemóvel notarem que o ícone mudou.
