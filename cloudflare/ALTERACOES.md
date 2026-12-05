@@ -17,3 +17,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 03.12.2026 — Ícone 3D
 - Ícones `/escritorio/icon-180.png`, `icon-192.png` e `icon-512.png`: pássaro dourado em relevo (3D), com mais brilho, sombra e halo sobre fundo castanho-escuro.
+
+## 05.12.2026 — Ícone novo
+- Ícones `/escritorio/icon-180.png`, `icon-192.png`, `icon-512.png`, `/icon-192.png`, `/icon-512.png` e `/icon.png`: ave dourada do logotipo (desenho enviado pelo Carlos), sem brilho à volta, sobre castanho muito escuro, a ocupar 80 % da largura.
+- `imagens/trennlux-icone.png`: cópia pública para a página de entrada da Cloudflare Access.
