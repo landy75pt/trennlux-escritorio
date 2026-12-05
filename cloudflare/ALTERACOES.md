@@ -31,3 +31,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 05.12.2026 — Nome da aplicação
 - Manifesto (name e short_name), título no iPhone e título da página principal passam a «Trennlux».
+
+## 05.12.2026 — Plano de contas ShakeHands e menus
+- Contabilidade Express: todas as empresas passam a usar o plano de contas ShakeHands (38 contas). As contas provisórias antigas passam para as novas (ex.: 3400 → 6200 Dienstleistungen, 5000 → 4000 Lohn Mitarbeiter, 6000 Rendas → 4100, 6940 → 4220 Bankspesen), com os movimentos, regras memorizadas e funções da classificação. 1090, 1100, 1170, 1500, 2000, 2200 e 2800 ficam provisórias. Uma empresa com uma conta confirmada no mesmo número e outro significado, ou cujos movimentos não se possam mudar com segurança, fica como está.
+- «Contabilidade Express» passa a ser uma opção normal do submenu «Empresa» (depois de «Seguros e contribuições»). Saem os botões amarelos da barra lateral, da ficha «Dados da empresa» e da lista de empresas (fica só «Abrir»).
+- Início: saem os botões «RAV Assist» e «Contabilidade Express» de cima; passam para os Atalhos. Os cartões «Para tratar» e «Atalhos» ficam com a mesma altura.
+- Seguros e contribuições: novo quadro «Declarações do ano» por empresa, separado em «Seguradoras» (UVG, KTG…) e «Contribuições e entidades estatais» (SVA, Pensionskasse, MWST…). Para cada entidade: nome, n.º de contrato, declaração e a data em que foi feita e enviada (com nota). «Editar entidades» acrescenta, muda ou remove entidades. As taxas (Versicherungen und Beiträge) continuam por baixo.
+- SVA com «Lohndeklaration (formulário SVA)»; RPK Reinigung (GAV) e Quellensteuer (Steueramt) entram como contribuições fixas; botões «+ Acrescentar seguro» e «+ Acrescentar contribuição» por baixo de cada quadro.
