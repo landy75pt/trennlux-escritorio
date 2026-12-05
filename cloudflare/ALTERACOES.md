@@ -22,3 +22,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ícones `/escritorio/icon-180.png`, `icon-192.png`, `icon-512.png`, `/icon-192.png`, `/icon-512.png` e `/icon.png`: ave dourada do logotipo (desenho enviado pelo Carlos), sem brilho à volta, sobre castanho muito escuro, a ocupar 80 % da largura.
 - `imagens/trennlux-icone.png`: cópia pública para a página de entrada da Cloudflare Access.
 - Endereços dos ícones com `?v=20261205` (manifesto e páginas), para o computador e o telemóvel notarem que o ícone mudou.
+
+## 05.12.2026 — Caixa: cliente opcional e procura por nome
+- «Iniciar atendimento» já não obriga a escolher cliente. Sem cliente, a fatura fica como «Cliente de passagem».
+- O campo «Cliente (opcional)» procura por nome ou n.º enquanto se escreve; Enter escolhe quando há só um resultado; «Mudar» troca o cliente escolhido.
+- Se não houver correspondência: «+ Criar cliente … com o n.º N», com N = último n.º da lista + 1; o cliente criado fica escolhido.
+- Testado localmente com R2 simulado: procura, criação do n.º 105, atendimento sem cliente, atendimento com cliente com selos e impressões (CHF 37.00) — sem erros na consola.
