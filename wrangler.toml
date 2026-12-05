@@ -10,3 +10,6 @@ keep_vars = true
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "trennlux-escritorio"
+
+# RAV Assist: os horários automáticos (procura/envio e pacote do mês) só são ligados depois de o Carlos aprovar o exemplo.
+# Quando aprovados: [triggers] crons = ["0 7 * * 1-5", "0 17 28-31 * *"]

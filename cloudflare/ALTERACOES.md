@@ -61,3 +61,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 05.12.2026 — AXA conforme o seguro
 - Pagamentos à AXA: com UVG, KTG, Unfall…, Kranken… ou Taggeld no texto → 4085; com Haftpflicht ou Rechtsschutz → 4530; sem indicação → 4520 Fahrzeugversicherung, como antes. Vale para todas as empresas.
+
+## 05.12.2026 — RAV Assist: procura, envio e pacote do mês automáticos
+- `ravDailyRun` (Cron, ainda desligado): por cliente ativo, procura no Job-Room (1 por dia, até à meta semanal; anúncios com pessoa de contacto primeiro; só com morada da empresa e percentagem), arquiva o Inserat em PDF (`inseratPdf`, a partir do registo oficial; o .json fica em `adData`), guarda e-mail de candidatura, percentagem e tratamento (Frau/Herr) e envia as candidaturas prontas pelo SMTP2GO com cópia .eml. Rascunhos com mais de 14 dias ou anúncios retirados não são enviados.
+- Candidatura válida: dados da empresa, cargo e percentagem (pessoa de contacto com prioridade, não obrigatória). Saudação do e-mail com o apelido: «Sehr geehrte Frau Muster».
+- `ravMonthRun` (Cron do último dia do mês, 18:00, ainda desligado): por cliente, PDF com o formulário 716.007 preenchido (pdf-lib no servidor, `PDFLibServer`) e os Inserats do mês, enviado por e-mail ao escritório; cópia guardada em `files/`.
+- RAV Assist → Definições de envio → «Automação RAV»: e-mail do escritório para o pacote mensal, estado da última procura e «Enviar exemplo agora» (não envia nada às empresas nem marca nada).
+- Os horários automáticos só serão ligados no `wrangler.toml` depois de o Carlos aprovar o exemplo.
