@@ -68,3 +68,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - `ravMonthRun` (Cron do último dia do mês, 18:00, ainda desligado): por cliente, PDF com o formulário 716.007 preenchido (pdf-lib no servidor, `PDFLibServer`) e os Inserats do mês, enviado por e-mail ao escritório; cópia guardada em `files/`.
 - RAV Assist → Definições de envio → «Automação RAV»: e-mail do escritório para o pacote mensal, estado da última procura e «Enviar exemplo agora» (não envia nada às empresas nem marca nada).
 - Os horários automáticos só serão ligados no `wrangler.toml` depois de o Carlos aprovar o exemplo.
+- Pacote mensal e exemplo vão por defeito para info@trennlux.ch (pedido do Carlos). Exemplo único pelo Cron `45 13 5 12 *` (05.12.2026, 14:45 em Zurique); resultado em `rav-automation/example.json` e nas Definições de envio.

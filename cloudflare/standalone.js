@@ -3095,21 +3095,26 @@ async function checkMailKey(cfg){
   return {...unavailable,status:unavailable.status+' HTTP '+r.status+' · '+reason};
  }catch(error){return {...unavailable,status:'Ligação europeia indisponível: '+String(error?.message||'erro de rede').replaceAll(cfg.apiKey,'[chave]').slice(0,160)}}
 }
+// E-mail do escritório para o pacote mensal (indicado pelo Carlos a 05.12.2026); pode mudar-se nas Definições de envio.
+const ravOfficeMail='info@trennlux.ch';
+async function ravSendExample(env,bucket,prefix){
+ const current=await (await bucket.get(prefix+'rav-automation/settings.json'))?.json().catch(()=>null)||{};
+ const to=String(current.monthlyTo||ravOfficeMail).trim(),cfg=await mailConfig(env,bucket,prefix),now=new Date().toISOString();
+ const finish=async r=>{await bucket.put(prefix+'rav-automation/example.json',JSON.stringify({time:now,...r}));return r};
+ if(!mailAddress.test(to))return finish({ok:false,error:'Falta o e-mail do escritório.'});
+ if(!cfg.apiKey||!mailAddress.test(cfg.from||''))return finish({ok:false,error:'Falta ligar o SMTP2GO (remetente e chave) nas Definições de envio.'});
+ const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date()).slice(0,7);
+ const list=(await records(bucket,prefix)).filter(c=>c.active);
+ const c=list.find(c=>(c.apps||[]).some(a=>String(a.sentDate||a.date||'').startsWith(month)))||list[0];
+ if(!c)return finish({ok:false,error:'Não há clientes RAV ativos.'});
+ const pack=await ravMonthPackage(bucket,prefix,c,month,true),sent=await ravMonthMail(cfg,to,c,month,pack,true);
+ return finish(sent.ok?{ok:true,status:'Exemplo enviado para '+to+' ('+c.name+', '+pack.apps.length+' candidatura(s)).'}:{ok:false,error:'O SMTP2GO recusou o envio: '+sent.error});
+}
 async function ravAutomationSettings(req,env,bucket,prefix){
  const key=prefix+'rav-automation/settings.json',current=await (await bucket.get(key))?.json().catch(()=>null)||{};
  if(req.method==='POST'){
   const b=await req.json();
-  if(b.action==='example'){
-   const to=String(current.monthlyTo||'').trim(),cfg=await mailConfig(env,bucket,prefix);
-   if(!mailAddress.test(to))return json({error:'Guarda primeiro o e-mail do escritório.'},422);
-   if(!cfg.apiKey||!mailAddress.test(cfg.from||''))return json({error:'Falta ligar o SMTP2GO (remetente e chave) nesta janela.'},422);
-   const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date()).slice(0,7);
-   const list=(await records(bucket,prefix)).filter(c=>c.active);
-   const c=list.find(c=>(c.apps||[]).some(a=>String(a.sentDate||a.date||'').startsWith(month)))||list[0];
-   if(!c)return json({error:'Não há clientes RAV ativos.'},422);
-   const pack=await ravMonthPackage(bucket,prefix,c,month,true),sent=await ravMonthMail(cfg,to,c,month,pack,true);
-   return sent.ok?json({status:'Exemplo enviado para '+to+' ('+c.name+', '+pack.apps.length+' candidatura(s)). Vê a caixa de correio.'}):json({error:'O SMTP2GO recusou o envio: '+sent.error},502);
-  }
+  if(b.action==='example'){const r=await ravSendExample(env,bucket,prefix);return r.ok?json({status:r.status}):json({error:r.error},422)}
   if(!mailAddress.test(String(b.monthlyTo||'').trim()))return json({error:'Indica um e-mail válido.'},422);
   await bucket.put(key,JSON.stringify({...current,monthlyTo:String(b.monthlyTo).trim()}));
   return json({saved:true,status:'Guardado. O pacote do mês vai para '+String(b.monthlyTo).trim()+'.'});
@@ -3118,8 +3123,9 @@ async function ravAutomationSettings(req,env,bucket,prefix){
  const last=await (await bucket.get(prefix+'rav-automation/last.json'))?.json().catch(()=>null);
  const when=t=>t?new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'}).format(new Date(t)):'';
  const sent=last?last.clients.reduce((n,c)=>n+c.sent.filter(x=>/enviada$/.test(x)).length,0):0;
- const status=[current.monthlyTo?'Pacote do mês para '+current.monthlyTo+'.':'Falta indicar o e-mail para o pacote do mês.',last?'Última procura automática: '+when(last.time)+' · '+sent+' candidatura(s) enviada(s) · '+last.mail+'.':'A procura automática ainda não correu.'].join(' ');
- return json({monthlyTo:current.monthlyTo||'',status,last});
+ const example=await (await bucket.get(prefix+'rav-automation/example.json'))?.json().catch(()=>null);
+ const status=['Pacote do mês para '+(current.monthlyTo||ravOfficeMail)+'.',example?'Exemplo de '+when(example.time)+': '+(example.ok?example.status:example.error):'',last?'Última procura automática: '+when(last.time)+' · '+sent+' candidatura(s) enviada(s) · '+last.mail+'.':'A procura automática ainda não correu.'].join(' ');
+ return json({monthlyTo:current.monthlyTo||ravOfficeMail,status:status.filter(Boolean).join(' '),last,example});
 }
 async function mailSettings(req,env,bucket,prefix){
  if(req.method==='POST'){
@@ -3607,7 +3613,7 @@ async function ravMonthRun(env,{force=false}={}){
  if(!force&&day.slice(0,7)===tomorrow.slice(0,7))return {skipped:'não é o último dia do mês'};
  const month=day.slice(0,7),cfg=await mailConfig(env,bucket,prefix);
  const office=await (await bucket.get(prefix+'rav-automation/settings.json'))?.json().catch(()=>null);
- const to=String(office?.monthlyTo||env.RAV_MONTHLY_TO||'').trim();
+ const to=String(office?.monthlyTo||env.RAV_MONTHLY_TO||ravOfficeMail).trim();
  const log={time:now.toISOString(),month,to,sent:[],errors:[]};
  if(!cfg.apiKey||!mailAddress.test(cfg.from||'')||!mailAddress.test(to)){log.errors.push('Falta o remetente SMTP2GO ou o e-mail do escritório para o pacote mensal.');await bucket.put(prefix+'rav-automation/month-'+month+'.json',JSON.stringify(log));return log}
  for(const c of await records(bucket,prefix)){
@@ -3962,7 +3968,11 @@ const automationPage=`<!doctype html><html lang="pt-PT"><meta charset="utf-8"><m
 <button class="btn" id="gen">Gerar a chave</button><div id="box" hidden><input id="tok" readonly style="width:100%;font:15px ui-monospace,monospace;padding:12px;border:1px solid #e7dfd3;border-radius:12px;margin-top:12px"><button class="btn" id="copy">Copiar a chave</button></div><p id="done" class="ok" hidden>Chave copiada. Volta à conversa com o Claude e cola-a no formulário seguro.</p></div>
 <script>const $=id=>document.getElementById(id);$('gen').onclick=async()=>{$('gen').disabled=true;const r=await fetch(location.pathname,{method:'POST',headers:{'X-RAV-Write':'1'}});const {token}=await r.json();$('tok').value=token;$('box').hidden=false;$('gen').hidden=true};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('tok').value)}catch{$('tok').select();document.execCommand('copy')}$('done').hidden=false};</script></html>`;
-export default {async scheduled(event,env,ctx){ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env))},async fetch(req,env,ctx){
+export default {async scheduled(event,env,ctx){
+ // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
+ if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
+ ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
+},async fetch(req,env,ctx){
  const url=new URL(req.url);
  // Nunca aceitar cabeçalhos de identidade vindos de fora.
  const headers=new Headers(req.headers);
