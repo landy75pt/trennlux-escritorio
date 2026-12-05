@@ -69,3 +69,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - RAV Assist → Definições de envio → «Automação RAV»: e-mail do escritório para o pacote mensal, estado da última procura e «Enviar exemplo agora» (não envia nada às empresas nem marca nada).
 - Os horários automáticos só serão ligados no `wrangler.toml` depois de o Carlos aprovar o exemplo.
 - Pacote mensal e exemplo vão por defeito para info@trennlux.ch (pedido do Carlos). Exemplo único pelo Cron `45 13 5 12 *` (05.12.2026, 14:45 em Zurique); resultado em `rav-automation/example.json` e nas Definições de envio.
+
+## 05.12.2026 — Envio de e-mails pelo Resend
+- As chaves `re_…` passam a enviar pelo Resend (API `https://api.resend.com/emails`): candidaturas (com a cópia .eml arquivada como antes), pacote do mês e exemplo. As chaves `api-…` continuam a ir pelo SMTP2GO.
+- Verificação da chave Resend: domínio do remetente acrescentado e verificado no Resend.
+- Sem `RAV_RELAY_TOKEN`, a chave fica cifrada com um segredo aleatório guardado no R2 privado (`mail-settings/seal`).
+- Ao guardar a chave, se ainda não saiu nenhum exemplo, o programa envia sozinho o exemplo do pacote do mês para info@trennlux.ch.
+- Correção: o estado da «Automação RAV» nas Definições de envio dava erro 502.
+- Cron do exemplo de 05.12 retirado (`crons = []`); os horários diários e mensais continuam desligados até aprovação.
