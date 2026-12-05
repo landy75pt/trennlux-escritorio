@@ -58,3 +58,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - As contrapartes (texto depois da «/» e o início do texto) ficam em `s.learned.rules` e são usadas nas sugestões depois do histórico confirmado; com contas diferentes para a mesma contraparte fica por conferir. Movimentos confirmados não mudam.
 - Pode guardar-se como modelo (`express-modelos/<nome>.json`) e aplicá-lo noutra empresa com «Aplicar modelo de contrapartes»; «Esquecer contrapartes aprendidas» remove-as.
 - Testado localmente com a Buchungsliste 2025 da SF Reinigung: 387 lançamentos, 151 contrapartes; modelo aplicado numa segunda empresa; sem erros na consola.
+
+## 05.12.2026 — AXA conforme o seguro
+- Pagamentos à AXA: com UVG, KTG, Unfall…, Kranken… ou Taggeld no texto → 4085; com Haftpflicht ou Rechtsschutz → 4530; sem indicação → 4520 Fahrzeugversicherung, como antes. Vale para todas as empresas.
