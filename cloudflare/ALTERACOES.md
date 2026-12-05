@@ -38,3 +38,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Início: saem os botões «RAV Assist» e «Contabilidade Express» de cima; passam para os Atalhos. Os cartões «Para tratar» e «Atalhos» ficam com a mesma altura.
 - Seguros e contribuições: novo quadro «Declarações do ano» por empresa, separado em «Seguradoras» (UVG, KTG…) e «Contribuições e entidades estatais» (SVA, Pensionskasse, MWST…). Para cada entidade: nome, n.º de contrato, declaração e a data em que foi feita e enviada (com nota). «Editar entidades» acrescenta, muda ou remove entidades. As taxas (Versicherungen und Beiträge) continuam por baixo.
 - SVA com «Lohndeklaration (formulário SVA)»; RPK Reinigung (GAV) e Quellensteuer (Steueramt) entram como contribuições fixas; botões «+ Acrescentar seguro» e «+ Acrescentar contribuição» por baixo de cada quadro.
+
+## 05.12.2026 — Movimentos do Inhaber e 4320
+- GmbH / AG: os movimentos do Carlos vão para a 4000 nos dois sentidos (saída: Soll 4000 / Haben 1020; entrada: Soll 1020 / Haben 4000), sem ficar por confirmar. A 2110 Lohn Privat Bezug fica só para as Einzelfirmen. Movimentos e regras que tinham ido para a 2110 numa GmbH passam para a 4000.
+- O Carlos é reconhecido também pelo nome ao contrário («Silva Carlos»), pelos nomes e pelos IBAN privados indicados em «Configurar classificação» (campo novo «IBAN privados do Inhaber»).
+- 4320 passa a chamar-se «Fahrzeugaufwand».
+- Nova conta 1530 «Fahrzeuge (Anlagevermögen)» para as viaturas compradas (bem da empresa). Os movimentos que estavam na 3000 Fahrzeuge, em projetos abertos, passam para a 1530. A 3000 continua no plano.
+- Trennlux GmbH: pagamentos a Jorge Costa Rodrigues (compra da carrinha) vão sozinhos para a 1530, sem ficar por confirmar.
