@@ -77,3 +77,13 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ao guardar a chave, se ainda não saiu nenhum exemplo, o programa envia sozinho o exemplo do pacote do mês para info@trennlux.ch.
 - Correção: o estado da «Automação RAV» nas Definições de envio dava erro 502.
 - Cron do exemplo de 05.12 retirado (`crons = []`); os horários diários e mensais continuam desligados até aprovação.
+
+## 05.12.2026 — App do salão ligada à Contabilidade Express
+- Nova área **/salao**: app de caixa e marcações de um salão (primeiro caso: Kosmetik by Marisa), para instalar no telemóvel. Regista receitas (dinheiro, TWINT, cartão, transferência) e despesas, recibos por WhatsApp/e-mail/imagem e marcações com lembrete por WhatsApp.
+- Cada registo entra logo na Contabilidade Express da empresa ligada, já com Soll/Haben no plano ShakeHands: tratamentos 6200, produtos 6000, renda 4100, material 3800, AHV própria 2110, outros 4790. Dinheiro no projeto «Caixa do salão AAAA» (1000); TWINT, cartão e banco no projeto «TWINT, cartão e banco (app do salão) AAAA» (1090, a anular com o crédito no extrato bancário).
+- Para a Express vão só data, valor, tipo, forma de pagamento e n.º do recibo. Nomes, telefones, notas das receitas, marcações e a lista de clientes ficam só na área do salão.
+- Registos apagados ou alterados na app são refeitos na Express; uma correção de conta feita pelo escritório numa linha mantém-se. Com o projeto concluído ou arquivado, nada muda e o escritório vê o aviso.
+- Marcações com lista de clientes: ao escrever o nome, a app preenche telefone, e-mail e língua; nome novo cria a cliente (consentimento uma vez). A lista pode ser apagada cliente a cliente.
+- **/escritorio/salao** (só escritório): criar a empresa (cliente + ficha ativa), ligar a app, indicar o e-mail de quem a usa (opcional), sincronizar, encher e apagar **dados de demonstração**, abrir a app como a cliente a vê (`/salao?empresa=ID`).
+- Acesso: um e-mail ligado em /escritorio/salao só abre /salao da sua empresa (nunca o escritório nem a Express). Precisa também de entrar na política do Cloudflare Access para o caminho /salao.
+- Testado localmente (testes/salao): 38 verificações ponta a ponta com R2 e Access simulados, sem erros na consola.
