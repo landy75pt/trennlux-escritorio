@@ -2,6 +2,12 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 — Código fixo para o computador
+
+- Na entrada (`/entrar`), «Tenho um código fixo»: e-mail + código escolhido pelo Carlos (6 a 12 números; recusa códigos fáceis). Guardado só como PBKDF2 em `_entrada/fixo/`; no máximo 6 tentativas por e-mail e 20 por ligação em 15 minutos.
+- Criar ou mudar o código: Configurações → «Entrada no Escritório» → «Mudar código fixo» (abre `/entrar?fixo=1`, com a sessão aberta).
+- Teste: `testes/entrada/e2e.cjs` (26 verificações).
+
 ## 07.12.2026 — Espaços iguais na app do salão e nada de azul no Escritório
 
 - App do salão: o mesmo espaço (24 px) entre o logótipo e os três botões (Registar, Movimentos, Marcações), entre os botões e o primeiro cartão, e entre cartões; mais ar por cima do logótipo (36 px). Antes: 4 px por cima dos botões e 44 px por baixo.
