@@ -59,6 +59,17 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  const st=await R2('trennlux/salao/'+company+'/state.json');
  ok(Object.keys(st?.mov||{}).length===before+1&&Object.values(st.mov).some(x=>x.valor===42),'receita de 42.00 guardada pela ponte');
  const led=await R2('trennlux/express/'+company+'/ledger.json');ok(JSON.stringify(led).includes('42'),'e chegou à Express');
+ // Mudar o código na app
+ await m.goto(M+'/salao');await m.waitForSelector('#tk',{state:'hidden',timeout:6000}).catch(()=>{});
+ await m.click('#mc');await m.waitForSelector('#mcov.on');
+ await m.fill('#mc1','999999');await m.fill('#mc2','482913');await m.fill('#mc3','482913');await m.click('#mcs');await m.waitForSelector('#mce:has-text("atual não está certo")');ok(true,'mudar código: atual errado recusado');
+ await m.fill('#mc1',code);await m.fill('#mc2','123456');await m.fill('#mc3','123456');await m.click('#mcs');await m.waitForSelector('#mce:has-text("menos fácil")');ok(true,'mudar código: 123456 recusado');
+ await m.fill('#mc2','482913');await m.fill('#mc3','482914');await m.click('#mcs');await m.waitForSelector('#mce:has-text("não são iguais")');ok(true,'mudar código: repetição diferente recusada');
+ await m.fill('#mc3','482913');await m.screenshot({path:SH+'/28-mudar-codigo.png'});await m.click('#mcs');await m.waitForSelector('#tm:has-text("Código mudado")');ok(true,'código mudado para 482913');
+ await m.goto(M+'/salao');ok(!(await m.isVisible('input[name=k]')),'continua ligada depois de mudar');
+ const o3=await (await b.newContext({...devices['iPhone 13'],ignoreHTTPSErrors:true})).newPage();
+ await o3.goto(M+'/salao/entrar?k='+code);ok(await o3.isVisible('text=Este código não é válido'),'o código antigo deixa de servir');
+ await o3.goto(M+'/salao/entrar?k=482913');await o3.waitForURL(M+'/salao');ok(!(await o3.isVisible('input[name=k]')),'o código novo entra');
  // Reabrir (como a app no ecrã) continua ligada
  await m.goto(M+'/salao');ok(!(await m.isVisible('input[name=k]')),'ao reabrir continua ligada');
  // Outro e-mail do Access sem ponte continua a não entrar; pedido direto sem token recusado

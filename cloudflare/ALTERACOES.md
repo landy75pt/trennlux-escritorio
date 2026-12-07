@@ -151,3 +151,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 - Arranque único (`salonSeed`): cria «Kosmetik by Marisa» (Kalkbreitestrasse 42, 8003 Zürich) nos clientes e na Contabilidade, liga-a à app com marisa.taskio.ch e um código de 6 números (só o SHA-256 no código). Corre no primeiro pedido ao escritório ou à app; não duplica.
 - Códigos de 6 números aceites; no máximo 10 tentativas erradas por 15 minutos em cada endereço. Teste: `testes/salao/arranque.mjs`.
+
+## 07.12.2026 — App do salão: a cliente muda o código
+
+- Só pelo endereço Taskio: ligação «Mudar código de acesso» no fim da app (pede o atual e o novo duas vezes; recusa códigos fáceis como 123456 ou 111111). O novo substitui os outros; os outros aparelhos voltam a pedir o código. O escritório continua a poder criar um código novo.
