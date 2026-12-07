@@ -27,7 +27,7 @@ const team='trennlux',aud='aud123';
 const realFetch=globalThis.fetch;
 globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});throw Error('Pedido externo bloqueado no teste: '+s)};
 const b64=x=>Buffer.from(x).toString('base64url');
-export function token(email){const h=b64(JSON.stringify({alg:'RS256',kid:'k1'})),c=b64(JSON.stringify({aud:[aud],email,iss:'https://'+team+'.cloudflareaccess.com',exp:Math.floor(Date.now()/1000)+3600}));
+export function token(email,extra){const h=b64(JSON.stringify({alg:'RS256',kid:'k1'})),c=b64(JSON.stringify({aud:[aud],...(email?{email}:{}),...extra,iss:'https://'+team+'.cloudflareaccess.com',exp:Math.floor(Date.now()/1000)+3600}));
  return h+'.'+c+'.'+crypto.sign('sha256',Buffer.from(h+'.'+c),privateKey).toString('base64url')}
 
 const bucket=new R2(),OWNER='trennlux',P=OWNER+'/';
@@ -61,5 +61,5 @@ const insp=http.createServer((req,res)=>{const k=decodeURIComponent(req.url.slic
  if(req.method==='PUT'){const ch=[];req.on('data',c=>ch.push(c));req.on('end',()=>{bucket.put(k,Buffer.concat(ch).toString()).then(()=>res.end('ok'))});return}
  res.end(o?new TextDecoder().decode(o.bytes):'null')});
 insp.listen(Number(process.env.PORT||8787)+1,'127.0.0.1');
-fs.writeFileSync(''+(process.env.TOKENS||'/tmp/salao-tokens.json')+'',JSON.stringify({carlos:token('carlos@escritorio.test'),marisa:token('marisa@salao.test'),outra:token('intrusa@exemplo.test'),MARISA,OUTRA}));
+fs.writeFileSync(''+(process.env.TOKENS||'/tmp/salao-tokens.json')+'',JSON.stringify({carlos:token('carlos@escritorio.test'),marisa:token('marisa@salao.test'),outra:token('intrusa@exemplo.test'),ponte:token('',{common_name:'ponte-taskio.access'}),MARISA,OUTRA}));
 console.log('pronto');
