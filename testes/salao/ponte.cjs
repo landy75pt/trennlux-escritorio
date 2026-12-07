@@ -145,6 +145,22 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await m.evaluate(()=>document.querySelector('#mo').scrollIntoView({block:'start'}));await m.click('#moh summary');await m.screenshot({path:SH+'/45-marcacao-online.png'});
  await m.uncheck('#moon');await m.click('#mosv');await m.waitForSelector('#tm:has-text("guardados")');[st2]=await api('');ok(st2===403,'«Aceitar pedidos online» desligado fecha a página');
  await m.check('#moon');await m.click('#mosv');await m.waitForSelector('#tm:has-text("guardados")');[st2]=await api('');ok(st2===200,'e volta a abrir');
+ if(process.env.VIDEO){
+  const VD=process.env.VIDEO,sl=ms=>new Promise(r=>setTimeout(r,ms));
+  const cv=await b.newContext({...devices['iPhone 13'],locale:'pt-PT',ignoreHTTPSErrors:true,recordVideo:{dir:VD+'/cliente',size:{width:390,height:664}}});const pv=await cv.newPage();
+  await pv.goto(M+'/salao/marcar');await pv.waitForSelector('.sv');await sl(1800);
+  await pv.evaluate(()=>document.querySelector('.sv[data-n="Manicure tradicional"]').scrollIntoView({block:'center',behavior:'smooth'}));await sl(1500);
+  await pv.click('.sv[data-n="Manicure tradicional"]');await pv.waitForSelector('#horas .hr');await sl(1500);
+  await pv.click('.day >> nth=2');await pv.waitForSelector('#horas .hr');await sl(1500);
+  await pv.click('#horas .hr[data-h="14:00"]');await pv.waitForSelector('#s3:not([hidden])');await sl(1000);
+  await pv.type('#nome','Sofia Martins',{delay:80});await sl(400);await pv.type('#tel','078 655 21 90',{delay:80});await sl(600);
+  await pv.check('#ok');await sl(900);await pv.click('#go');await pv.waitForSelector('#s4:not([hidden])');await sl(2500);await cv.close();
+  const mc=await b.newContext({...devices['iPhone 13'],locale:'pt-PT',ignoreHTTPSErrors:true,recordVideo:{dir:VD+'/marisa',size:{width:390,height:664}}});const mv=await mc.newPage();
+  await mv.goto(M+'/salao/entrar?k=482913');await mv.waitForURL(M+'/salao');await mv.waitForSelector('#tk',{state:'hidden',timeout:6000}).catch(()=>{});await sl(1200);
+  await mv.click('nav a[href="#marcacoes"]').catch(()=>mv.goto(M+'/salao#marcacoes'));await mv.waitForSelector('#ped:not([hidden])');await sl(2500);
+  await mv.evaluate(()=>{window.open=()=>null});await mv.click('[data-pok]');await sl(2500);
+  for(let i=0;i<3;i++){await mv.click('#agn');await sl(600)}await sl(2500);await mc.close();
+ }
  // Reabrir (como a app no ecrã) continua ligada
  await m.goto(M+'/salao');ok(!(await m.isVisible('input[name=k]')),'ao reabrir continua ligada');
  // Outro e-mail do Access sem ponte continua a não entrar; pedido direto sem token recusado
