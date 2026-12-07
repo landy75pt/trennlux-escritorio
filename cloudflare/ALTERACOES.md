@@ -125,7 +125,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ícone da app (telemóvel, ecrã principal, separador do navegador): ícone Taskio azul (dois quadrados azuis sobre azul-marinho), em vez do lótus. Endereços com `?v=taskio` para o telemóvel notar a mudança.
 - Nome da app (por baixo do ícone e no título): «Marisa Kosmetik». O ecrã de entrada diz «taskio» e, por baixo, «Marisa Kosmetik». Dentro da app tudo continua com as cores da Marisa.
 
-## 07.12.2026 — App do salão: endereço próprio Taskio
+## 07.12.2026 — App do salão: endereço próprio Taskio (marisa.taskio.ch)
 
-- Novo: no endereço marisa.taskio.ch (variável SALON_HOSTS para outros endereços) só existe a app do salão. A página inicial abre a app; o escritório e as outras páginas respondem «não encontrado».
-- Falta para ficar ativo: o domínio taskio.ch na Cloudflare e o endereço marisa.taskio.ch ligado ao Worker e à mesma aplicação do Access.
+- O DNS de taskio.ch fica na Hostpoint. O endereço marisa.taskio.ch aponta (CNAME) para o Taskio no Render; o `proxy.ts` do Taskio só deixa passar /salao e chama este Worker com um «service token» do Cloudflare Access.
+- Pedidos que chegam com esse token (sem e-mail) e com `X-Salao-Host` conhecido (`SALON_HOSTS`, por defeito marisa.taskio.ch) entram pela ponte: a cliente entra com um código pessoal e fica ligada (cookie `salao_k`, só /salao, 400 dias).
+- /escritorio/salao: «Criar código de acesso» (mostra o código e o link uma só vez; guarda-se só o SHA-256, até 5) e «Anular códigos». «Guardar» mantém os códigos.
+- Teste: `testes/salao/ponte.cjs` (19 verificações, com o Taskio em next dev e o Access simulado).
