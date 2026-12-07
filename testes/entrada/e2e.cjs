@@ -44,6 +44,23 @@ async function faceId(ctx,page){const c=await ctx.newCDPSession(page);await c.se
  await p.goto(B+'/escritorio');ok(p.url().startsWith(B+'/entrar'),'depois de sair volta à entrada');
  await p.waitForSelector('#fid',{state:'visible'});await p.click('#fid');await p.waitForURL(B+'/escritorio',{timeout:8000});
  ok(true,'Face ID: um toque e abre o Escritório');
+ // 5b) Código fixo (computador sem Face ID)
+ await p.goto(B+'/entrar');await p.click('#criafixo');
+ await p.fill('#n1','123456');await p.fill('#n2','123456');await p.click('#b4');await p.waitForSelector('#msg.err');ok(/fácil/.test(await p.textContent('#msg')),'código fácil recusado');
+ await p.fill('#n1','482915');await p.fill('#n2','482916');await p.click('#b4');await p.waitForSelector('#msg.err:has-text("não são iguais")');ok(true,'códigos diferentes recusados');
+ await p.fill('#n2','482915');await p.click('#b4');await p.waitForSelector('#msg:has-text("Código fixo guardado")');ok(true,'código fixo guardado');
+ await p.screenshot({path:SH+'/entrada-criar-fixo.png'});
+ const keys=await (await fetch(I+'__keys')).json();const fk=keys.find(k=>k.startsWith('_entrada/fixo/'));
+ ok(fk&&!(await (await fetch(I+encodeURIComponent(fk))).text()).includes('482915'),'o código fixo não fica guardado em claro');
+ await p.evaluate(()=>fetch('/entrar/sair',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:'{}'}));
+ const pc=await b.newContext({viewport:{width:1440,height:900}});const q=await pc.newPage();q.on('pageerror',e=>errs.push(e.message));
+ await q.goto(B+'/escritorio');await q.click('#usafixo');await q.fill('#email3','carlos@escritorio.test');await q.fill('#fixo','000000');await q.click('#b3');
+ await q.waitForSelector('#msg.err');ok(/errado/.test(await q.textContent('#msg')),'código fixo errado recusado');
+ await q.screenshot({path:SH+'/entrada-fixo-computador.png'});
+ await q.fill('#fixo','482915');await q.click('#b3');await q.waitForURL(B+'/escritorio',{timeout:8000});ok(true,'computador entra com o código fixo');
+ for(let i=0;i<6;i++)await q.evaluate(()=>fetch('/entrar/fixo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({email:'carlos@escritorio.test',code:'111222'})}));
+ ok(await q.evaluate(()=>fetch('/entrar/fixo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({email:'carlos@escritorio.test',code:'482915'})}).then(r=>r.status))===429,'depois de várias tentativas bloqueia 15 minutos');
+ await pc.close();
  // 6) Sem Origin certo, recusado
  const r=await fetch(B+'/entrar/codigo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1',Origin:'https://mau.example'},body:'{"email":"carlos@escritorio.test"}'});ok(r.status===403,'pedido de outro site recusado');
  // 7) Access continua a valer (enquanto estiver ligado)
