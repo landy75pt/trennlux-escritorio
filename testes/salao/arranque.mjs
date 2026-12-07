@@ -1,0 +1,20 @@
+// Arranque da Marisa: servidor.mjs com SEED=1 e PONTE_PUBLIC_KEY; MARISA_CODIGO=<código>; CHAVE_TESTE={priv,pub} de teste.
+import fs from 'node:fs';
+const {priv}=JSON.parse(fs.readFileSync(process.env.CHAVE_TESTE||'/tmp/pt/testkey.json'));const T=JSON.parse(fs.readFileSync(process.env.TOKENS||'/tmp/salao-tokens.json'));
+const code=process.env.MARISA_CODIGO;
+const key=await crypto.subtle.importKey('pkcs8',Buffer.from(priv,'base64'),{name:'Ed25519'},false,['sign']);
+const signed=async(path,extra={})=>{const ts=String(Date.now());const sig=Buffer.from(await crypto.subtle.sign({name:'Ed25519'},key,new TextEncoder().encode([ts,'GET','marisa.taskio.ch',path].join('\n')))).toString('base64');
+ return fetch('http://127.0.0.1:8787'+path,{redirect:'manual',headers:{'X-Ponte-Ts':ts,'X-Ponte-Sig':sig,'X-Salao-Host':'marisa.taskio.ch',...extra}})};
+const ok=(c,m)=>console.log((c?'ok  ':'FALHOU: ')+m);
+let r=await signed('/salao/entrar?k='+code);ok(r.status===303&&/salao_k=/.test(r.headers.get('set-cookie')||''),'link da Marisa entra à primeira (empresa criada sozinha)');
+const ck=(r.headers.get('set-cookie')||'').split(';')[0];
+r=await signed('/salao',{Cookie:ck});const html=await r.text();ok(r.status===200&&html.includes('Caixa do salão'),'app abre');
+const st=await (await fetch('http://127.0.0.1:8788/trennlux/office/state.json')).json();const c=Object.values(st.clients).find(x=>/Marisa/i.test(x.name));
+ok(c&&c.street==='Kalkbreitestrasse 42'&&c.postcode==='8003','Kosmetik by Marisa nos clientes do escritório');
+const cfg=await (await fetch('http://127.0.0.1:8788/trennlux/salao/config.json')).json();ok(cfg.salons[c.id]?.host==='marisa.taskio.ch'&&cfg.seeded.length===1,'ligada à app com marisa.taskio.ch');
+const a=await (await fetch('http://127.0.0.1:8787/escritorio/salao/api',{headers:{Cookie:'CF_Authorization='+T.carlos}})).json();
+ok(a.companies.some(x=>x.id===c.id&&x.linked&&x.host==='marisa.taskio.ch'),'aparece ligada em /escritorio/salao');
+r=await signed('/salao/entrar?k='+code);const cfg2=await (await fetch('http://127.0.0.1:8788/trennlux/salao/config.json')).json();
+ok(Object.keys(cfg2.salons).length===1&&Object.values((await (await fetch('http://127.0.0.1:8788/trennlux/office/state.json')).json()).clients).filter(x=>/Marisa/i.test(x.name)).length===1,'segunda vez não duplica nada');
+for(let i=0;i<10;i++)await signed('/salao/entrar?k=000000');
+r=await signed('/salao/entrar?k='+code);ok(r.status===429,'10 códigos errados bloqueiam 15 minutos (mesmo o certo)');

@@ -146,3 +146,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 - Tratamentos, despesas e tratamento da marcação abrem numa folha a toda a largura (estilo vidro), cada serviço numa só linha com o preço à direita, agrupados por categoria. O menu nativo continua por baixo (mesma lógica).
 - Despesas escritas em «Outra despesa» passam a aparecer em «As suas despesas» (as 15 mais recentes, sem repetidas); escolhê-las não pede para escrever outra vez. Sem lembretes.
+
+## 07.12.2026 — Marisa pronta sem passos do Carlos
+
+- Arranque único (`salonSeed`): cria «Kosmetik by Marisa» (Kalkbreitestrasse 42, 8003 Zürich) nos clientes e na Contabilidade, liga-a à app com marisa.taskio.ch e um código de 6 números (só o SHA-256 no código). Corre no primeiro pedido ao escritório ou à app; não duplica.
+- Códigos de 6 números aceites; no máximo 10 tentativas erradas por 15 minutos em cada endereço. Teste: `testes/salao/arranque.mjs`.
