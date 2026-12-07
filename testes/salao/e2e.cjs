@@ -114,9 +114,9 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await a.fill('#em','marisa@salao.test');await a.click('#sv');await a.waitForSelector('#msg:has-text("Guardado")');
  const mar=await ctx(T.marisa);const s2=await mar.newPage();
  ok((await s2.goto(B+'/salao')).status()===200,'e-mail ligado abre /salao');
- ok((await s2.goto(B+'/escritorio')).status()===403,'e-mail ligado NÃO abre o escritório');
- ok((await s2.goto(B+'/escritorio/salao/api')).status()===403,'e-mail ligado NÃO abre a configuração');
- ok((await s2.goto(B+'/escritorio/express/'+company+'/api')).status()===403,'e-mail ligado NÃO abre a Express');
+ {const r=await s2.goto(B+'/escritorio');ok(r.status()===401||s2.url().startsWith(B+'/entrar'),'e-mail ligado NÃO abre o escritório (vai para a entrada)')}
+ {const r=await s2.goto(B+'/escritorio/salao/api');ok(r.status()===401||s2.url().startsWith(B+'/entrar'),'e-mail ligado NÃO abre a configuração (vai para a entrada)')}
+ {const r=await s2.goto(B+'/escritorio/express/'+company+'/api');ok(r.status()===401||s2.url().startsWith(B+'/entrar'),'e-mail ligado NÃO abre a Express (vai para a entrada)')}
  const other=await s2.evaluate(async id=>(await fetch('/salao/api?empresa='+id)).json(),T.OUTRA);ok(other.mov&&Object.keys(other.mov).length>0,'?empresa= é ignorado: continua a ver só a sua empresa');
  const forged=await s2.evaluate(async()=>(await fetch('/salao/api',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status);ok(forged===403,'escrita sem cabeçalho de proteção recusada');
  const bad=await s2.evaluate(async()=>(await fetch('/salao/api',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({col:'mov',op:'put',id:'abcdefg',doc:{tipo:'in',valor:-5,data:'2026-12-05',metodo:'cash',rubrica:'serv'}})})).status);ok(bad===422,'valor negativo recusado');

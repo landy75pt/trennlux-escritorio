@@ -2,6 +2,14 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 — Entrada própria do Escritório (sem a página do Cloudflare Access)
+
+- Nova página `/entrar` com as cores da Trennlux (castanho muito escuro, dourado, ave dourada, vidro): **Entrar com Face ID** (chave de acesso do aparelho) ou **código de 6 números por e-mail** (Resend, de info@trennlux.ch, só para os `ALLOWED_EMAILS`; vale 10 minutos, 5 tentativas; no máximo 5 envios por 15 minutos; a resposta não revela que e-mails existem).
+- Sessão própria `__Host-tl_sessao` (90 dias, HttpOnly, Secure); no R2 só o SHA-256 do token (`_entrada/sessao/`). Chaves do Face ID em `_entrada/chave/`.
+- O Cloudflare Access **continua a valer** enquanto estiver ligado: nada muda até ser desligado. Com sessão do Access, `/entrar` mostra «Ativar Face ID neste aparelho», para ativar antes de desligar o Access.
+- Sem sessão, as páginas do escritório levam a `/entrar?volta=…`; os pedidos da API recebem 401.
+- Teste: `testes/entrada/e2e.cjs` (19 verificações, autenticador virtual do Chromium). `testes/salao/servidor.mjs` aceita `RESEND_SIMULADO` e o anfitrião `localhost`.
+
 ## 03.12.2026 — Caixa com contador de atendimento
 - O ecrã **Caixa** abre com o cartão «Atendimento»: escolher o cliente, Iniciar / Pausar / Parar / Reiniciar.
 - Enquanto conta, mostra o valor **a cobrar** em tempo real à tarifa do escritório (CHF 120/hora; mínimo CHF 25, como já fazia o servidor).

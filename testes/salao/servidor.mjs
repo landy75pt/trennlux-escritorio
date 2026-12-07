@@ -25,7 +25,9 @@ const {privateKey,publicKey}=crypto.generateKeyPairSync('rsa',{modulusLength:204
 const jwk={...publicKey.export({format:'jwk'}),kid:'k1',alg:'RS256',use:'sig'};
 const team='trennlux',aud='aud123';
 const realFetch=globalThis.fetch;
-globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});throw Error('Pedido externo bloqueado no teste: '+s)};
+globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
+ if(process.env.RESEND_SIMULADO&&s==='https://api.resend.com/emails'){const m=JSON.parse(o.body);fs.appendFileSync(process.env.RESEND_SIMULADO,JSON.stringify(m)+'\n');return Response.json({id:'sim-'+Date.now()})}
+throw Error('Pedido externo bloqueado no teste: '+s)};
 const b64=x=>Buffer.from(x).toString('base64url');
 export function token(email,extra){const h=b64(JSON.stringify({alg:'RS256',kid:'k1'})),c=b64(JSON.stringify({aud:[aud],...(email?{email}:{}),...extra,iss:'https://'+team+'.cloudflareaccess.com',exp:Math.floor(Date.now()/1000)+3600}));
  return h+'.'+c+'.'+crypto.sign('sha256',Buffer.from(h+'.'+c),privateKey).toString('base64url')}
@@ -38,7 +40,7 @@ const mockAI={async run(model,inp){const c=inp.messages[0].content;aiCalls.push(
  experience:[{from:'04.2016',to:'',current:true,company:'Clean Service AG',place:'Zürich',role:'Reinigungsmitarbeiterin',tasks:['Unterhaltsreinigung von Büros','Bedienung von Reinigungsmaschinen']},{from:'2013',to:'03.2016',current:false,company:'Hotel Seeblick',place:'Küsnacht',role:'Zimmermädchen',tasks:'Reinigung der Gästezimmer; Wäscheservice'},{from:'2005',to:'2012',company:'Supermercado Pingo',place:'Braga, Portugal',role:'Kassiererin',tasks:[]}],
  education:[{from:'2001',to:'2004',type:'sek',school:'Escola Secundária Carlos Amarante',place:'Braga, Portugal',diploma:'12.º ano'},{from:'2019',to:'2019',type:'kurs',school:'Deutschkurs ECAP',place:'Zürich',diploma:'Zertifikat B1'}],
  languages:[{lang:'Portugiesisch',level:'Muttersprache'},{lang:'Deutsch',level:'Mittlere Kenntnisse (B1)'},{lang:'Französisch',level:'Grundkenntnisse (A2)'}]})}}};
-const env={...(process.env.IA_SIMULADA?{AI:mockAI}:{}),BUCKET:bucket,ACCESS_TEAM:team,ACCESS_AUD:aud,ALLOWED_EMAILS:'carlos@escritorio.test',OWNER_ID:OWNER,RAV_EXTRA_LOGIN:'paused',...(process.env.SEED?{}:{SALON_SEED:'off'}),...(process.env.PONTE_PUBLIC_KEY?{PONTE_PUBLIC_KEY:process.env.PONTE_PUBLIC_KEY}:{})};
+const env={...(process.env.IA_SIMULADA?{AI:mockAI}:{}),BUCKET:bucket,ACCESS_TEAM:team,ACCESS_AUD:aud,ALLOWED_EMAILS:'carlos@escritorio.test',OWNER_ID:OWNER,RAV_EXTRA_LOGIN:'paused',...(process.env.RESEND_SIMULADO?{RAV_MAIL_FROM:'info@trennlux.ch',RAV_MAIL_API_KEY:'re_simulado'}:{}),...(process.env.SEED?{}:{SALON_SEED:'off'}),...(process.env.PONTE_PUBLIC_KEY?{PONTE_PUBLIC_KEY:process.env.PONTE_PUBLIC_KEY}:{})};
 // Dados iniciais: a empresa da Marisa criada como no escritório (cliente + ficha da empresa), e outra empresa.
 const MARISA='kosmetik-marisa-1',OUTRA='trennlux-gmbh-1';
 await bucket.put(P+'office/state.json',JSON.stringify({clients:{[OUTRA]:{id:OUTRA,name:'Trennlux GmbH',town:'Zürich'}},documents:[]}));
@@ -51,7 +53,7 @@ if(process.env.NOME_ANTIGO){const id='marisa-antiga-1',o=await (await bucket.get
 const pending=[];
 const server=http.createServer(async(req,res)=>{
  const chunks=[];for await(const c of req)chunks.push(c);
- const url='http://127.0.0.1:'+server.address().port+req.url;
+ const url='http://'+(/^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host||'')?req.headers.host:'127.0.0.1:'+server.address().port)+req.url;
  const h=new Headers();for(const [k,v] of Object.entries(req.headers))h.set(k,Array.isArray(v)?v.join(', '):v);
  const r=new Request(url,{method:req.method,headers:h,body:['GET','HEAD'].includes(req.method)?undefined:Buffer.concat(chunks)});
  try{const out=await worker.fetch(r,env,{waitUntil:p=>pending.push(p),passThroughOnException(){}});await Promise.all(pending.splice(0));
