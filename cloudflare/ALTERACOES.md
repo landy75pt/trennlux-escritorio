@@ -163,3 +163,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Despesas (exceto renda): fatura ou recibo opcional, «Tirar foto» ou «Ficheiro» (JPEG/PNG/WebP/PDF, máx. 8 MB; fotos reduzidas no telemóvel). Também se junta depois, em Movimentos («Juntar fatura» / «Ver fatura»). Guardada no R2 em `salao/<empresa>/docs/<id>`; `/salao/doc?id=` (e `?empresa=` no escritório). Na Contabilidade Express a linha mostra «Fatura enviada pela cliente».
 - Visual com mais vida, mesmas cores: vidro mais marcado com borda dourada, luz dourada que se move devagar no fundo, botão «Guardar» com brilho e confirmação animada, cartões a entrar suavemente (desligado com «reduzir movimento»).
 - Nome corrigido para «Marisa Kosmetikerin» (app no ecrã, entrada, empresa). A empresa já criada como «Kosmetik by Marisa» é renomeada uma vez (`salonSeedRename`). O logotipo não muda. Testes: `ponte.cjs`, `arranque.mjs`, `nome.mjs` (SEED=1 NOME_ANTIGO=1).
+
+## 07.12.2026 — App do salão: últimos ajustes do cabeçalho e da lista
+
+- Sem «Guardado» no cabeçalho (só aparece texto se faltar a ligação); logotipo maior no telemóvel; mais espaço entre o valor e «Recibo»/«Ver fatura» nos registos de hoje.
+- Recibo: ao escrever o nome aparecem as clientes guardadas (mesma lista das marcações) e os contactos preenchem-se; uma cliente nova fica na lista ao enviar o recibo, se tiver o visto de consentimento.
