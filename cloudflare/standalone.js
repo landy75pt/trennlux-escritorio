@@ -4368,6 +4368,12 @@ export default {async scheduled(event,env,ctx){
  // Nunca aceitar cabeçalhos de identidade vindos de fora.
  const headers=new Headers(req.headers);
  for(const name of [...headers.keys()])if(name.startsWith('oai-'))headers.delete(name);
+ // Endereço próprio da app do salão (ex. marisa.taskio.ch): aqui só existe a app; nada do escritório nem o nome Trennlux.
+ const salonHosts=String(env.SALON_HOSTS||'marisa.taskio.ch').toLowerCase().split(/[,\s]+/).filter(Boolean);
+ if(salonHosts.includes(url.hostname.toLowerCase())&&!(url.pathname==='/salao'||url.pathname.startsWith('/salao/'))){
+  if(url.pathname==='/'||url.pathname==='/index.html')return Response.redirect(url.origin+'/salao'+url.search,302);
+  if(!url.pathname.startsWith('/cdn-cgi/'))return new Response('',{status:404,headers:{'Cache-Control':'no-store'}});
+ }
  if(url.pathname.startsWith('/express-worker/')||url.pathname.startsWith('/scheduled/'))return automationRoute(req,env,ctx,headers);
  // App do salão: um e-mail ligado a uma empresa só entra aqui; o escritório também.
  if(url.pathname==='/salao'||url.pathname.startsWith('/salao/')){

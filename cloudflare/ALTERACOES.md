@@ -125,3 +125,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ícone da app (telemóvel, ecrã principal, separador do navegador): ícone Taskio azul (dois quadrados azuis sobre azul-marinho), em vez do lótus. Endereços com `?v=taskio` para o telemóvel notar a mudança.
 - Nome da app (por baixo do ícone e no título): «Marisa Kosmetik». O ecrã de entrada diz «taskio» e, por baixo, «Marisa Kosmetik». Dentro da app tudo continua com as cores da Marisa.
 
+## 07.12.2026 — App do salão: endereço próprio Taskio
+
+- Novo: no endereço marisa.taskio.ch (variável SALON_HOSTS para outros endereços) só existe a app do salão. A página inicial abre a app; o escritório e as outras páginas respondem «não encontrado».
+- Falta para ficar ativo: o domínio taskio.ch na Cloudflare e o endereço marisa.taskio.ch ligado ao Worker e à mesma aplicação do Access.
