@@ -110,3 +110,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ver, imprimir, WhatsApp (partilha com o PDF no telemóvel; no computador descarrega e abre a conversa), e-mail pelo Resend (com o currículo junto à carta) e guardar na ficha: documentos do RAV Assist (para anexar às candidaturas) ou, sem ficha RAV, documentos do Escritório. Pessoa nova: cria o cliente no Escritório com o n.º seguinte.
 - Rascunho por cliente em `cv/<cliente>.json`.
 - Testado localmente com R2 simulado (`testes/curriculo`); o teste do salão continua a passar.
+
+## 07.12.2026 — App do salão: visual escuro em vidro
+- `/salao` passa a ter fundo preto e grafite com brilhos dourados suaves, cartões e barra de separadores em vidro fosco (desfoque), e dourado do logotipo (#9c8a2e / #cbb45a) só nos destaques: botões principais, escolhas marcadas, somas e separador ativo.
+- Movimentos e Agenda ficam dentro de cartões de vidro; a lista de clientes fica num quadro interior. Barra do telefone e ecrã de arranque da app instalada passam a preto (#0d0d0f).
+- Sem mudanças de funcionamento. Teste `testes/salao` passou por inteiro (39 verificações, sem erros de JavaScript).
