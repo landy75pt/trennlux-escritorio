@@ -3,7 +3,7 @@
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
 ## 07.12.2026 (noite) — Currículo legível no modo escuro, com efeito de vidro
-- As zonas claras do ecrã do currículo («Tem um currículo antigo?», resultado da importação, cliente escolhido, avisos, carta escolhida) ficam claras em qualquer tema, agora em **vidro** (translúcido com desfoque e brilho), sempre com **letras escuras**. Pedido do Carlos: não pôr tudo escuro e não usar verde (o resultado da importação e a frase «guardado sozinho» deixaram de ser verdes).
+- As zonas claras do ecrã do currículo («Tem um currículo antigo?», resultado da importação, cliente escolhido, avisos, carta escolhida) ficam claras em qualquer tema, agora em **vidro** (translúcido com desfoque e brilho), sempre com **letras escuras**; no modo escuro o vidro é mais forte (mais transparente, mais desfoque e brilho). Pedido do Carlos: não pôr tudo escuro e não usar verde (o resultado da importação e a frase «guardado sozinho» deixaram de ser verdes).
 - Testado localmente nos modos claro e escuro: `testes/curriculo/e2e.cjs` (15) e `importar.cjs` (29), sem erros.
 
 ## 07.12.2026 (fim da manhã) — Currículo: acabamentos pedidos pelo Carlos
