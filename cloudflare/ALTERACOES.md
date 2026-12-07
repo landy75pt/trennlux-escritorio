@@ -128,6 +128,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Acesso: um e-mail ligado em /escritorio/salao só abre /salao da sua empresa (nunca o escritório nem a Express). Precisa também de entrar na política do Cloudflare Access para o caminho /salao.
 - Testado localmente (testes/salao): 38 verificações ponta a ponta com R2 e Access simulados, sem erros na consola.
 
+## 07.12.2026 (noite) — Currículo legível no modo escuro
+- As caixas «Tem um currículo antigo?», o resultado da importação, o cliente escolhido, os avisos, os números dos passos e a carta escolhida usavam cores fixas claras e no modo escuro o texto quase não se via. Passam a usar as cores do tema (claro/escuro/auto), como o resto do programa.
+- Testado localmente nos modos claro e escuro: `testes/curriculo/e2e.cjs` (15) e `importar.cjs` (29), sem erros.
+
 ## 07.12.2026 (fim da manhã) — Currículo: acabamentos pedidos pelo Carlos
 - Saiu a frase do topo («Preenche em português…») e o link «← RAV Assist». No lugar, botão **«Fechar e gravar»**: grava sempre, sem perguntar (rascunho e, com nome, apelido e telefone, o currículo em PDF na ficha) e volta à ficha do cliente.
 - Carta para uma empresa: **«Dirigida a» Firma / Frau / Herr / nada**. Só com Frau ou Herr aparece o apelido da pessoa e a carta é dirigida a ela; com Firma ou nada, «Sehr geehrte Damen und Herren».
