@@ -5,7 +5,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 07.12.2026 — App do salão: primeiro «O quê?», depois a lista certa; Movimentos
 
 - Registar (Recebi): a primeira pergunta é «O quê?» (Tratamento / Venda de produtos). Tratamento → lista dos tratamentos da tabela («Outro tratamento» para um valor livre). Venda de produtos → lista «Os seus produtos» (os que ela já vendeu, com o último preço, que se preenche sozinho) ou «Outro produto» com o nome a escrever; o produto novo fica na lista para a vez seguinte.
-- «Como pagou a cliente?» passa para o fim, logo antes do botão, que diz «Pago» (confirmação «Registado»). No «Recebido»: Hoje · Semana · Mês. Nos registos de hoje, o «Recibo» é discreto (ícone e texto dourado, do tamanho do valor).
+- «Como pagou a cliente?» passa para o fim, logo antes do botão, que diz «Recebido» (em «Recebi») ou «Pago» (em «Paguei») (confirmação «Registado»). No «Recebido»: Hoje · Semana · Mês. Nos registos de hoje, o «Recibo» é discreto (ícone e texto dourado, do tamanho do valor).
 - Movimentos no telemóvel: a cruz (apagar) fica à direita, na linha da data; o Recibo à direita, em vez de por baixo.
 
 ## 07.12.2026 — App do salão: Registos de hoje
