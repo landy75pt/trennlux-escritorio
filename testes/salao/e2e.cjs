@@ -8,7 +8,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
 (async()=>{
  const b=await chromium.launch();
  const errs=[];
- const ctx=async(tok,opt={})=>{const c=await b.newContext(opt);await c.addCookies([{name:'CF_Authorization',value:tok,domain:'127.0.0.1',path:'/'}]);return c};
+ const ctx=async(tok,opt={})=>{const c=await b.newContext(opt);await c.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{if(window.__abrirForm===false)return;const st=document.createElement('style');st.textContent='#f.fechado>:not(.seg){display:revert!important}';document.head.append(st)}));await c.addCookies([{name:'CF_Authorization',value:tok,domain:'127.0.0.1',path:'/'}]);return c};
  // 1. Escritório: criar a empresa
  const office=await ctx(T.carlos,{viewport:{width:1100,height:900}});const a=await office.newPage();a.on('pageerror',e=>errs.push('admin: '+e.message));
  await a.goto(B+'/escritorio/salao');await a.waitForSelector('#co option',{state:'attached'});
@@ -91,6 +91,10 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(Object.values(st.clientes).some(c=>c.nome==='Carla Nunes'&&c.tel==='079 111 22 33'),'cliente nova guardada na lista');
  ok(Object.values(st.agenda).filter(x=>x.cliente==='Sofia Martins').length===2,'marcação com cliente existente usa o mesmo registo');
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/03-marcacoes.png',fullPage:true});await m.click('nav a[href="#clientes"]');await m.waitForTimeout(300);ok((await m.textContent('#cll')).includes('Carla Nunes'),'separador Clientes mostra a lista');await m.click('nav a[href="#marcacoes"]');await m.waitForTimeout(300);
+ {const fc=await b.newContext({...devices['iPhone 13']});await fc.addCookies([{name:'CF_Authorization',value:T.carlos,domain:'127.0.0.1',path:'/'}]);const fp=await fc.newPage();await fp.goto(B+'/salao?empresa='+company);await fp.waitForSelector('#st:has-text("Vista")');
+ ok(!(await fp.isVisible('#valor'))&&await fp.isVisible('#f .seg'),'Registar abre só com Entradas / Saídas');
+ await fp.click('.seg button[data-k=in]');ok(await fp.isVisible('#valor'),'ao tocar em Entradas abre o resto');
+ await fp.fill('#valor','5');await fp.click('#save');await fp.waitForTimeout(1500);ok(!(await fp.isVisible('#valor')),'depois de «Recebido» volta a fechar');await fc.close()}
  // recebido a partir da marcação + recibo
  await m.click('nav a[href="#registar"]');await m.waitForSelector('#v-registar:not([hidden])');await m.fill('#valor','40');await m.evaluate(v=>{const s=document.getElementById('met');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},'cash');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
  await m.locator('#hoje [data-rec]').first().click();await m.waitForSelector('#md.on');await m.waitForTimeout(400);await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/04-recibo.png'});

@@ -2,6 +2,11 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 (noite) — App do salão: Registar fechado até escolher; ícone «Marisa»
+
+- O Registar abre só com «Entradas / Saídas»; ao tocar num deles abre o resto do formulário; depois de «Recebido»/«Pago» volta a fechar.
+- Ícone da app: os dois quadrados e «Marisa» por baixo (sem «taskio»); nome por baixo do ícone no telemóvel: «Marisa» (o telemóvel só mostra uma linha). Endereços do ícone com `?v=marisa4`.
+
 ## 07.12.2026 — App do salão: primeiro «O quê?», depois a lista certa; Movimentos
 
 - Registar (Recebi): a primeira pergunta é «O quê?» (Tratamento / Venda de produtos). Tratamento → lista dos tratamentos da tabela («Outro tratamento» para um valor livre). Venda de produtos → lista «Os seus produtos» (os que ela já vendeu, com o último preço, que se preenche sozinho) ou «Outro produto» com o nome a escrever; o produto novo fica na lista para a vez seguinte.
