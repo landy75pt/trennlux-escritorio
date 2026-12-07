@@ -16,6 +16,9 @@ const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
  await p.waitForFunction(()=>document.querySelector('[name="person.firstName"]').value==='Maria');
  ok(await p.inputValue('[name="person.street"]')==='Badenerstrasse 120','morada preenchida da ficha');
  ok(await p.inputValue('[name="person.dob"]')==='1986-04-12','data de nascimento preenchida');
+ await p.fill('[name="person.nationality"]','Portugiesisch');
+ await p.selectOption('[name="person.permit"]',{index:2});
+ await p.selectOption('[name="person.civil"]','verheiratet');
  await p.selectOption('[name="person.license"]','yes');
  await p.fill('[name="person.children"]','2');await p.fill('[name="person.childrenAges"]','6 und 11 Jahre');
  await p.fill('[name="person.swissSince"]','2014');
@@ -26,6 +29,8 @@ const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
  for(const e of exp){await p.click('#cvAddExperience');const r=p.locator('#cvExperience .cv-row').last();await r.locator('[data-f=from]').fill(e[0]);if(e[2])await r.locator('[data-f=current]').check();else await r.locator('[data-f=to]').fill(e[1]);await r.locator('[data-f=company]').fill(e[3]);await r.locator('[data-f=place]').fill(e[4]);await r.locator('[data-f=role]').fill(e[5]);await r.locator('[data-f=tasks]').fill(e[6])}
  const edu=[['1992','1998','primar','Escola Primária de Gualtar','Braga, Portugal',''],['2015','2015','kurs','Reinigungskurs Grundlagen (Hotelleriesuisse)','Zürich','Zertifikat'],['1998','2004','sek','Escola Secundária Carlos Amarante','Braga, Portugal','12.º ano']];
  for(const e of edu){await p.click('#cvAddEducation');const r=p.locator('#cvEducation .cv-row').last();await r.locator('[data-f=from]').fill(e[0]);await r.locator('[data-f=to]').fill(e[1]);await r.locator('[data-f=type]').selectOption(e[2]);await r.locator('[data-f=school]').fill(e[3]);await r.locator('[data-f=place]').fill(e[4]);await r.locator('[data-f=diploma]').fill(e[5])}
+ await p.click('#cvAddLanguage');const lr=p.locator('#cvLanguages .cv-row').last();await lr.locator('[data-f=lang]').fill('Portugiesisch');await lr.locator('[data-f=level]').selectOption('Muttersprache');
+ await p.locator('#cvLanguages .cv-row').first().locator('[data-f=level]').selectOption('Mittlere Kenntnisse (B1)');
  const profile=await p.inputValue('#cvProfile');ok(/Mitarbeiterin mit \d+ Jahren Berufserfahrung, zuletzt in der Reinigung/.test(profile),'texto de personalidade em alemão: '+profile.slice(0,120));
  const letter=await p.inputValue('#cvLetterText');ok(/Zurzeit arbeite ich bei Muster Reinigung GmbH als Reinigungsmitarbeiterin/.test(letter),'carta usa a experiência atual');
  // PDFs por modelo
@@ -65,8 +70,6 @@ const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
  await p.click('#cvNewPerson');await p.fill('[name="person.firstName"]','Ana');await p.fill('[name="person.lastName"]','Teste');await p.fill('[name="person.phone"]','078 111 22 33');
  await p.click('[data-out=cv][data-do=save]');await p.waitForSelector('#cvStatus:has-text("guardado nos documentos")',{timeout:15000});
  const st2=await R2('trennlux/office/state.json');const ana=Object.values(st2.clients).find(x=>/Ana/.test(x.name));ok(ana&&st2.documents.some(d=>d.client===ana.id),'pessoa nova criada no Escritório ('+ana?.redeNo+') com o PDF');
- const txt=await p.evaluate(async()=>{const u=await buildCv();return new TextDecoder('latin1').decode(u)});
- ok(!/Nationalit|Bewilligung|Zivilstand|Sprachen|E-Mail/.test(txt),'currículo sem nacionalidade, autorização, estado civil, línguas e e-mail');
  ok(!errs.filter(e=>!/422/.test(e)).length,'sem erros na consola (fora o 422 esperado do e-mail): '+errs.join(' | '));
  await b.close();
 })();
