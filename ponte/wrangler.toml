@@ -1,0 +1,13 @@
+# Worker público da ponte Taskio → app do salão (ver ponte/index.js).
+name = "taskio-ponte"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[services]]
+binding = "ESCRITORIO"
+service = "trennlux-escritorio"
+
+[vars]
+# Chave PÚBLICA Ed25519 do Taskio (a privada só existe no Render, em SALAO_PONTE_CHAVE).
+PONTE_PUBLIC_KEY = "1ZzEP1PxGm7+xINdbgg+a0ZwOsUCAlxw1kgyg0ZHZVM="
