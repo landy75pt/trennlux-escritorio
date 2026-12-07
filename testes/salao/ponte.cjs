@@ -52,9 +52,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(ck&&ck.httpOnly&&ck.secure&&ck.path==='/salao'&&ck.expires*1000>Date.now()+300*86400000,'link abre a app e fica ligada (cookie seguro de 400 dias)');
  ok(!/trennlux/i.test(await m.content()),'nenhum «Trennlux» na app');
  await m.screenshot({path:SH+'/22-app-pelo-taskio.png'});
- const g=await m.evaluate(()=>[...document.querySelectorAll('#c-met .chip')].map(c=>{const r=c.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width)]}));
- ok(g.length===4&&g[0][1]===g[1][1]&&g[2][1]===g[3][1]&&g[0][1]<g[2][1]&&g[0][0]===g[2][0]&&new Set(g.map(x=>x[2])).size===1,'pagamento em 2×2, todos do mesmo tamanho');
- await m.evaluate(()=>document.querySelector('#c-met').scrollIntoView({block:'center'}));await m.waitForTimeout(300);await m.screenshot({path:SH+'/29-pagamento-2x2.png'});
+ ok(await m.inputValue('#met')==='twint','forma de pagamento numa lista, TWINT por defeito');
  // Registar uma receita pela ponte
  await m.fill('#valor','42');
  const before=Object.keys((await R2('trennlux/salao/'+company+'/state.json'))?.mov||{}).length;
