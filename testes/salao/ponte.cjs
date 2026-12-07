@@ -106,6 +106,16 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  const pid=Object.keys((await R2('trennlux/salao/'+company+'/state.json')).docs).find(k=>k!==did);
  const pdf=await a.evaluate(async u=>{const r=await fetch(u);return [r.status,r.headers.get('content-type')]},'/salao/doc?empresa='+company+'&id='+pid);
  ok(pdf[0]===200&&pdf[1]==='application/pdf','o escritório abre a fatura (PDF) pelo link da Express');
+ // Recibo: cliente nova fica guardada (com consentimento) e aparece como sugestão no recibo seguinte
+ await m.goto(M+'/salao#movimentos');await m.waitForSelector('#tb [data-rec]');await m.click('#tb [data-rec]');await m.waitForSelector('#md.on');
+ await m.fill('#rc','Joana Teste');ok(await m.isVisible('#rcl')&&(await m.textContent('#rcx')).includes('Nova cliente'),'recibo: nome novo pede consentimento');
+ await m.check('#rcc');await m.fill('#rt','079 111 22 33');await m.selectOption('#rop','ml');
+ const [pp]=await Promise.all([m.waitForEvent('popup').catch(()=>null),m.click('#rgo')]);if(pp)await pp.close().catch(()=>{});await m.waitForTimeout(1000);
+ ok(Object.values((await R2('trennlux/salao/'+company+'/state.json')).clientes||{}).some(c=>c.nome==='Joana Teste'&&c.tel==='079 111 22 33'&&c.consent),'recibo: cliente nova guardada com telemóvel e consentimento');
+ await m.click('#mdx');await m.click('#tb [data-rec]');await m.waitForSelector('#md.on');
+ ok(await m.evaluate(()=>[...document.querySelectorAll('#cl option')].some(o=>o.value==='Joana Teste')),'recibo seguinte: Joana aparece nas sugestões');
+ await m.fill('#rc','Joana Teste');ok(await m.inputValue('#rt')==='079 111 22 33'&&!(await m.isVisible('#rcl')),'escolher a cliente preenche o telemóvel');
+ await m.screenshot({path:SH+'/32-recibo-cliente.png'});await m.click('#mdx');
  // Reabrir (como a app no ecrã) continua ligada
  await m.goto(M+'/salao');ok(!(await m.isVisible('input[name=k]')),'ao reabrir continua ligada');
  // Outro e-mail do Access sem ponte continua a não entrar; pedido direto sem token recusado

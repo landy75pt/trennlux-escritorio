@@ -167,3 +167,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 07.12.2026 — App do salão: últimos ajustes do cabeçalho e da lista
 
 - Sem «Guardado» no cabeçalho (só aparece texto se faltar a ligação); logotipo maior no telemóvel; mais espaço entre o valor e «Recibo»/«Ver fatura» nos registos de hoje.
+- Recibo: ao escrever o nome aparecem as clientes guardadas (mesma lista das marcações) e os contactos preenchem-se; uma cliente nova fica na lista ao enviar o recibo, se tiver o visto de consentimento.
