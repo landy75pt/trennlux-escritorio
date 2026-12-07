@@ -142,6 +142,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Novo Worker `taskio-ponte` (pasta `ponte/`, publicado pelo mesmo workflow): entrada pública só para /salao, aceita apenas pedidos assinados pelo Taskio (Ed25519) e passa-os ao Worker do escritório por service binding. O escritório volta a verificar a assinatura (`PONTE_PUBLIC_KEY` em wrangler.toml; a chave privada só existe no Render, `SALAO_PONTE_CHAVE`).
 - O caminho com service token do Access continua a funcionar, mas deixa de ser preciso.
 
+## 07.12.2026 — App do salão: listas largas e despesas aprendidas
+
+- Tratamentos, despesas e tratamento da marcação abrem numa folha a toda a largura (estilo vidro), cada serviço numa só linha com o preço à direita, agrupados por categoria. O menu nativo continua por baixo (mesma lógica).
+- Despesas escritas em «Outra despesa» passam a aparecer em «As suas despesas» (as 15 mais recentes, sem repetidas); escolhê-las não pede para escrever outra vez. Sem lembretes.
+
 ## 07.12.2026 — Marisa pronta sem passos do Carlos
 
 - Arranque único (`salonSeed`): cria «Kosmetik by Marisa» (Kalkbreitestrasse 42, 8003 Zürich) nos clientes e na Contabilidade, liga-a à app com marisa.taskio.ch e um código de 6 números (só o SHA-256 no código). Corre no primeiro pedido ao escritório ou à app; não duplica.
