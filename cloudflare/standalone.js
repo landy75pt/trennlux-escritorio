@@ -4159,6 +4159,41 @@ async function salonBridgeRoute(req,env,ctx,headers){
  const noStore={'Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'};
  const path=url.pathname;
  if(req.method==='GET'&&(path==='/salao/manifest.webmanifest'||path==='/salao/icon.svg'||path==='/salao/icon-512.png'||path==='/salao/icon-180.png'))return salonRoute(new Request(req,{headers}),env,ctx,url,'',false,'');
+ // Contabilidade vinda do Taskio (07.12.2026): a gestão (clientes, marcações) passou para o Taskio;
+ // o Taskio manda aqui, assinado pela ponte, a lista completa das receitas e despesas da empresa
+ // deste endereço. Fica no mesmo state.json e passa para a Express com o salonSync de sempre.
+ // Passagem para o Taskio (07.12.2026): o Taskio, assinado pela ponte, lê uma vez os dados da app deste endereço.
+ if(path==='/salao/exportar'){
+  if(req.method!=='POST'||!req.headers.get('X-Ponte-Sig'))return new Response('',{status:405});
+  const {cfg}=await salonConfig(env.BUCKET,salonPrefix(env));
+  const entry=Object.entries(cfg.salons||{}).find(([,v])=>v.host===host);
+  if(!entry)return Response.json({error:'Endereço sem empresa ligada.'},{status:404,headers:noStore});
+  const st=await (await env.BUCKET.get(salonStateKey(salonPrefix(env),entry[0])))?.json()||{};
+  return Response.json({mov:st.mov||{},agenda:st.agenda||{},clientes:st.clientes||{},codes:(entry[1].codes||[]).map(c=>c.h).filter(Boolean)},{headers:noStore});
+ }
+ if(path==='/salao/contabilidade'){
+  if(req.method!=='POST'||!req.headers.get('X-Ponte-Sig'))return new Response('',{status:405});
+  const {cfg}=await salonConfig(env.BUCKET,salonPrefix(env));
+  const company=Object.entries(cfg.salons||{}).find(([,v])=>v.host===host)?.[0]||'';
+  if(!company||!payrollIdentifier(company))return Response.json({error:'Endereço sem empresa ligada.'},{status:404,headers:noStore});
+  try{
+   const b=JSON.parse(new TextDecoder().decode(await payrollBytes(req,2*1024*1024)));
+   exCheck(b&&typeof b.mov==='object'&&!Array.isArray(b.mov),'Pedido inválido.',400);
+   const mov={};
+   for(const [id,doc] of Object.entries(b.mov)){exCheck(/^[a-z0-9]{6,40}$/.test(id),'Pedido inválido.',400);mov[id]=salonMov(doc)}
+   const key=salonStateKey(salonPrefix(env),company);
+   for(let i=0;;i++){
+    const o=await env.BUCKET.get(key),st=o?await o.json():{mov:{},agenda:{}};
+    st.mov=mov;st.origem='taskio';
+    const saved=await env.BUCKET.put(key,JSON.stringify(st),{onlyIf:o?{etagMatches:o.etag}:{etagDoesNotMatch:'*'}});
+    if(saved)break;
+    exCheck(i<4,'Houve alterações ao mesmo tempo. Tente de novo.',409);
+   }
+   const p=salonPrefix(env),r=await salonSync(env.BUCKET,p,company).catch(e=>({ok:false,issues:['Erro: '+String(e.message).slice(0,200)],at:new Date().toISOString()}));
+   await salonRecordSync(env.BUCKET,p,company,r);
+   return Response.json({ok:r.ok!==false,registos:Object.keys(mov).length,issues:r.issues||[]},{headers:noStore});
+  }catch(e){return Response.json({error:e.expressStatus?e.message:'Não foi possível guardar.'},{status:e.expressStatus||e.payrollStatus||500,headers:noStore})}
+ }
  if(path==='/salao/entrar'){
   let code=url.searchParams.get('k')||'';
   if(req.method==='POST'){
