@@ -10,8 +10,8 @@ let r=await signed('/salao/entrar?k='+code);ok(r.status===303&&/salao_k=/.test(r
 const ck=(r.headers.get('set-cookie')||'').split(';')[0];
 r=await signed('/salao',{Cookie:ck});const html=await r.text();ok(r.status===200&&html.includes('Caixa do salão'),'app abre');
 const st=await (await fetch('http://127.0.0.1:8788/trennlux/office/state.json')).json();const c=Object.values(st.clients).find(x=>/Marisa/i.test(x.name));
-ok(c&&c.street==='Kalkbreitestrasse 42'&&c.postcode==='8003','Kosmetik by Marisa nos clientes do escritório');
-const cfg=await (await fetch('http://127.0.0.1:8788/trennlux/salao/config.json')).json();ok(cfg.salons[c.id]?.host==='marisa.taskio.ch'&&cfg.seeded.length===1,'ligada à app com marisa.taskio.ch');
+ok(c&&/Marisa Kosmetikerin/i.test(c.name)&&c.street==='Kalkbreitestrasse 42'&&c.postcode==='8003','Marisa Kosmetikerin nos clientes do escritório');
+const cfg=await (await fetch('http://127.0.0.1:8788/trennlux/salao/config.json')).json();ok(cfg.salons[c.id]?.host==='marisa.taskio.ch'&&cfg.seeded.length===2,'ligada à app com marisa.taskio.ch');
 const a=await (await fetch('http://127.0.0.1:8787/escritorio/salao/api',{headers:{Cookie:'CF_Authorization='+T.carlos}})).json();
 ok(a.companies.some(x=>x.id===c.id&&x.linked&&x.host==='marisa.taskio.ch'),'aparece ligada em /escritorio/salao');
 r=await signed('/salao/entrar?k='+code);const cfg2=await (await fetch('http://127.0.0.1:8788/trennlux/salao/config.json')).json();

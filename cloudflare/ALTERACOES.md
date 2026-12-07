@@ -155,3 +155,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 07.12.2026 — App do salão: a cliente muda o código
 
 - Só pelo endereço Taskio: ligação «Mudar código de acesso» no fim da app (pede o atual e o novo duas vezes; recusa códigos fáceis como 123456 ou 111111). O novo substitui os outros; os outros aparelhos voltam a pedir o código. O escritório continua a poder criar um código novo.
+
+## 07.12.2026 — App do salão: faturas, aviso uma só vez, mais vida, nome
+
+- Botões de escolha (forma de pagamento, o quê, paguei com) em grelha 2×2, todos do mesmo tamanho, com ícone.
+- Aviso de partilha com o contabilista: depois de «Percebi» fica guardado no servidor (`avisoVisto` no estado da empresa) e não volta, nem noutro telemóvel nem depois de atualizações.
+- Despesas (exceto renda): fatura ou recibo opcional, «Tirar foto» ou «Ficheiro» (JPEG/PNG/WebP/PDF, máx. 8 MB; fotos reduzidas no telemóvel). Também se junta depois, em Movimentos («Juntar fatura» / «Ver fatura»). Guardada no R2 em `salao/<empresa>/docs/<id>`; `/salao/doc?id=` (e `?empresa=` no escritório). Na Contabilidade Express a linha mostra «Fatura enviada pela cliente».
+- Visual com mais vida, mesmas cores: vidro mais marcado com borda dourada, luz dourada que se move devagar no fundo, botão «Guardar» com brilho e confirmação animada, cartões a entrar suavemente (desligado com «reduzir movimento»).
+- Nome corrigido para «Marisa Kosmetikerin» (app no ecrã, entrada, empresa). A empresa já criada como «Kosmetik by Marisa» é renomeada uma vez (`salonSeedRename`). O logotipo não muda. Testes: `ponte.cjs`, `arranque.mjs`, `nome.mjs` (SEED=1 NOME_ANTIGO=1).

@@ -52,6 +52,9 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(ck&&ck.httpOnly&&ck.secure&&ck.path==='/salao'&&ck.expires*1000>Date.now()+300*86400000,'link abre a app e fica ligada (cookie seguro de 400 dias)');
  ok(!/trennlux/i.test(await m.content()),'nenhum «Trennlux» na app');
  await m.screenshot({path:SH+'/22-app-pelo-taskio.png'});
+ const g=await m.evaluate(()=>[...document.querySelectorAll('#c-met .chip')].map(c=>{const r=c.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width)]}));
+ ok(g.length===4&&g[0][1]===g[1][1]&&g[2][1]===g[3][1]&&g[0][1]<g[2][1]&&g[0][0]===g[2][0]&&new Set(g.map(x=>x[2])).size===1,'pagamento em 2×2, todos do mesmo tamanho');
+ await m.evaluate(()=>document.querySelector('#c-met').scrollIntoView({block:'center'}));await m.waitForTimeout(300);await m.screenshot({path:SH+'/29-pagamento-2x2.png'});
  // Registar uma receita pela ponte
  await m.fill('#valor','42');
  const before=Object.keys((await R2('trennlux/salao/'+company+'/state.json'))?.mov||{}).length;
@@ -70,6 +73,39 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  const o3=await (await b.newContext({...devices['iPhone 13'],ignoreHTTPSErrors:true})).newPage();
  await o3.goto(M+'/salao/entrar?k='+code);ok(await o3.isVisible('text=Este código não é válido'),'o código antigo deixa de servir');
  await o3.goto(M+'/salao/entrar?k=482913');await o3.waitForURL(M+'/salao');ok(!(await o3.isVisible('input[name=k]')),'o código novo entra');
+ // Aviso do contabilista: confirmado uma vez, fica guardado no servidor e não volta noutro aparelho
+ await m.goto(M+'/salao');await m.waitForSelector('#tk',{state:'hidden',timeout:6000}).catch(()=>{});await m.waitForFunction(()=>document.querySelector('#st').textContent==='Guardado');
+ ok(await m.isVisible('#aviso'),'aviso aparece na primeira vez');
+ await m.click('#ok');await m.waitForTimeout(800);
+ ok(!!(await R2('trennlux/salao/'+company+'/state.json')).avisoVisto,'confirmação do aviso guardada no servidor');
+ await o3.goto(M+'/salao');await o3.waitForFunction(()=>document.querySelector('#st').textContent==='Guardado');await o3.waitForTimeout(300);
+ ok(!(await o3.isVisible('#aviso')),'noutro aparelho (sem memória local) o aviso já não aparece');
+ await m.reload();await m.waitForFunction(()=>document.querySelector('#st').textContent==='Guardado');ok(!(await m.isVisible('#aviso')),'ao reabrir o aviso não volta');
+ // Fatura opcional nas despesas (não na renda)
+ await m.click('.seg button[data-k=out]');
+ ok(!(await m.isVisible('#g-doc')),'renda: sem opção de fatura');
+ await m.selectOption('#cat','mat');ok(await m.isVisible('#docf')&&await m.isVisible('#docp'),'outras despesas: «Tirar foto» e «Escolher ficheiro»');
+ await m.fill('#valor','25.50');await m.setInputFiles('#docx',SH+'/22-app-pelo-taskio.png');
+ ok(await m.isVisible('#docn'),'fatura escolhida aparece antes de guardar');
+ await m.evaluate(()=>scrollTo(0,0));await m.screenshot({path:SH+'/30-despesa-com-fatura.png',fullPage:true});
+ await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado com fatura")',{timeout:10000});
+ let s2=await R2('trennlux/salao/'+company+'/state.json');const did=Object.keys(s2.docs||{})[0];
+ ok(did&&s2.mov[did]?.valor===25.5&&s2.docs[did].tipo==='foto','fatura ligada à despesa de 25.50');
+ const img=await m.evaluate(async u=>{const r=await fetch(u);const b=new Uint8Array(await r.arrayBuffer());return [r.status,r.headers.get('content-type'),b[0],b[1],b.length]},'/salao/doc?id='+did);
+ ok(img[0]===200&&img[1]==='image/jpeg'&&img[2]===0xff&&img[3]===0xd8&&img[4]<2e6,'fatura guardada como JPEG reduzido ('+Math.round(img[4]/1024)+' KB) '+JSON.stringify(img));
+ await m.waitForTimeout(800);const led2=await R2('trennlux/express/'+company+'/ledger.json');
+ ok(JSON.stringify(led2).includes('/salao/doc?empresa='+company+'&id='+did),'na Contabilidade Express a linha tem o link da fatura');
+ const bad=await m.evaluate(async u=>(await fetch(u,{method:'POST',headers:{'Content-Type':'image/jpeg','X-RAV-Write':'1'},body:'isto não é imagem'})).status,'/salao/doc?id='+did);ok(bad===415,'ficheiro que não é foto nem PDF recusado');
+ // Juntar depois, em Movimentos (PDF)
+ await m.selectOption('#cat','other');await m.fill('#cato','Formação');await m.fill('#valor','80');await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado: CHF 80.00")');
+ await m.goto(M+'/salao#movimentos');await m.waitForSelector('#tb [data-doc]');
+ const [fc]=await Promise.all([m.waitForEvent('filechooser'),m.click('#tb [data-doc]')]);
+ await fc.setFiles({name:'fatura.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF')});
+ await m.waitForSelector('#tm:has-text("Fatura juntada")');ok((await m.locator('#tb a.rb:has-text("Ver fatura")').count())===2,'em Movimentos: «Juntar fatura» depois, e «Ver fatura» nas duas despesas');
+ await m.screenshot({path:SH+'/31-movimentos-faturas.png',fullPage:true});
+ const pid=Object.keys((await R2('trennlux/salao/'+company+'/state.json')).docs).find(k=>k!==did);
+ const pdf=await a.evaluate(async u=>{const r=await fetch(u);return [r.status,r.headers.get('content-type')]},'/salao/doc?empresa='+company+'&id='+pid);
+ ok(pdf[0]===200&&pdf[1]==='application/pdf','o escritório abre a fatura (PDF) pelo link da Express');
  // Reabrir (como a app no ecrã) continua ligada
  await m.goto(M+'/salao');ok(!(await m.isVisible('input[name=k]')),'ao reabrir continua ligada');
  // Outro e-mail do Access sem ponte continua a não entrar; pedido direto sem token recusado

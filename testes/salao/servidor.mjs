@@ -43,6 +43,10 @@ const env={...(process.env.IA_SIMULADA?{AI:mockAI}:{}),BUCKET:bucket,ACCESS_TEAM
 const MARISA='kosmetik-marisa-1',OUTRA='trennlux-gmbh-1';
 await bucket.put(P+'office/state.json',JSON.stringify({clients:{[OUTRA]:{id:OUTRA,name:'Trennlux GmbH',town:'Zürich'}},documents:[]}));
 await bucket.put(P+'payroll/companies/'+OUTRA+'/state.json','{}');
+// NOME_ANTIGO=1: como em produção antes da correção do nome (empresa «Kosmetik by Marisa» já criada e ligada).
+if(process.env.NOME_ANTIGO){const id='marisa-antiga-1',o=await (await bucket.get(P+'office/state.json')).json();o.clients[id]={id,name:'Kosmetik by Marisa',street:'Kalkbreitestrasse 42',postcode:'8003',town:'Zürich'};
+ await bucket.put(P+'office/state.json',JSON.stringify(o));await bucket.put(P+'payroll/companies/'+id+'/state.json','{}');
+ await bucket.put(P+'salao/config.json',JSON.stringify({salons:{[id]:{emails:[],host:'marisa.taskio.ch',codes:[],since:new Date().toISOString()}},seeded:['marisa-2026-12-07b']}))}
 
 const pending=[];
 const server=http.createServer(async(req,res)=>{
