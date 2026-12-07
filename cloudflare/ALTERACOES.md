@@ -6,6 +6,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 - Registar (Recebi): a primeira pergunta é «O quê?» (Tratamento / Venda de produtos). Tratamento → lista dos tratamentos da tabela («Outro tratamento» para um valor livre). Venda de produtos → lista «Os seus produtos» (os que ela já vendeu, com o último preço, que se preenche sozinho) ou «Outro produto» com o nome a escrever; o produto novo fica na lista para a vez seguinte.
 - «Como pagou a cliente?» passa para o fim, logo antes do botão, que diz «Confirmar» (o «Recebi»/«Paguei» já está em cima) (confirmação «Registado»). No «Recebido»: Hoje · Semana · Mês. Nos registos de hoje, o «Recibo» é discreto (ícone e texto dourado, do tamanho do valor).
+- Em cima «Entradas» / «Saídas» (em vez de Recebi/Paguei); nas entradas, «Tratamentos» / «Produtos». A forma de pagamento é uma lista (TWINT por defeito, depois Dinheiro, Cartão, Transferência). No «Recebido» só as entradas (sem a linha das despesas). Recibo só com o desenho, nos registos de hoje e nos Movimentos (na linha do valor).
+- Separadores: Registar · Movimentos · Agenda · Clientes. A Agenda mostra um dia de cada vez, com setas para o dia anterior/seguinte (tocar na data volta a hoje). A lista de clientes passa para o separador Clientes.
 - Movimentos no telemóvel: a cruz (apagar) fica à direita, na linha da data; o Recibo à direita, em vez de por baixo.
 
 ## 07.12.2026 — App do salão: Registos de hoje

@@ -90,7 +90,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  let st=await R2('trennlux/salao/'+company+'/state.json');
  ok(Object.values(st.clientes).some(c=>c.nome==='Carla Nunes'&&c.tel==='079 111 22 33'),'cliente nova guardada na lista');
  ok(Object.values(st.agenda).filter(x=>x.cliente==='Sofia Martins').length===2,'marcação com cliente existente usa o mesmo registo');
- await m.click('#clbox summary');await m.waitForTimeout(300);await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/03-marcacoes.png',fullPage:true});
+ await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/03-marcacoes.png',fullPage:true});await m.click('nav a[href="#clientes"]');await m.waitForTimeout(300);ok((await m.textContent('#cll')).includes('Carla Nunes'),'separador Clientes mostra a lista');await m.click('nav a[href="#marcacoes"]');await m.waitForTimeout(300);
  // recebido a partir da marcação + recibo
  await m.locator('[data-pay]').first().click();await m.waitForSelector('#v-registar:not([hidden])');await m.evaluate(v=>{const s=document.getElementById('met');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},'cash');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
  await m.locator('#hoje [data-rec]').first().click();await m.waitForSelector('#md.on');await m.waitForTimeout(400);await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/04-recibo.png'});
