@@ -2,6 +2,22 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 — App do salão: primeiro «O quê?», depois a lista certa; Movimentos
+
+- Registar (Recebi): a primeira pergunta é «O quê?» (Tratamento / Venda de produtos). Tratamento → lista dos tratamentos da tabela («Outro tratamento» para um valor livre). Venda de produtos → lista «Os seus produtos» (os que ela já vendeu, com o último preço, que se preenche sozinho) ou «Outro produto» com o nome a escrever; o produto novo fica na lista para a vez seguinte.
+- «Como pagou a cliente?» passa para o fim, logo antes do botão, que diz «Confirmar» (o «Recebi»/«Paguei» já está em cima) (confirmação «Registado»). No «Recebido»: Hoje · Semana · Mês. Nos registos de hoje, o «Recibo» é discreto (ícone e texto dourado, do tamanho do valor).
+- Em cima «Entradas» / «Saídas» (em vez de Recebi/Paguei); nas entradas, «Tratamentos» / «Produtos». A forma de pagamento é uma lista (TWINT por defeito, depois Dinheiro, Cartão, Transferência). No «Recebido» só as entradas (sem a linha das despesas). Recibo só com o desenho, nos registos de hoje e nos Movimentos (na linha do valor).
+- Separadores: Registar · Movimentos · Agenda · Clientes. A Agenda mostra um dia de cada vez, com setas para o dia anterior/seguinte (tocar na data volta a hoje). A lista de clientes passa para o separador Clientes.
+- Botões quadrados iguais aos das setas para a cruz (apagar) e o recibo, nos Movimentos e nos Registos de hoje; «Anular», «Lembrete» e «Editar» com o mesmo estilo.
+- Movimentos: «Dia · Semana · Mês» com setas para o período anterior/seguinte (tocar no título volta ao atual).
+- Agenda mais compacta: sem preço nem botão «Recebi»; botão «Anular» em cada marcação.
+- Clientes: «+ Nova cliente» (nome, telemóvel obrigatório, email opcional, língua, consentimento; telemóvel também obrigatório na Nova marcação) e «Editar» em cada cliente; dentro de Editar, «Apagar cliente».
+- Movimentos no telemóvel: a cruz (apagar) fica à direita, na linha da data; o Recibo à direita, em vez de por baixo.
+
+## 07.12.2026 — App do salão: Registos de hoje
+
+- Em cada registo de hoje, o botão «Recibo» (ou «Juntar/Ver fatura») fica na linha do tratamento, à direita; o valor («+ 20.00») fica na linha da forma de pagamento («Dinheiro»), com a base das letras alinhada.
+
 ## 07.12.2026 — Código fixo para o computador
 
 - Na entrada (`/entrar`), «Tenho um código fixo»: e-mail + código escolhido pelo Carlos (6 a 12 números; recusa códigos fáceis). Guardado só como PBKDF2 em `_entrada/fixo/`; no máximo 6 tentativas por e-mail e 20 por ligação em 15 minutos.

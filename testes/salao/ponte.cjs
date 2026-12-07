@@ -52,13 +52,11 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(ck&&ck.httpOnly&&ck.secure&&ck.path==='/salao'&&ck.expires*1000>Date.now()+300*86400000,'link abre a app e fica ligada (cookie seguro de 400 dias)');
  ok(!/trennlux/i.test(await m.content()),'nenhum «Trennlux» na app');
  await m.screenshot({path:SH+'/22-app-pelo-taskio.png'});
- const g=await m.evaluate(()=>[...document.querySelectorAll('#c-met .chip')].map(c=>{const r=c.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width)]}));
- ok(g.length===4&&g[0][1]===g[1][1]&&g[2][1]===g[3][1]&&g[0][1]<g[2][1]&&g[0][0]===g[2][0]&&new Set(g.map(x=>x[2])).size===1,'pagamento em 2×2, todos do mesmo tamanho');
- await m.evaluate(()=>document.querySelector('#c-met').scrollIntoView({block:'center'}));await m.waitForTimeout(300);await m.screenshot({path:SH+'/29-pagamento-2x2.png'});
+ ok(await m.inputValue('#met')==='twint','forma de pagamento numa lista, TWINT por defeito');
  // Registar uma receita pela ponte
  await m.fill('#valor','42');
  const before=Object.keys((await R2('trennlux/salao/'+company+'/state.json'))?.mov||{}).length;
- await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado")',{timeout:8000}).catch(()=>{});await m.waitForTimeout(800);
+ await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")',{timeout:8000}).catch(()=>{});await m.waitForTimeout(800);
  const st=await R2('trennlux/salao/'+company+'/state.json');
  ok(Object.keys(st?.mov||{}).length===before+1&&Object.values(st.mov).some(x=>x.valor===42),'receita de 42.00 guardada pela ponte');
  const led=await R2('trennlux/express/'+company+'/ledger.json');ok(JSON.stringify(led).includes('42'),'e chegou à Express');
@@ -97,7 +95,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(JSON.stringify(led2).includes('/salao/doc?empresa='+company+'&id='+did),'na Contabilidade Express a linha tem o link da fatura');
  const bad=await m.evaluate(async u=>(await fetch(u,{method:'POST',headers:{'Content-Type':'image/jpeg','X-RAV-Write':'1'},body:'isto não é imagem'})).status,'/salao/doc?id='+did);ok(bad===415,'ficheiro que não é foto nem PDF recusado');
  // Juntar depois, em Movimentos (PDF)
- await m.selectOption('#cat','other');await m.fill('#cato','Formação');await m.fill('#valor','80');await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado: CHF 80.00")');
+ await m.selectOption('#cat','other');await m.fill('#cato','Formação');await m.fill('#valor','80');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado: CHF 80.00")');
  await m.goto(M+'/salao#movimentos');await m.waitForSelector('#tb [data-doc]');
  const [fc]=await Promise.all([m.waitForEvent('filechooser'),m.click('#tb [data-doc]')]);
  await fc.setFiles({name:'fatura.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF')});
