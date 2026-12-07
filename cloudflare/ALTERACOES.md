@@ -98,3 +98,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Pedidos ficam na agenda como «Por confirmar» (ocupam a hora) e aparecem em «Pedidos novos»: Confirmar (guarda a cliente e abre o WhatsApp com a confirmação) ou Recusar (abre o WhatsApp a propor outra hora).
 - Agenda mostra hora de início e fim; nova marcação tem duração e avisa se sobrepõe outra.
 - Testes em `testes/salao/ponte.cjs` (ajustado também ao Registar que abre com Entradas/Saídas).
+
+## Marcação online: passos no iPhone (Safari)
+- Página /salao/marcar: troca de passo mais robusta no Safari do iPhone (sem desfoque de vidro nos cartões, sem fundo fixo, salto imediato para o topo, sem abrir o teclado sozinho no passo 3).
