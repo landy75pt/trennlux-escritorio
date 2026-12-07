@@ -2,6 +2,10 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 — App do salão: «O quê?» só quando falta saber
+
+- Quando a Marisa escolhe um tratamento da tabela, a pergunta «O quê? (Tratamento / Venda de produtos)» desaparece e o registo fica como tratamento. Só aparece com «Outro valor / produto».
+
 ## 07.12.2026 — App do salão: Registos de hoje
 
 - Em cada registo de hoje, o botão «Recibo» (ou «Juntar/Ver fatura») fica na linha do tratamento, à direita; o valor («+ 20.00») fica na linha da forma de pagamento («Dinheiro»), com a base das letras alinhada.
