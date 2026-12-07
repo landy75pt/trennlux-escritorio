@@ -12,7 +12,7 @@ const sign=async(method,host,path)=>{const ts=String(Date.now());return {'X-Pont
 const via=async(host,path,extra={})=>fetch(B+path,{redirect:'manual',headers:{...await sign('GET',host,path),...extra}});
 try{
  // A página da Marisa antes desta alteração (commit anterior), tal como estava.
- const antes=execSync('git show 7e01ca2:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
+ const antes=execSync('git show 882c664:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));return JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''))};
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
  let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
@@ -40,6 +40,9 @@ try{
   const ck=(r.headers.get('set-cookie')||'').split(';')[0];r=await via('flaviapereira.taskio.ch','/salao',{Cookie:ck});h=await r.text();ok(h.includes('Microblading'),'pelo endereço dela abre a app dela');
   r=await via('marisa.taskio.ch','/salao/entrar?k='+code);ok(r.status!==303,'o código da Flávia não entra na da Marisa');
   r=await via('flaviapereira.taskio.ch','/salao/manifest.webmanifest');const mf=await r.json();ok(mf.name==='FP Aesthetic'&&mf.icons[0].src.includes('v=flavia'),'ícone/manifest com o nome dela');
+  {const png=async h=>Buffer.from(await (await via(h,'/salao/icon-180.png')).arrayBuffer()).toString('base64'),svg=async h=>(await via(h,'/salao/icon.svg')).text();
+   const fp=await png('flaviapereira.taskio.ch'),mp=await png('marisa.taskio.ch');ok(fp!==mp&&mp===lit('salonIconPng'),'ícone da Flávia diferente, o da Marisa igual ao de antes');
+   const fs2=await svg('flaviapereira.taskio.ch');ok(/task<tspan[^>]*>io<\/tspan>/.test(fs2)&&!/Marisa/.test(fs2)&&(await svg('marisa.taskio.ch'))===lit('salonIconSvg'),'ícone da Flávia diz «taskio»; o da Marisa continua «Marisa»')}
   r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');ok((await r.json()).name==='Marisa Kosmetikerin','manifest da Marisa igual');
   if(process.env.SHOTS){
    const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
