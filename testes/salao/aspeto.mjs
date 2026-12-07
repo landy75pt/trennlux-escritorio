@@ -26,6 +26,7 @@ try{
  r=await fetch(B+'/salao?empresa='+mid,{headers:office});ok(await r.text()===marisaHTML,'app da Marisa exatamente igual à de antes');
  r=await fetch(B+'/salao?empresa='+fid,{headers:office});h=await r.text();
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
+ ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
  ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
  ok(h.split('</script>').length===marisaHTML.split('</script>').length,'mesmos scripts (só mudam textos e cores)');
  const code=process.env.FLAVIA_CODIGO;
@@ -41,7 +42,7 @@ try{
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
     await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
    fs.mkdirSync(process.env.SHOTS,{recursive:true});
-   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes']]){await p.goto('https://flaviapereira.taskio.ch/salao'+hash);await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
+   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes']]){await p.goto('https://flaviapereira.taskio.ch/salao'+hash);await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
    await b.close()}
  }
 }finally{srv.kill()}
