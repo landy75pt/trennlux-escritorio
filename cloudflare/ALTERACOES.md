@@ -87,3 +87,13 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - **/escritorio/salao** (só escritório): criar a empresa (cliente + ficha ativa), ligar a app, indicar o e-mail de quem a usa (opcional), sincronizar, encher e apagar **dados de demonstração**, abrir a app como a cliente a vê (`/salao?empresa=ID`).
 - Acesso: um e-mail ligado em /escritorio/salao só abre /salao da sua empresa (nunca o escritório nem a Express). Precisa também de entrar na política do Cloudflare Access para o caminho /salao.
 - Testado localmente (testes/salao): 38 verificações ponta a ponta com R2 e Access simulados, sem erros na consola.
+
+## 07.12.2026 — RAV Assist: Novo currículo e carta de apresentação
+- Botão «Novo currículo» na lista do RAV Assist e na ficha de cada cliente; ecrã novo em `/escritorio/rav/curriculo` (mesmo cabeçalho e menu).
+- Procura o cliente (RAV Assist e Escritório) e preenche os dados que já existem. Campos: tratamento, nome, apelido, morada, data de nascimento, telefone, e-mail, nacionalidade, autorização, estado civil, carta de condução e categoria, filhos menores, na Suíça desde; foto tipo passe (corte automático 35 × 45 mm).
+- Texto de personalidade em alemão escrito automaticamente (área de trabalho + qualidades escolhidas), editável. Experiência e formação com «+ Acrescentar», ordenadas da mais recente para a mais antiga. Línguas. Referências: «Referenzen auf Anfrage» (por defeito), escritas ou sem secção.
+- 6 modelos (Rosé, Salbei, Lavendel; Marine, Anthrazit, Petrol). PDF a cores gerado no navegador (pdf-lib), em alemão com ortografia suíça.
+- Carta de apresentação (Bewerbungsschreiben) no mesmo estilo, texto automático para a área e função escolhidas, editável.
+- Ver, imprimir, WhatsApp (partilha com o PDF no telemóvel; no computador descarrega e abre a conversa), e-mail pelo Resend (com o currículo junto à carta) e guardar na ficha: documentos do RAV Assist (para anexar às candidaturas) ou, sem ficha RAV, documentos do Escritório. Pessoa nova: cria o cliente no Escritório com o n.º seguinte.
+- Rascunho por cliente em `cv/<cliente>.json`.
+- Testado localmente com R2 simulado (`testes/curriculo`); o teste do salão continua a passar.
