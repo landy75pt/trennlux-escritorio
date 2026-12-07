@@ -11,6 +11,10 @@ keep_vars = true
 binding = "BUCKET"
 bucket_name = "trennlux-escritorio"
 
+# Novo currículo: ler currículos antigos (PDF, scan ou foto) com a IA da Cloudflare (Workers AI).
+[ai]
+binding = "AI"
+
 # RAV Assist: os horários automáticos (procura/envio e pacote do mês) só são ligados depois de o Carlos aprovar o exemplo.
 # Quando aprovados: [triggers] crons = ["0 7 * * 1-5", "0 17 28-31 * *"]
 [triggers]

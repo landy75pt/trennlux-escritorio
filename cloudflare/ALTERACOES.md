@@ -88,6 +88,14 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Acesso: um e-mail ligado em /escritorio/salao só abre /salao da sua empresa (nunca o escritório nem a Express). Precisa também de entrar na política do Cloudflare Access para o caminho /salao.
 - Testado localmente (testes/salao): 38 verificações ponta a ponta com R2 e Access simulados, sem erros na consola.
 
+## 07.12.2026 (tarde) — Currículo: importar currículo antigo, guardar sozinho, carta espontânea
+- Passo 1 tem **«Importar currículo antigo»**: PDF, scan ou foto (até 4 páginas). O texto dos PDF é lido no servidor; scans e fotos são lidos pela **IA da Cloudflare (Workers AI)**. Os dados entram no formulário: o que já estava preenchido fica, e as diferenças aparecem numa lista com «Usar o do currículo antigo». Empregos, formações e línguas repetidos não entram duas vezes. Depois acrescentam-se as empresas novas no passo 5.
+- `wrangler.toml`: nova ligação `[ai] binding = "AI"` (só acrescentada; nada do que existia mudou).
+- O currículo e a carta **guardam-se sozinhos na ficha do cliente** quando se vê, imprime, envia ou descarrega o PDF. Sem pergunta, também para pessoas novas (cliente criado no Escritório). O mesmo PDF não se repete; uma versão nova substitui a anterior nos documentos do RAV Assist. O botão «Guardar na ficha» saiu.
+- Carta de apresentação: escolha **«Para uma empresa»** ou **«Espontânea, sem empresa»** (só localidade e data, «Spontanbewerbung als …», «Sehr geehrte Damen und Herren»).
+- Formulário mais arrumado: barra com os 10 passos sempre visível, dados pessoais em blocos (Identificação, Morada e contactos, Foto, Situação na Suíça e família), perguntas que só aparecem quando fazem sentido (categoria da carta, idades dos filhos, data de disponibilidade), cada emprego/formação numerado, botões de saída maiores.
+- Testado localmente (R2, Access e IA simulados): `testes/curriculo/e2e.cjs` e `importar.cjs`, sem erros na consola.
+
 ## 07.12.2026 — RAV Assist: Novo currículo e carta de apresentação
 - Botão «Novo currículo» na lista do RAV Assist e na ficha de cada cliente; ecrã novo em `/escritorio/rav/curriculo` (mesmo cabeçalho e menu).
 - Procura o cliente (RAV Assist e Escritório) e preenche os dados que já existem. Campos: tratamento, nome, apelido, morada, data de nascimento, telefone, e-mail, nacionalidade, autorização, estado civil, carta de condução e categoria, filhos menores, na Suíça desde; foto tipo passe (corte automático 35 × 45 mm).
