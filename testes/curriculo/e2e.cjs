@@ -40,11 +40,11 @@ const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
   const lb=await p.evaluate(async()=>{const u=await buildLetter();return Array.from(u)});fs.writeFileSync(S+'letter-'+t+'.pdf',Buffer.from(lb));
  }
  await p.click('.cv-tpl[data-t="rose"]');
- await p.click('[data-out=cv][data-do=preview]');await p.waitForSelector('#cvPreview:not([hidden])');
- await p.click('[data-out=cv][data-do=save]');await p.waitForSelector('#cvStatus:has-text("guardado na ficha")',{timeout:15000});
+ // Ver o currículo guarda-o sozinho na ficha (sem perguntar).
+ await p.click('[data-out=cv][data-do=preview]');await p.waitForSelector('#cvPreview:not([hidden])');await p.waitForSelector('#cvStatus:has-text("guardado na ficha")',{timeout:15000});
  const rec=await R2('trennlux/clients/maria-1');ok(rec.docs.length===1&&rec.docs[0].kind==='Lebenslauf'&&rec.docs[0].file.id,'PDF nos documentos do RAV Assist: '+rec.docs.map(d=>d.name));
  const draft=await R2('trennlux/cv/maria-1.json');ok(draft&&draft.experience.length===3&&draft.person.photo.startsWith('data:image/jpeg'),'rascunho guardado com foto e 3 empresas');
- await p.click('[data-out=letter][data-do=save]');await p.waitForSelector('#cvStatus:has-text("Bewerbungsschreiben guardado")',{timeout:15000});
+ await p.click('[data-out=letter][data-do=preview]');await p.waitForSelector('#cvStatus:has-text("Bewerbungsschreiben guardado")',{timeout:15000});
  await p.click('[data-out=cv][data-do=email]');await p.click('[data-send=cv]');await p.waitForSelector('#cvStatus.bad');
  ok(/Resend/.test(await p.textContent('#cvStatus')),'e-mail sem Resend dá aviso claro: '+await p.textContent('#cvStatus'));
  await p.click('[data-cancel]');
@@ -63,12 +63,13 @@ const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
  await p.fill('#cvFind','joão');await p.click('[data-pick="joao-2"]');await p.waitForFunction(()=>document.querySelector('[name="person.lastName"]').value);
  await p.selectOption('[name="person.salutation"]','Herr');await p.selectOption('[name="area"]','logistik');
  ok(await p.inputValue('#cvJob')==='Lagermitarbeiter','função automática no masculino');
- p.on('dialog',d=>d.accept());
- await p.click('[data-out=cv][data-do=save]');await p.waitForSelector('#cvStatus:has-text("guardado nos documentos")',{timeout:15000});
+ let dialogs=0;p.on('dialog',d=>{dialogs++;d.dismiss()});
+ await p.click('[data-out=cv][data-do=download]');await p.waitForSelector('#cvStatus:has-text("guardado na ficha")',{timeout:15000});
  const st=await R2('trennlux/office/state.json');ok(st.documents.some(d=>d.client==='joao-2'&&/Lebenslauf/.test(d.name)),'PDF nos documentos do Escritório');
  // Pessoa nova
  await p.click('#cvNewPerson');await p.fill('[name="person.firstName"]','Ana');await p.fill('[name="person.lastName"]','Teste');await p.fill('[name="person.phone"]','078 111 22 33');
- await p.click('[data-out=cv][data-do=save]');await p.waitForSelector('#cvStatus:has-text("guardado nos documentos")',{timeout:15000});
+ await p.click('[data-out=cv][data-do=download]');await p.waitForSelector('#cvStatus:has-text("criado no Escritório")',{timeout:15000});
+ ok(dialogs===0,'nenhuma pergunta antes de guardar');
  const st2=await R2('trennlux/office/state.json');const ana=Object.values(st2.clients).find(x=>/Ana/.test(x.name));ok(ana&&st2.documents.some(d=>d.client===ana.id),'pessoa nova criada no Escritório ('+ana?.redeNo+') com o PDF');
  ok(!errs.filter(e=>!/422/.test(e)).length,'sem erros na consola (fora o 422 esperado do e-mail): '+errs.join(' | '));
  await b.close();

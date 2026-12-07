@@ -31,7 +31,14 @@ export function token(email){const h=b64(JSON.stringify({alg:'RS256',kid:'k1'}))
  return h+'.'+c+'.'+crypto.sign('sha256',Buffer.from(h+'.'+c),privateKey).toString('base64url')}
 
 const bucket=new R2(),OWNER='trennlux',P=OWNER+'/';
-const env={BUCKET:bucket,ACCESS_TEAM:team,ACCESS_AUD:aud,ALLOWED_EMAILS:'carlos@escritorio.test',OWNER_ID:OWNER,RAV_EXTRA_LOGIN:'paused'};
+// IA da Cloudflare simulada (testes do «Novo currículo» → importar currículo antigo): IA_SIMULADA=<ficheiro onde ficam os pedidos>.
+const aiCalls=[];
+const mockAI={async run(model,inp){const c=inp.messages[0].content;aiCalls.push({model,text:c[0].text.slice(-3000),images:c.filter(x=>x.type==='image_url').map(x=>x.image_url.url.slice(0,40)+'… '+x.image_url.url.length)});fs.writeFileSync(process.env.IA_SIMULADA,JSON.stringify(aiCalls,null,1));
+ return {response:'<think>a pensar</think>Hier ist das JSON:\n'+JSON.stringify({person:{salutation:'Frau',firstName:'Maria',lastName:'Fernandes Costa',street:'Badenerstrasse 120',postcode:'8004',town:'Zürich',dob:'1986-04-12',phone:'078 999 88 77',email:'',nationality:'Portugiesisch',permit:'C',civil:'verheiratet',license:true,licenseCat:'B',children:2,swissSince:'2013'},
+ experience:[{from:'04.2016',to:'',current:true,company:'Clean Service AG',place:'Zürich',role:'Reinigungsmitarbeiterin',tasks:['Unterhaltsreinigung von Büros','Bedienung von Reinigungsmaschinen']},{from:'2013',to:'03.2016',current:false,company:'Hotel Seeblick',place:'Küsnacht',role:'Zimmermädchen',tasks:'Reinigung der Gästezimmer; Wäscheservice'},{from:'2005',to:'2012',company:'Supermercado Pingo',place:'Braga, Portugal',role:'Kassiererin',tasks:[]}],
+ education:[{from:'2001',to:'2004',type:'sek',school:'Escola Secundária Carlos Amarante',place:'Braga, Portugal',diploma:'12.º ano'},{from:'2019',to:'2019',type:'kurs',school:'Deutschkurs ECAP',place:'Zürich',diploma:'Zertifikat B1'}],
+ languages:[{lang:'Portugiesisch',level:'Muttersprache'},{lang:'Deutsch',level:'Mittlere Kenntnisse (B1)'},{lang:'Französisch',level:'Grundkenntnisse (A2)'}]})}}};
+const env={...(process.env.IA_SIMULADA?{AI:mockAI}:{}),BUCKET:bucket,ACCESS_TEAM:team,ACCESS_AUD:aud,ALLOWED_EMAILS:'carlos@escritorio.test',OWNER_ID:OWNER,RAV_EXTRA_LOGIN:'paused'};
 // Dados iniciais: a empresa da Marisa criada como no escritório (cliente + ficha da empresa), e outra empresa.
 const MARISA='kosmetik-marisa-1',OUTRA='trennlux-gmbh-1';
 await bucket.put(P+'office/state.json',JSON.stringify({clients:{[OUTRA]:{id:OUTRA,name:'Trennlux GmbH',town:'Zürich'}},documents:[]}));
