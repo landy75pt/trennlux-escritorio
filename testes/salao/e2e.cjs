@@ -52,7 +52,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/24-lista-tratamentos.png'});
  await m.click('.pk-o:has-text("Limpeza de pele"):has-text("65 CHF") >> nth=0');await m.waitForSelector('.pk-ov',{state:'detached'});
  ok(await m.inputValue('#valor')==='65.00','escolher na lista preenche o valor');
- await m.click('#c-met .chip[data-v=twint]');await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado")');
+ await m.click('#c-met .chip[data-v=twint]');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
  // despesa em dinheiro
  await m.click('.seg button[data-k=out]');await m.fill('#valor','24.50');await m.selectOption('#cat','mat');await m.click('#c-via .chip[data-v=cash]');await m.fill('#desc','Lixas');await m.click('#save');await m.waitForSelector('#tm:has-text("24.50")');
  led=await R2('trennlux/express/'+company+'/ledger.json');
@@ -92,7 +92,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(Object.values(st.agenda).filter(x=>x.cliente==='Sofia Martins').length===2,'marcação com cliente existente usa o mesmo registo');
  await m.click('#clbox summary');await m.waitForTimeout(300);await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/03-marcacoes.png',fullPage:true});
  // recebido a partir da marcação + recibo
- await m.locator('[data-pay]').first().click();await m.waitForSelector('#v-registar:not([hidden])');await m.click('#c-met .chip[data-v=cash]');await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado")');
+ await m.locator('[data-pay]').first().click();await m.waitForSelector('#v-registar:not([hidden])');await m.click('#c-met .chip[data-v=cash]');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
  await m.locator('#hoje [data-rec]').first().click();await m.waitForSelector('#md.on');await m.waitForTimeout(400);await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/04-recibo.png'});
  st=await R2('trennlux/salao/'+company+'/state.json');ok(Object.values(st.mov).some(x=>/^\d{4}-0001$/.test(x.recibo||'')),'recibo numerado e guardado');
  await m.click('#mdx');await m.goto(B+'/salao?empresa='+company+'#movimentos');await m.waitForSelector('#tb tr');await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/05-movimentos.png'});
@@ -125,7 +125,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  // 6. Projeto concluído: registo novo não entra e o escritório é avisado
  led=await R2('trennlux/express/'+company+'/ledger.json');const tp=Object.values(led.projects).find(p=>p.salon==='transit');tp.closed='concluído';
  await fetch(I+encodeURIComponent('trennlux/express/'+company+'/ledger.json'),{method:'PUT',body:JSON.stringify(led)});
- await m.goto(B+'/salao?empresa='+company);await m.waitForSelector('#st:has-text("Vista")');await m.fill('#valor','20');await m.click('#c-met .chip[data-v=twint]');await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado")');
+ await m.goto(B+'/salao?empresa='+company);await m.waitForSelector('#st:has-text("Vista")');await m.fill('#valor','20');await m.click('#c-met .chip[data-v=twint]');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
  await a.goto(B+'/escritorio/salao');await a.selectOption('#co',company);await a.waitForTimeout(300);
  ok(/está concluído/.test(await a.locator('#info').textContent()),'aviso no escritório: projeto concluído com registos por passar');
  tp.closed=null;await fetch(I+encodeURIComponent('trennlux/express/'+company+'/ledger.json'),{method:'PUT',body:JSON.stringify(led)});
