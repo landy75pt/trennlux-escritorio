@@ -4157,29 +4157,29 @@ async function salonCompanyForCode(env,code,host){
 // ---------- Marcação online (07.12.2026): as clientes da Marisa marcam sozinhas em <nome>.taskio.ch/salao/marcar.
 // A tabela de tratamentos vem da própria app (const SV); cada tratamento tem uma duração (valor habitual ou o que ela escolheu).
 let salonSVCache=null;
-const salonSV=()=>salonSVCache||=JSON.parse(salonHTML.match(/const SV=(\[[\s\S]*?\]\]\]\]);/)[1]);
+const salonSV=b=>b?b.servicos:salonSVCache||=JSON.parse(salonHTML.match(/const SV=(\[[\s\S]*?\]\]\]\]);/)[1]);
 const salonDurNames={'Buço / queixo / nariz':15,'Sobrancelhas':15,'Sobrancelhas c/ henna':30,'Delinear apenas c/ henna':20,'Depilação do rosto':20,'Axilas / barriga':15,'Braços':20,'Biquíni normal':20,'Biquíni brasileiro':30,'Biquíni completo':30,'Perna inteira':45,'Meia perna':30,
  'Manicure tradicional':45,'Gelinho c/ manicure':60,'Pedicure tradicional':60,'Pedicure c/ gelinho (a partir de)':75,'Perna + remoção de cutículas + pintura':45,'Remoção gelinho':20,'Remoção gelinho + base fortificante':30,'Remoção gel / acrílico':30,
  'Mini-facial':45,'Limpeza de pele':60,'Limpeza de pele c/ R.F.':90,'R.F. facial, por sessão':45,'R.F. facial, pack 6 sessões':45,'Método de Esculpe, por sessão':60,'Método de Esculpe, pack 4 sessões':60,'Barriga':20,'Peito / ombros':20,'Costas':30};
-function salonDurDefault(name){const m=String(name).match(/\((\d{2,3}) min/);if(m)return Number(m[1]);return salonDurNames[name]||30}
+function salonDurDefault(name,b){if(b){const t=b.servicos.flatMap(g=>g[1]).find(t=>t[0]===name);return t?.[2]||30}const m=String(name).match(/\((\d{2,3}) min/);if(m)return Number(m[1]);return salonDurNames[name]||30}
 const salonHorarioDefault={0:[],1:[],2:[['09:00','18:30']],3:[['09:00','18:30']],4:[['09:00','18:30']],5:[['09:00','18:30']],6:[['09:00','14:00']]};
 const salonHM=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):-1;
 const salonHHMM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-function salonBookCfg(o){
+function salonBookCfg(o,b){
  const horario={};for(let d=0;d<7;d++){const v=o?.horario?.[d];horario[d]=Array.isArray(v)?v.slice(0,2).filter(x=>Array.isArray(x)&&salonHM(x[0])>=0&&salonHM(x[1])>salonHM(x[0])).map(x=>[x[0],x[1]]):[]}
- const names=new Set(salonSV().flatMap(g=>g[1].map(t=>t[0]))),dur={};
+ const names=new Set(salonSV(b).flatMap(g=>g[1].map(t=>t[0]))),dur={};
  for(const [k,v] of Object.entries(o?.dur||{}))if(names.has(k)){const n=Math.round(Number(v));if(n>=5&&n<=480)dur[k]=n}
  return {horario,dur,online:o?.online!==false};
 }
-function salonBookFull(c){const cfg=c?salonBookCfg(c):{horario:salonHorarioDefault,dur:{},online:true,padrao:true};
- return {...cfg,servicos:salonSV().map(([g,ts])=>[g,ts.map(([n,p])=>[n,p,cfg.dur[n]||salonDurDefault(n)])])}}
+function salonBookFull(c,b){const cfg=c?salonBookCfg(c,b):{horario:b?.horario||salonHorarioDefault,dur:{},online:true,padrao:true};
+ return {...cfg,servicos:salonSV(b).map(([g,ts])=>[g,ts.map(([n,p])=>[n,p,cfg.dur[n]||salonDurDefault(n,b)])])}}
 const salonZurich=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return {dia:p.year+'-'+p.month+'-'+p.day,min:Number(p.hour)*60+Number(p.minute)}};
 const salonAddDays=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 // Horas livres de um dia: dentro do horário, sem sobrepor marcações (nem pedidos por confirmar), pelo menos 1 h à frente.
-function salonSlots(st,cfg,dia,dur){
+function salonSlots(st,cfg,dia,dur,b){
  const now=salonZurich(),wd=new Date(dia+'T12:00:00Z').getUTCDay();
  if(dia<now.dia||dia>salonAddDays(now.dia,60))return [];
- const busy=Object.values(st.agenda||{}).filter(a=>a.data===dia).map(a=>{const s=salonHM(a.hora);return [s,s+(a.dur||salonDurDefault(a.servico))]});
+ const busy=Object.values(st.agenda||{}).filter(a=>a.data===dia).map(a=>{const s=salonHM(a.hora);return [s,s+(a.dur||salonDurDefault(a.servico,b))]});
  const out=[];
  for(const [i,f] of cfg.horario[wd]||[])for(let s=salonHM(i);s+dur<=salonHM(f);s+=15){
   if(dia===now.dia&&s<now.min+60)continue;
@@ -4192,8 +4192,9 @@ async function salonBookRoute(req,env,url,host,noStore){
  const company=Object.entries(sc.salons||{}).find(([,v])=>v.host===host)?.[0];
  if(!company)return new Response('',{status:404,headers:noStore});
  const key=salonStateKey(p,company),load=async()=>{const o=await bucket.get(key);return {o,st:o?await o.json():{mov:{},agenda:{}}}};
- if(url.pathname==='/salao/marcar'){if(req.method!=='GET')return new Response('',{status:405});return new Response(salonBookHTML,{headers:{'Content-Type':'text/html;charset=utf-8',...noStore,'Referrer-Policy':'same-origin'}})}
- const {st}=await load(),full=salonBookFull(st.config);
+ const brand=salonBrandFor(host);
+ if(url.pathname==='/salao/marcar'){if(req.method!=='GET')return new Response('',{status:405});return new Response(salonBookPageFor(brand),{headers:{'Content-Type':'text/html;charset=utf-8',...noStore,'Referrer-Policy':'same-origin'}})}
+ const {st}=await load(),full=salonBookFull(st.config,brand);
  if(full.online===false)return Response.json({error:'A marcação online está fechada. Contacte o salão.'},{status:403,headers:noStore});
  const find=n=>full.servicos.flatMap(g=>g[1]).find(t=>t[0]===n);
  if(req.method==='GET'){
@@ -4201,7 +4202,7 @@ async function salonBookRoute(req,env,url,host,noStore){
   if(!dia){const now=salonZurich(),dias=[];for(let i=0;i<=60;i++){const d=salonAddDays(now.dia,i);if((full.horario[new Date(d+'T12:00:00Z').getUTCDay()]||[]).length)dias.push(d)}
    return Response.json({servicos:full.servicos,horario:full.horario,dias},{headers:noStore})}
   if(!exValidDate(dia)||!sv)return Response.json({error:'Pedido inválido.'},{status:400,headers:noStore});
-  return Response.json({horas:salonSlots(st,full,dia,sv[2])},{headers:noStore});
+  return Response.json({horas:salonSlots(st,full,dia,sv[2],brand)},{headers:noStore});
  }
  if(req.method!=='POST'||req.headers.get('Origin')!==url.origin)return Response.json({},{status:403,headers:noStore});
  let b;try{b=JSON.parse(new TextDecoder().decode(await payrollBytes(req,4096)))}catch{return Response.json({error:'Pedido inválido.'},{status:400,headers:noStore})}
@@ -4213,7 +4214,7 @@ async function salonBookRoute(req,env,url,host,noStore){
  if(lim.n>=10&&now-lim.t<3600000)return Response.json({error:'Muitos pedidos agora. Tente daqui a pouco ou contacte o salão.'},{status:429,headers:noStore});
  for(let i=0;;i++){
   const {o,st:cur}=await load();cur.agenda||={};
-  if(!salonSlots(cur,salonBookFull(cur.config),b.data,sv[2]).includes(b.hora))return Response.json({error:'Essa hora acabou de ficar ocupada. Escolha outra.'},{status:409,headers:noStore});
+  if(!salonSlots(cur,salonBookFull(cur.config,brand),b.data,sv[2],brand).includes(b.hora))return Response.json({error:'Essa hora acabou de ficar ocupada. Escolha outra.'},{status:409,headers:noStore});
   const id='w'+crypto.randomUUID().replace(/-/g,'').slice(0,15);
   cur.agenda[id]=salonAgenda({data:b.data,hora:b.hora,cliente:nome,tel,email:'',lingua,servico:sv[0],preco:sv[1],dur:sv[2],feita:false,consent:salonZurich().dia,estado:'pedido',origem:'online'});
   if(await bucket.put(key,JSON.stringify(cur),{onlyIf:o?{etagMatches:o.etag}:{etagDoesNotMatch:'*'}}))break;
@@ -4415,7 +4416,7 @@ async function salonRoute(req,env,ctx,url,email,office,forced){
  const key=salonStateKey(p,company);
  if(req.method==='GET'){
   const o=await bucket.get(key),st=o?await o.json():{mov:{},agenda:{}};
-  return Response.json({rev:o?.etag||'',mov:st.mov||{},agenda:st.agenda||{},clientes:st.clientes||{},docs:st.docs||{},avisoVisto:st.avisoVisto||'',config:salonBookFull(st.config),office},{headers:noStore});
+  return Response.json({rev:o?.etag||'',mov:st.mov||{},agenda:st.agenda||{},clientes:st.clientes||{},docs:st.docs||{},avisoVisto:st.avisoVisto||'',config:salonBookFull(st.config,await salonBrandOf(env,company)),office},{headers:noStore});
  }
  if(req.method!=='POST')return Response.json({},{status:405});
  if(req.headers.get('Origin')!==url.origin||req.headers.get('X-RAV-Write')!=='1')return Response.json({},{status:403});
@@ -4431,7 +4432,7 @@ async function salonRoute(req,env,ctx,url,email,office,forced){
    return Response.json({ok:true},{headers:noStore});
   }
   if(b.col==='config'){
-   const cfg=salonBookCfg(b.doc);
+   const cfg=salonBookCfg(b.doc,await salonBrandOf(env,company));
    for(let i=0;;i++){
     const o=await bucket.get(key),st=o?await o.json():{mov:{},agenda:{}};st.config=cfg;
     const saved=await bucket.put(key,JSON.stringify(st),{onlyIf:o?{etagMatches:o.etag}:{etagDoesNotMatch:'*'}});
@@ -4571,17 +4572,13 @@ const salonBrands={
   logo:"<svg viewBox=\"0 0 240 190\" role=\"img\" aria-label=\"FP Flávia Pereira Aesthetics\"><text class=\"fpm\" x=\"104\" y=\"98\" text-anchor=\"middle\" font-family=\"Bodoni Moda,Didot,serif\" font-size=\"104\" font-weight=\"500\">F</text><text class=\"fpm\" x=\"140\" y=\"114\" text-anchor=\"middle\" font-family=\"Bodoni Moda,Didot,serif\" font-size=\"104\" font-weight=\"500\">P</text><text class=\"fpt\" x=\"120\" y=\"146\" text-anchor=\"middle\" font-family=\"Jost,sans-serif\" font-size=\"14\" font-weight=\"500\" letter-spacing=\"6.5\">FLÁVIA PEREIRA</text><rect class=\"fpl\" x=\"108\" y=\"158\" width=\"24\" height=\"1.4\"/><text class=\"fpt\" x=\"120\" y=\"180\" text-anchor=\"middle\" font-family=\"Jost,sans-serif\" font-size=\"9.5\" font-weight=\"500\" letter-spacing=\"5\">AESTHETICS</text></svg>",
   recibo:"g.save();g.fillStyle=\"#1c1915\";g.font=\"500 120px 'Bodoni Moda',Didot,serif\";g.fillText(\"F\",W/2-22,180);g.fillText(\"P\",W/2+20,200);g.font=\"500 22px Jost,sans-serif\";g.fillText(\"F  L  Á  V  I  A     P  E  R  E  I  R  A\",W/2,240);g.fillRect(W/2-20,254,40,2);g.font=\"500 15px Jost,sans-serif\";g.fillText(\"A  E  S  T  H  E  T  I  C  S\",W/2,280);g.restore();",
   cor:'#3a2f22',linha:'#e3d6c4',
+  bookCss:"@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&display=swap');:root{color-scheme:light;--ink:#1c1915;--mut:#6e665c;--line:rgba(60,48,34,.16);--acc:#3a2f22;--goldg:linear-gradient(180deg,#f1e8d7,#e6d8bf)}html{background:#e8dac9}body{color:var(--ink);background:linear-gradient(180deg,#e8dac9 0,#efe5d8 300px,#f7f2ea 700px,#f7f2ea 100%);background-attachment:scroll}header svg{filter:none;width:150px}h1,h2{font-family:'Bodoni Moda',Didot,serif;font-weight:400;color:var(--ink)}h2{background:none;-webkit-background-clip:initial;background-clip:initial}.lang button{color:var(--mut)}.lang button[aria-pressed=true]{background:#1c1915;color:#f3ebdd}.card{background:rgba(255,255,255,.62);border-color:rgba(60,48,34,.10);box-shadow:0 14px 36px rgba(84,62,36,.10);-webkit-backdrop-filter:none;backdrop-filter:none}.card::before{display:none}.g{color:#8a7f72}.sv{color:var(--ink);border-color:rgba(60,48,34,.08)}.sv:active{background:#efe5d4}.sv .p{color:#3a2f22}.sel{background:#f4ecdf;border-color:rgba(60,48,34,.2)}.sel button{color:#3a2f22}.day,.hr{background:rgba(255,255,255,.75);border-color:rgba(60,48,34,.18);color:var(--ink)}.day[aria-pressed=true],.hr[aria-pressed=true]{background:#1c1915;color:#f3ebdd}.day[aria-pressed=true] small{color:#d8cdbd}label{color:#3a332b}input{background:rgba(255,255,255,.8);border-color:rgba(60,48,34,.18);color:var(--ink);color-scheme:light}.ck{color:#4a4238}.ck input{accent-color:#1c1915}input:focus,button:focus-visible{outline-color:#3d342b}.btn{background:#1c1915;color:#f3ebdd;box-shadow:0 10px 24px rgba(28,25,21,.22)}.err{color:#a5483c}.ok .ic{background:#1c1915;color:#f3ebdd}footer{color:#8a7f72}",
   css:"@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&display=swap');:root{color-scheme:light;--bg:#e8dac9;--ink:#1c1915;--mut:#6e665c;--line:rgba(60,48,34,.16);--glass:rgba(255,255,255,.55);--glass2:#fff;--field:rgba(255,255,255,.7);--gold:#3d342b;--acc:#4a3d2f;--goldg:linear-gradient(180deg,#f1e8d7,#e6d8bf);--pos:#3f6b4a;--neg:#a5483c;--leaf:transparent}html{background:#e8dac9}body{color:var(--ink);background:linear-gradient(180deg,#e8dac9 0,#efe5d8 340px,#f7f2ea 760px,#f7f2ea 100%);background-attachment:scroll}body::before,body::after,.leaf{display:none}header.band{overflow:visible}h1,h2{font-family:'Bodoni Moda',Didot,serif;font-weight:400;letter-spacing:-.01em}h1{color:var(--ink)}h2,.som .n{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--ink)}.logo svg{filter:none;animation:none}.logo .fpm{fill:#14120f}.logo .fpt{fill:#2a251f}.logo .fpl{fill:#2a251f}.logo svg{width:210px}@media(max-width:600px){.logo svg{width:150px}}.card,nav{background:rgba(255,255,255,.62);border-color:rgba(60,48,34,.10);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 14px 36px rgba(84,62,36,.10),0 2px 6px rgba(84,62,36,.05)}.card::before,nav::before{background:linear-gradient(140deg,rgba(255,255,255,.9),rgba(255,255,255,.2) 40%,rgba(205,186,160,.5))}.card::after{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent)}label{color:#3a332b}input::placeholder{color:#a0968a}select option,select optgroup{background:#fff;color:var(--ink)}input,select,textarea{color-scheme:light;border-color:rgba(60,48,34,.18)}nav a{color:var(--mut)}nav a.on{background:#1c1915;color:#f3ebdd;box-shadow:0 6px 16px rgba(28,25,21,.18)}.chip{background:rgba(255,255,255,.7)}.chip .ic{color:#4a3d2f}.chip[aria-pressed=true]{background:var(--goldg);color:#3a2f22;border-color:rgba(60,48,34,.28);box-shadow:0 6px 16px rgba(84,62,36,.14),inset 0 1px 0 #fff}.chip[aria-pressed=true] .ic{color:#3a2f22}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 4px 12px rgba(84,62,36,.12)}.btn{background:#1c1915;color:#f3ebdd;letter-spacing:.06em;box-shadow:0 10px 24px rgba(28,25,21,.22)}.btn:not(.ghost)::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent)}.btn.ghost{background:#efe5d4;color:#3a2f22;border:1px solid rgba(60,48,34,.18)}.rb,.agb,.stack .x,.stack .rb.rl,#hoje .hj .rb.rl,#ag .rb.an,#cll .rb,#ag .btn.ghost{background:rgba(255,255,255,.75);color:#3a2f22;border-color:rgba(60,48,34,.18)}.amt,.ap .t{color:var(--ink);text-shadow:none}.som>div{background:rgba(255,255,255,.7);border-color:rgba(60,48,34,.12)}.pill{background:#efe5d4;color:#3a2f22;border-color:rgba(60,48,34,.18)}.docn{background:#f4ecdf;border-color:rgba(60,48,34,.2);color:#3a2f22}.sheet,.toast,.pk-sh{background:rgba(250,246,240,.97);border-color:rgba(60,48,34,.12);color:var(--ink);box-shadow:0 -10px 40px rgba(60,48,34,.18)}.modal,.pk-ov{background:rgba(60,48,34,.35)}.pk-btn{background:rgba(255,255,255,.75);border-color:rgba(60,48,34,.18);color:var(--ink)}.pk-btn::after{border-color:#8a7f72}.pk-btn .pk-p,.pk-o .pk-p,.pk-x,.pk-o.sel .pk-l::before{color:#6b5a45}.pk-btn:focus-visible{outline-color:#3d342b}.pk-hd{border-color:rgba(60,48,34,.1)}.pk-g{color:#8a7f72}.pk-o{color:var(--ink);border-color:rgba(60,48,34,.07)}.pk-o.sel{background:#f1e8d7}.pk-o:active{background:#efe5d4}input[type=checkbox]{accent-color:#1c1915}input:focus,select:focus,.pk-btn:focus-visible{box-shadow:0 0 0 4px rgba(60,48,34,.10)}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,nav,.sheet,.toast{background:rgba(255,255,255,.92)}}.avh{display:flex;align-items:center;gap:18px;margin:4px 0 18px}.avn{font:500 54px/1 'Bodoni Moda',Didot,serif;color:var(--ink)}.avs{color:#1c1915;font-size:20px;letter-spacing:2px}.avs i{color:#cfc4b6;font-style:normal}.avc{color:var(--mut);font-size:14px}.avd{display:grid;grid-template-columns:auto minmax(0,1fr) 2ch;gap:6px 12px;align-items:center;margin:0 0 8px;font-size:13px}.avd .avs{font-size:14px;letter-spacing:1px}.avb{height:5px;border-radius:3px;background:rgba(60,48,34,.10);overflow:hidden}.avb i{display:block;height:100%;background:#1c1915;border-radius:3px}.avd span:last-child{text-align:right}.avl{border-top:1px solid var(--line);padding:16px 0}.avl:first-of-type{border-top:0}.avl b{display:block;font-weight:600}.avl .avs{font-size:14px;letter-spacing:1px}.avl p{margin:8px 0 0}@media(max-width:600px){nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}nav a{font-size:12.5px!important;padding-inline:0!important}}",
   // Avaliações da página Setmore dela (capturas do Carlos, 07.12.2026); cópia fixa, não se atualiza sozinha.
   avaliacoes:{"nota": 5.0, "estrelas": [10, 0, 0, 0, 0], "fonte": "Setmore", "lista": [{"nome": "Erika Pereira Teixeira", "quando": "novembro de 2026", "texto": "Sehr gute arbeitstechnik sauberes ort sehr freundlich einfach perfekt 🤩👌", "estrelas": 5}, {"nome": "Catia Alves", "quando": "novembro de 2026", "texto": "Muito Amável, simpática, disponível e uma excelente profissional ✨ Muito atenciosa e Amiga 💛 espaço simples, organizado e limpo 🍀 Merece todo o sucesso 😘", "estrelas": 5}, {"nome": "Alissa Moretti", "quando": "novembro de 2026", "texto": "Ich freue mich immer wieder meine Lashes bei dir zu machen! Du machst es perfekt und setzt genau das um was ich mir vorgestellt habe. Ich bin froh habe ich dich gefunden! Danke viel mal!", "estrelas": 5}, {"nome": "Alessia", "quando": "outubro de 2026", "texto": "Super!", "estrelas": 5}, {"nome": "Beatriz", "quando": "outubro de 2026", "texto": "Fiquei muito satisfeita com o atendimento. Desde o início, tudo foi muito profissional, o espaço estava impecavelmente limpo e muito higiénico. Nota-se claramente que ela sabe o que faz e que tem bastante experiência na sua área. É uma pessoa muito simpática, atenciosa e…", "estrelas": 5}, {"nome": "Kaja S.", "quando": "outubro de 2026", "texto": "Ich bin schon seit Jahren Kundin bei Flavia und einfach jedes Mal begeistert. Sie ist zuverlässig, professionell und macht ihre Arbeit mit viel Sorgfalt und Herz. Ich fühle mich bei ihr immer bestens aufgehoben und bin sehr dankbar, so eine tolle Kosmetikerin gefunden zu haben. Vielen Dank liebe…", "estrelas": 5}, {"nome": "Claudia Lopes", "quando": "outubro de 2026", "texto": "Die Kosmetikerin/ ästhetic von ganze welt!!!! Sauberkeit, top Hygiene, sehr professionelle, sympathische, also der beste!!!!!!", "estrelas": 5}, {"nome": "Fernanda Santos", "quando": "outubro de 2026", "texto": "Super indico o trabalho da Flávia pessoa maravilhosa simpática e uma ótima profissional.", "estrelas": 5}, {"nome": "Ana Catarina Rodrigues Martins", "quando": "outubro de 2026", "texto": "Perfeito em tudo 👍", "estrelas": 5}, {"nome": "Bruno Miguel Rodrigues Peixoto", "quando": "outubro de 2026", "texto": "Excelente profissional, tudo 100% higienizado . Muito simpática e atenciosa! Recomendo a 100%", "estrelas": 5}]},
-  servicos:[["Sobrancelhas e rosto",[["Sobrancelhas (cera, linha ou pinça)",13],["Sobrancelhas e buço",20],["Rosto completo e sobrancelhas",35]]],
-   ["Laser mulher",[["Buço",25],["Rosto",40],["Axilas",40],["Braços",40],["Meia perna",70],["Perna inteira",130],["Biquíni",40],["Biquíni completo",50],["Meia perna + biquíni + axilas + buço",160],["Perna inteira + biquíni + axilas + buço",200],["Corpo inteiro",240]]],
-   ["Laser homem",[["Axilas",40],["Braços",60],["Pernas inteiras",150],["Costas",80],["Abdómen",80],["Abdómen + costas + axilas",160],["Corpo inteiro (sem braços)",250]]],
-   ["Tratamentos de rosto",[["Limpeza facial",110],["Aqua peeling",80],["Microdermoabrasão com diamante",80],["Microneedling",120],["Radiofrequência facial",80],["Peeling químico",120]]],
-   ["Pedicure",[["Pedicure",45],["Pedicure + gel",55],["Pedicure médica",70],["Pedicure médica + gel",80],["Gel nos pés",47]]],
-   ["Pestanas",[["Extensões de pestanas (novo conjunto)",130],["Extensões de pestanas (manutenção)",64],["Lifting de pestanas",70]]],
-   ["Corpo",[["Pressoterapia",40]]],
-   ["Maquilhagem permanente",[["Consulta",0],["Microblading",220],["Microblading, retoque (~30 dias)",60],["Correção de microblading (a partir de)",110]]]]
+  // [nome, preço CHF, duração em minutos] e horário (dom=0) da Setmore dela.
+  horario:{"0": [], "1": [["08:30", "12:00"]], "2": [["09:00", "19:00"]], "3": [["08:30", "12:00"]], "4": [["09:00", "19:00"]], "5": [["09:00", "19:00"]], "6": [["08:30", "15:30"]]},
+  servicos:[["Sobrancelhas e rosto", [["Sobrancelhas (cera, linha ou pinça)", 13, 15], ["Sobrancelhas e buço", 20, 15], ["Rosto completo e sobrancelhas", 35, 30]]], ["Laser mulher", [["Buço", 25, 15], ["Rosto", 40, 15], ["Axilas", 40, 15], ["Braços", 40, 30], ["Meia perna", 70, 30], ["Perna inteira", 130, 45], ["Biquíni", 40, 30], ["Biquíni completo", 50, 30], ["Meia perna + biquíni + axilas + buço", 160, 45], ["Perna inteira + biquíni + axilas + buço", 200, 60], ["Corpo inteiro", 240, 90]]], ["Laser homem", [["Axilas", 40, 15], ["Braços", 60, 30], ["Pernas inteiras", 150, 60], ["Costas", 80, 30], ["Abdómen", 80, 30], ["Abdómen + costas + axilas", 160, 60], ["Corpo inteiro (sem braços)", 250, 90]]], ["Tratamentos de rosto", [["Limpeza facial", 110, 90], ["Aqua peeling", 80, 45], ["Microdermoabrasão com diamante", 80, 60], ["Microneedling", 120, 60], ["Radiofrequência facial", 80, 60], ["Peeling químico", 120, 60]]], ["Pedicure", [["Pedicure", 45, 45], ["Pedicure + gel", 55, 60], ["Pedicure médica", 70, 90], ["Pedicure médica + gel", 80, 120], ["Gel nos pés", 47, 60]]], ["Pestanas", [["Extensões de pestanas (novo conjunto)", 130, 120], ["Extensões de pestanas (manutenção)", 64, 90], ["Lifting de pestanas", 70, 60]]], ["Corpo", [["Pressoterapia", 40, 45]]], ["Maquilhagem permanente", [["Consulta", 0, 15], ["Microblading", 220, 120], ["Microblading, retoque (~30 dias)", 60, 90], ["Correção de microblading (a partir de)", 110, 90]]]]
  }
 };
 const salonBrandFor=host=>Object.hasOwn(salonBrands,host)?salonBrands[host]:null;
@@ -4604,6 +4601,7 @@ function salonBrandPairs(b,login){
   ['g.strokeStyle="#e6dcc0"','g.strokeStyle="'+b.linha+'"'],['g.fillStyle="#9c8a2e";g.font="34px \'Great Vibes\'','g.fillStyle="'+b.cor+'";g.font="34px \'Great Vibes\''],
   ['" · Kosmetik by Marisa")','" · '+q(b.nome)+'")'],
   [salonHTML.slice(salonHTML.indexOf('const SV=['),salonHTML.indexOf(';\nconst $=s=>')),'const SV='+JSON.stringify(b.servicos)],
+  ['Kosmetik by Marisa',q(b.nome)],
   ['</head>','<style>/* Aspeto '+b.nome+' */\n'+b.css+'</style>\n</head>']];
 }
 // Separador «Avaliações» (só para quem tem avaliações): nota, estrelas por número e o que as clientes escreveram.
@@ -4617,6 +4615,16 @@ function salonBrandReviews(b){
   ['const views=["registar","movimentos","marcacoes","clientes"];','const views=["registar","movimentos","marcacoes","clientes","avaliacoes"];'],
   ['</div></main>',sec+'</div></main>']];
 }
+// Página pública de marcação (/salao/marcar) com o aspeto da empresa.
+function salonBookPairs(b){
+ const i=salonBookHTML.indexOf('<header>')+8,j=salonBookHTML.indexOf('</svg>',i)+6,m=[b.rua,[b.cp,b.terra].filter(Boolean).join(' ')].filter(Boolean).join(' · '),f=b.primeiro.replace(/^an? /,'');
+ return [['<title>Marcar · Kosmetik by Marisa</title>','<title>Marcar · '+b.nome+'</title>'],[salonBookHTML.slice(i,j),b.logo],
+  ['<p class="addr">Kalkbreitestrasse 42 · 8003 Zürich</p>','<p class="addr">'+m+'</p>'],['<footer>Kosmetik by Marisa</footer>','<footer>'+b.nome+'</footer>'],
+  ['A Marisa confirma','A '+f+' confirma'],['Marisa bestätigt',f+' bestätigt'],['<meta name="theme-color" content="#0d0d0f">','<meta name="theme-color" content="#e8dac9">'],
+  ['</head>','<style>/* Aspeto '+b.nome+' */\n'+b.bookCss+'</style>\n</head>']];
+}
+const salonBookCache=new Map();
+function salonBookPageFor(b){if(!b)return salonBookHTML;if(!salonBookCache.has(b.v)){let h=salonBookHTML;for(const [de,para] of salonBookPairs(b))h=h.split(de).join(para);salonBookCache.set(b.v,h)}return salonBookCache.get(b.v)}
 function salonBrandPage(html,b,login){if(!b)return html;for(const [de,para] of salonBrandPairs(b,login))html=html.split(de).join(para);return html}
 const salonPageCache=new Map();
 function salonPageFor(b,login){if(!b)return login?salonLoginHTML:salonHTML;const k=b.v+(login?':l':':a');if(!salonPageCache.has(k))salonPageCache.set(k,salonBrandPage(login?salonLoginHTML:salonHTML,b,login));return salonPageCache.get(k)}

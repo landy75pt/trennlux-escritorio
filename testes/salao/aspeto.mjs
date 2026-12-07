@@ -12,9 +12,9 @@ const sign=async(method,host,path)=>{const ts=String(Date.now());return {'X-Pont
 const via=async(host,path,extra={})=>fetch(B+path,{redirect:'manual',headers:{...await sign('GET',host,path),...extra}});
 try{
  // A página da Marisa antes desta alteração (commit anterior), tal como estava.
- const antes=execSync('git show d966b10:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
+ const antes=execSync('git show 7e01ca2:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));return JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''))};
- const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML');
+ const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
  let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
  r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('FP Aesthetic')&&!/Marisa/.test(h),'entrada da Flávia com o nome dela');
  const cfg=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/salao/config.json')).json();
@@ -29,6 +29,12 @@ try{
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
  ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
  ok(h.split('</script>').length===marisaHTML.split('</script>').length,'mesmos scripts (só mudam textos e cores)');
+ r=await via('marisa.taskio.ch','/salao/marcar');ok(await r.text()===marisaBook,'marcação online da Marisa igual à de antes');
+ r=await via('flaviapereira.taskio.ch','/salao/marcar');h=await r.text();ok(h.includes('<title>Marcar · FP Aesthetic</title>')&&!/Marisa|Kalkbreite|8003/.test(h),'marcação online da Flávia com o nome e o logótipo dela');
+ r=await via('flaviapereira.taskio.ch','/salao/marcar/api');let j=await r.json();const all=j.servicos.flatMap(g=>g[1]);
+ ok(all.some(t=>t[0]==='Microblading'&&t[1]===220&&t[2]===120)&&!all.some(t=>t[0]==='Mini-facial')&&JSON.stringify(j.horario[1])==='[["08:30","12:00"]]'&&j.horario[0].length===0,'marcação da Flávia: serviços, durações e horário da Setmore');
+ const d=j.dias[1];r=await via('flaviapereira.taskio.ch','/salao/marcar/api?dia='+d+'&servico='+encodeURIComponent('Lifting de pestanas'));j=await r.json();ok(Array.isArray(j.horas)&&j.horas.length>0,'horas livres para um tratamento dela');
+ r=await via('marisa.taskio.ch','/salao/marcar/api');j=await r.json();ok(j.servicos.flatMap(g=>g[1]).some(t=>t[0]==='Mini-facial'),'marcação da Marisa com os serviços dela');
  const code=process.env.FLAVIA_CODIGO;
  if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303,'código da Flávia entra');
   const ck=(r.headers.get('set-cookie')||'').split(';')[0];r=await via('flaviapereira.taskio.ch','/salao',{Cookie:ck});h=await r.text();ok(h.includes('Microblading'),'pelo endereço dela abre a app dela');
@@ -42,7 +48,7 @@ try{
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
     await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
    fs.mkdirSync(process.env.SHOTS,{recursive:true});
-   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes']]){await p.goto('https://flaviapereira.taskio.ch/salao'+hash);await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
+   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes'],['marcar-publica','__marcar']]){await p.goto(hash==='__marcar'?'https://flaviapereira.taskio.ch/salao/marcar':'https://flaviapereira.taskio.ch/salao'+hash);await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
    await b.close()}
  }
 }finally{srv.kill()}
