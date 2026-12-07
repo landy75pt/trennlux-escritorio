@@ -7,7 +7,7 @@ const SH=process.env.SHOTS||'/tmp';
 const R2=async k=>JSON.parse(await (await fetch(I+encodeURIComponent(k))).text());
 const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else console.log('ok  '+m)};
 (async()=>{
- const b=await chromium.launch({args:['--host-resolver-rules=MAP marisa.taskio.ch:443 127.0.0.1:8443','--no-proxy-server']});
+ const b=await chromium.launch({args:['--host-resolver-rules=MAP *.taskio.ch:443 127.0.0.1:8443','--no-proxy-server']});
  const errs=[];
  // Escritório: criar e ligar a empresa, criar código
  const oc=await b.newContext({viewport:{width:1100,height:1000}});await oc.addCookies([{name:'CF_Authorization',value:T.carlos,domain:'127.0.0.1',path:'/'}]);
@@ -18,6 +18,10 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  const company=await a.locator('#co').inputValue();
  await a.click('#sv');await a.waitForSelector('#msg:has-text("Guardado")');
  ok(await a.isVisible('#cc'),'botão «Criar código de acesso» na empresa ligada');
+ await a.click('#cc');await a.waitForSelector('#msg.bad:has-text("Indica primeiro o endereço")');ok(true,'sem endereço não cria código');
+ await a.fill('#sub','www');await a.click('#sv');await a.waitForSelector('#msg.bad:has-text("Endereço inválido")');ok(true,'endereço reservado (www) recusado');
+ await a.fill('#sub','marisa');await a.click('#sv');await a.waitForSelector('#msg.ok:has-text("Guardado")');
+ ok((await R2('trennlux/salao/config.json')).salons[company].host==='marisa.taskio.ch','endereço marisa.taskio.ch guardado na empresa');
  await a.click('#cc');await a.waitForSelector('#cv');
  const code=await a.textContent('#cv'),link=await a.getAttribute('#cl','href');
  ok(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(code),'código criado: formato XXXX-XXXX-XXXX-XXXX');
@@ -27,6 +31,10 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  // Guardar e-mails não apaga os códigos
  await a.click('#sv');await a.waitForSelector('#msg:has-text("Guardado")');
  ok((await R2('trennlux/salao/config.json')).salons[company].codes.length===1,'«Guardar» mantém o código');
+ // O código não serve noutro endereço Taskio
+ const oc2=await b.newContext({...devices['iPhone 13'],ignoreHTTPSErrors:true});const o2=await oc2.newPage();
+ await o2.goto('https://ana.taskio.ch/salao/entrar?k='+code);ok(await o2.isVisible('text=Este código não é válido'),'o código da Marisa não abre ana.taskio.ch');
+ await o2.goto('https://www.taskio.ch/salao');ok(!(await o2.isVisible('input[name=k]')),'www.taskio.ch não é tratado como app de cliente');await oc2.close();
  // Telemóvel
  const pc=await b.newContext({...devices['iPhone 13'],ignoreHTTPSErrors:true});const m=await pc.newPage();m.on('pageerror',e=>errs.push('app: '+e.message));
  await m.goto(M+'/');ok(m.url()===M+'/salao','marisa.taskio.ch abre /salao');
