@@ -136,3 +136,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 - Qualquer `<nome>.taskio.ch` (exceto nomes reservados como www, app, my) entra pela ponte. Em /escritorio/salao cada empresa ligada tem o campo «Endereço da app» (ex.: marisa); o código de acesso só vale nesse endereço. Criar código exige o endereço guardado.
 - Com o registo `*.taskio.ch` na Hostpoint, uma cliente nova cria-se só aqui, sem mexer em domínios. Teste: `testes/salao/ponte.cjs` (24 verificações).
+
+## 07.12.2026 — Ponte Taskio sem passos no Access
+
+- Novo Worker `taskio-ponte` (pasta `ponte/`, publicado pelo mesmo workflow): entrada pública só para /salao, aceita apenas pedidos assinados pelo Taskio (Ed25519) e passa-os ao Worker do escritório por service binding. O escritório volta a verificar a assinatura (`PONTE_PUBLIC_KEY` em wrangler.toml; a chave privada só existe no Render, `SALAO_PONTE_CHAVE`).
+- O caminho com service token do Access continua a funcionar, mas deixa de ser preciso.

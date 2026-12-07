@@ -4369,6 +4369,16 @@ async function accessKey(team,kid){
 // Ponte do endereço Taskio (marisa.taskio.ch): o serviço no Render entra com um «service token» do Access.
 // Devolve o nome do token quando o pedido vem dessa ponte; nunca para um e-mail.
 async function accessServiceToken(req,env){return accessIdentity(req,env,{service:true})}
+// Ou pedidos assinados pelo Taskio (Ed25519) que chegam pelo Worker taskio-ponte (service binding, sem Access).
+async function salonPonteOk(req,env){
+ const pub=String(env.PONTE_PUBLIC_KEY||''),ts=req.headers.get('X-Ponte-Ts')||'',sig=req.headers.get('X-Ponte-Sig')||'',host=(req.headers.get('X-Salao-Host')||'').toLowerCase();
+ if(!pub||!/^\d{10,13}$/.test(ts)||!sig||!host||Math.abs(Date.now()-Number(ts))>120000)return false;
+ const u=new URL(req.url);
+ try{
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(pub),c=>c.charCodeAt(0)),{name:'Ed25519'},false,['verify']);
+  return await crypto.subtle.verify({name:'Ed25519'},key,Uint8Array.from(atob(sig),c=>c.charCodeAt(0)),new TextEncoder().encode([ts,req.method,host,u.pathname+u.search].join('\n')));
+ }catch{return false}
+}
 async function accessIdentity(req,env,opts={}){
  const team=String(env.ACCESS_TEAM||'').trim(),aud=String(env.ACCESS_AUD||'').trim();
  const allowed=String(env.ALLOWED_EMAILS||'').toLowerCase().split(/[,\s]+/).filter(Boolean);
@@ -4440,6 +4450,7 @@ export default {async scheduled(event,env,ctx){
  if(url.pathname.startsWith('/express-worker/')||url.pathname.startsWith('/scheduled/'))return automationRoute(req,env,ctx,headers);
  // App do salão: um e-mail ligado a uma empresa só entra aqui; o escritório também.
  if(url.pathname==='/salao'||url.pathname.startsWith('/salao/')){
+  if(req.headers.get('X-Ponte-Sig')&&await salonPonteOk(req,env))return salonBridgeRoute(req,env,ctx,headers);
   const who=await accessIdentity(req,env,{any:true});
   if(!who&&await accessServiceToken(req,env))return salonBridgeRoute(req,env,ctx,headers);
   if(!who)return new Response('Acesso reservado.',{status:403,headers:{'Content-Type':'text/plain;charset=utf-8','Cache-Control':'no-store'}});

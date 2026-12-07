@@ -7,6 +7,10 @@ no_bundle = true
 # Manter as variáveis e segredos já configurados no painel da Cloudflare (ACCESS_*, ALLOWED_EMAILS, OWNER_ID, RAV_*, …).
 keep_vars = true
 
+# Chave PÚBLICA Ed25519 da ponte Taskio (marisa.taskio.ch); a privada só existe no Render.
+[vars]
+PONTE_PUBLIC_KEY = "1ZzEP1PxGm7+xINdbgg+a0ZwOsUCAlxw1kgyg0ZHZVM="
+
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "trennlux-escritorio"
