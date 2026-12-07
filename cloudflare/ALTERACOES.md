@@ -88,6 +88,12 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Acesso: um e-mail ligado em /escritorio/salao só abre /salao da sua empresa (nunca o escritório nem a Express). Precisa também de entrar na política do Cloudflare Access para o caminho /salao.
 - Testado localmente (testes/salao): 38 verificações ponta a ponta com R2 e Access simulados, sem erros na consola.
 
+## 05.12.2026 — Pacote do mês RAV completo
+- Para cada candidatura, o PDF junta agora o Inserat **e a cópia do e-mail enviado** (de/para, data, assunto, anexos e texto).
+- Inserat em imagem (JPG/PNG) ou texto também entra; sem ficheiro, entra uma página com os dados do anúncio e o link (e fica assinalado no e-mail).
+- Formulário: Pensum marcado também a partir do cargo («100%», «80–100%»); o nome da empresa já não aparece repetido na morada.
+- Publicado a 07.12.2026, juntamente com o Novo currículo.
+
 ## 07.12.2026 — RAV Assist: Novo currículo e carta de apresentação
 - Botão «Novo currículo» na lista do RAV Assist e na ficha de cada cliente; ecrã novo em `/escritorio/rav/curriculo` (mesmo cabeçalho e menu).
 - Procura o cliente (RAV Assist e Escritório) e preenche os dados que já existem. Campos: tratamento, nome, apelido, morada, data de nascimento, telefone, e-mail, nacionalidade, autorização, estado civil, carta de condução e categoria, filhos menores, na Suíça desde; foto tipo passe (corte automático 35 × 45 mm).
