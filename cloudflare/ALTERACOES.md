@@ -2,9 +2,10 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
-## 07.12.2026 — App do salão: «O quê?» só quando falta saber
+## 07.12.2026 — App do salão: primeiro «O quê?», depois a lista certa; Movimentos
 
-- Quando a Marisa escolhe um tratamento da tabela, a pergunta «O quê? (Tratamento / Venda de produtos)» desaparece e o registo fica como tratamento. Só aparece com «Outro valor / produto».
+- Registar (Recebi): a primeira pergunta é «O quê?» (Tratamento / Venda de produtos). Tratamento → lista dos tratamentos da tabela («Outro tratamento» para um valor livre). Venda de produtos → lista «Os seus produtos» (os que ela já vendeu, com o último preço, que se preenche sozinho) ou «Outro produto» com o nome a escrever; o produto novo fica na lista para a vez seguinte.
+- Movimentos no telemóvel: a cruz (apagar) fica à direita, na linha da data; o Recibo à direita, em vez de por baixo.
 
 ## 07.12.2026 — App do salão: Registos de hoje
 
