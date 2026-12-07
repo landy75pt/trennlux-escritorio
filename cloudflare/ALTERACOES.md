@@ -122,4 +122,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - «Paguei»: a despesa escolhe-se numa barra (lista pendente); «Outra despesa» abre o campo «Que despesa é?», obrigatório, que vai para a descrição.
 - «Dinheiro» vem sempre escolhido por defeito, em «Como pagou a cliente» e em «Paguei com», e volta a Dinheiro depois de cada registo.
 - Teste `testes/salao`: novas verificações para Dinheiro por defeito e «Outra despesa»; espera pela empresa escolhida depois de «Empresa criada» (corrida no teste). Tudo `ok`.
+- Ícone da app (telemóvel, ecrã principal, separador do navegador): ícone Taskio azul (dois quadrados azuis sobre azul-marinho), em vez do lótus. Endereços com `?v=taskio` para o telemóvel notar a mudança.
+- Nome da app (por baixo do ícone e no título): «Marisa Kosmetik». O ecrã de entrada diz «taskio» e, por baixo, «Marisa Kosmetik». Dentro da app tudo continua com as cores da Marisa.
 
