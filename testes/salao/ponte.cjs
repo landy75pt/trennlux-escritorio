@@ -74,13 +74,13 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await o3.goto(M+'/salao/entrar?k='+code);ok(await o3.isVisible('text=Este código não é válido'),'o código antigo deixa de servir');
  await o3.goto(M+'/salao/entrar?k=482913');await o3.waitForURL(M+'/salao');ok(!(await o3.isVisible('input[name=k]')),'o código novo entra');
  // Aviso do contabilista: confirmado uma vez, fica guardado no servidor e não volta noutro aparelho
- await m.goto(M+'/salao');await m.waitForSelector('#tk',{state:'hidden',timeout:6000}).catch(()=>{});await m.waitForFunction(()=>document.querySelector('#st').textContent==='Guardado');
+ await m.goto(M+'/salao');await m.waitForSelector('#tk',{state:'hidden',timeout:6000}).catch(()=>{});await m.waitForFunction(()=>document.querySelector('#st').dataset.ok==='1');
  ok(await m.isVisible('#aviso'),'aviso aparece na primeira vez');
  await m.click('#ok');await m.waitForTimeout(800);
  ok(!!(await R2('trennlux/salao/'+company+'/state.json')).avisoVisto,'confirmação do aviso guardada no servidor');
- await o3.goto(M+'/salao');await o3.waitForFunction(()=>document.querySelector('#st').textContent==='Guardado');await o3.waitForTimeout(300);
+ await o3.goto(M+'/salao');await o3.waitForFunction(()=>document.querySelector('#st').dataset.ok==='1');await o3.waitForTimeout(300);
  ok(!(await o3.isVisible('#aviso')),'noutro aparelho (sem memória local) o aviso já não aparece');
- await m.reload();await m.waitForFunction(()=>document.querySelector('#st').textContent==='Guardado');ok(!(await m.isVisible('#aviso')),'ao reabrir o aviso não volta');
+ await m.reload();await m.waitForFunction(()=>document.querySelector('#st').dataset.ok==='1');ok(!(await m.isVisible('#aviso')),'ao reabrir o aviso não volta');
  // Fatura opcional nas despesas (não na renda)
  await m.click('.seg button[data-k=out]');
  ok(!(await m.isVisible('#g-doc')),'renda: sem opção de fatura');
