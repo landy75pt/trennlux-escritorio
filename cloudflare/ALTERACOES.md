@@ -2,6 +2,11 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 — Espaços iguais na app do salão e nada de azul no Escritório
+
+- App do salão: o mesmo espaço (24 px) entre o logótipo e os três botões (Registar, Movimentos, Marcações), entre os botões e o primeiro cartão, e entre cartões; mais ar por cima do logótipo (36 px). Antes: 4 px por cima dos botões e 44 px por baixo.
+- Escritório (efeito de vidro): a luz azul no canto de baixo e o fim azulado do fundo passam a bronze/castanho, nos temas claro e escuro. O azul fica só nas apps Taskio.
+
 ## 07.12.2026 — Entrada própria do Escritório (sem a página do Cloudflare Access)
 
 - Nova página `/entrar` com as cores da Trennlux (castanho muito escuro, dourado, ave dourada, vidro): **Entrar com Face ID** (chave de acesso do aparelho) ou **código de 6 números por e-mail** (Resend, de info@trennlux.ch, só para os `ALLOWED_EMAILS`; vale 10 minutos, 5 tentativas; no máximo 5 envios por 15 minutos; a resposta não revela que e-mails existem).
