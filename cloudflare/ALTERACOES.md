@@ -2,6 +2,10 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 07.12.2026 — App do salão: Registos de hoje
+
+- Em cada registo de hoje, o botão «Recibo» (ou «Juntar/Ver fatura») fica na linha do tratamento, à direita; o valor («+ 20.00») fica na linha da forma de pagamento («Dinheiro»), com a base das letras alinhada.
+
 ## 07.12.2026 — Código fixo para o computador
 
 - Na entrada (`/entrar`), «Tenho um código fixo»: e-mail + código escolhido pelo Carlos (6 a 12 números; recusa códigos fáceis). Guardado só como PBKDF2 em `_entrada/fixo/`; no máximo 6 tentativas por e-mail e 20 por ligação em 15 minutos.
