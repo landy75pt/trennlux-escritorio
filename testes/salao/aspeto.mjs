@@ -1,0 +1,47 @@
+// Aspeto por empresa (07.12.2026): a Marisa fica igual, a Flávia (flaviapereira.taskio.ch) tem o dela.
+// Corre sozinho: node testes/salao/aspeto.mjs   (FLAVIA_CODIGO=<código>; SHOTS=<pasta> guarda capturas do iPhone)
+import fs from 'node:fs';import {spawn,execSync} from 'node:child_process';
+const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
+const PORT=8797,B='http://127.0.0.1:'+PORT,TOK='/tmp/aspeto-tokens.json';
+const kp=await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']);
+const pub=Buffer.from(await crypto.subtle.exportKey('raw',kp.publicKey)).toString('base64');
+const srv=spawn('node',[new URL('servidor.mjs',import.meta.url).pathname],{env:{...process.env,PORT:String(PORT),SEED:'1',PONTE_PUBLIC_KEY:pub,TOKENS:TOK},stdio:['ignore','pipe','inherit']});
+await new Promise(r=>srv.stdout.on('data',d=>String(d).includes('pronto')&&r()));
+const T=JSON.parse(fs.readFileSync(TOK));
+const sign=async(method,host,path)=>{const ts=String(Date.now());return {'X-Ponte-Ts':ts,'X-Salao-Host':host,'X-Ponte-Sig':Buffer.from(await crypto.subtle.sign({name:'Ed25519'},kp.privateKey,new TextEncoder().encode([ts,method,host,path].join('\n')))).toString('base64')}};
+const via=async(host,path,extra={})=>fetch(B+path,{redirect:'manual',headers:{...await sign('GET',host,path),...extra}});
+try{
+ // A página da Marisa antes desta alteração (commit anterior), tal como estava.
+ const antes=execSync('git show d966b10:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
+ const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));return JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''))};
+ const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML');
+ let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
+ r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('FP Aesthetic')&&!/Marisa/.test(h),'entrada da Flávia com o nome dela');
+ const cfg=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/salao/config.json')).json();
+ const st=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/office/state.json')).json();
+ const mid=Object.keys(cfg.salons).find(k=>cfg.salons[k].host==='marisa.taskio.ch'),fid=Object.keys(cfg.salons).find(k=>cfg.salons[k].host==='flaviapereira.taskio.ch');
+ ok(mid&&fid&&mid!==fid&&st.clients[fid]?.name==='Flávia Pereira Aesthetic'&&st.clients[fid].town==='Wetzikon','«Flávia Pereira Aesthetic» criada nos clientes e ligada a flaviapereira.taskio.ch');
+ ok(cfg.seeded.includes('flavia-2026-12-07')&&cfg.seeded.includes('marisa-2026-12-07b'),'arranques marcados (não se repetem)');
+ const office={Cookie:'CF_Authorization='+T.carlos};
+ r=await fetch(B+'/salao?empresa='+mid,{headers:office});ok(await r.text()===marisaHTML,'app da Marisa exatamente igual à de antes');
+ r=await fetch(B+'/salao?empresa='+fid,{headers:office});h=await r.text();
+ ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
+ ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
+ ok(h.split('</script>').length===marisaHTML.split('</script>').length,'mesmos scripts (só mudam textos e cores)');
+ const code=process.env.FLAVIA_CODIGO;
+ if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303,'código da Flávia entra');
+  const ck=(r.headers.get('set-cookie')||'').split(';')[0];r=await via('flaviapereira.taskio.ch','/salao',{Cookie:ck});h=await r.text();ok(h.includes('Microblading'),'pelo endereço dela abre a app dela');
+  r=await via('marisa.taskio.ch','/salao/entrar?k='+code);ok(r.status!==303,'o código da Flávia não entra na da Marisa');
+  r=await via('flaviapereira.taskio.ch','/salao/manifest.webmanifest');const mf=await r.json();ok(mf.name==='FP Aesthetic'&&mf.icons[0].src.includes('v=flavia'),'ícone/manifest com o nome dela');
+  r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');ok((await r.json()).name==='Marisa Kosmetikerin','manifest da Marisa igual');
+  if(process.env.SHOTS){
+   const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
+   const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();
+   await c.route('https://flaviapereira.taskio.ch/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
+    const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
+    await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
+   fs.mkdirSync(process.env.SHOTS,{recursive:true});
+   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes']]){await p.goto('https://flaviapereira.taskio.ch/salao'+hash);await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
+   await b.close()}
+ }
+}finally{srv.kill()}
