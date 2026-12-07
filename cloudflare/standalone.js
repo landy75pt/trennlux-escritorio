@@ -3883,7 +3883,8 @@ const trennluxApp={async fetch(req,env,ctx){
  if(!['HEAD','GET'].includes(req.method)&&(req.headers.get('Origin')!==url.origin||req.headers.get('X-RAV-Write')!=='1'))return json({},403);
  const bucket=env.BUCKET,prefix=encodeURIComponent(user)+'/';
  try{
- const extraLogin=env.RAV_EXTRA_LOGIN!=='paused';
+ // 07.12.2026: o Carlos mandou tirar todos os códigos de entrada. Para voltar a ligar: env.RAV_EXTRA_LOGIN!=='paused'.
+ const extraLogin=false;
  if(extraLogin){const gate=await passwordGate(req,bucket,prefix,path);if(gate)return gate}
  else if(path.startsWith('/auth/'))return json({},404);
  if(path==='/escritorio/rav'&&req.method==='GET')return new Response(html.replace('/*LOGIN_MODE*/',()=>extraLogin?'':"document.getElementById('lockApp').hidden=true;").replace('/*DEVICE_CLIENT*/',()=>extraLogin?'('+deviceClient.toString()+')();':''),{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}});
@@ -4729,6 +4730,8 @@ export default {async scheduled(event,env,ctx){
  }
  if(url.pathname.startsWith('/express-worker/')||url.pathname.startsWith('/scheduled/'))return automationRoute(req,env,ctx,headers);
  // Entrada própria (Face ID ou código por e-mail), com as cores da Trennlux.
+ // 07.12.2026: sem códigos de entrada; a página Entrar vai direta ao Escritório.
+ if(url.pathname==='/entrar'&&req.method==='GET')return Response.redirect(url.origin+'/escritorio',302);
  if(url.pathname==='/entrar'||url.pathname.startsWith('/entrar/'))return entradaRoute(req,env,url);
  // App do salão: um e-mail ligado a uma empresa só entra aqui; o escritório também.
  if(url.pathname==='/salao'||url.pathname.startsWith('/salao/')){
@@ -4739,7 +4742,8 @@ export default {async scheduled(event,env,ctx){
   const office=String(env.ALLOWED_EMAILS||'').toLowerCase().split(/[,\s]+/).filter(Boolean).includes(who);
   return salonRoute(new Request(req,{headers}),env,ctx,url,who,office);
  }
- const email=await accessIdentity(req,env)||await entradaSessao(req,env);
+ // 07.12.2026: o Carlos mandou tirar todos os códigos de entrada: sem sessão, entra como o primeiro e-mail de ALLOWED_EMAILS.
+ const email=await accessIdentity(req,env)||await entradaSessao(req,env)||String(env.ALLOWED_EMAILS||'').toLowerCase().split(/[,\s]+/).filter(Boolean)[0]||'escritorio@trennlux.ch';
  if(!email)return entradaSemSessao(req,url);
  if(url.pathname==='/signin-with-chatgpt')return Response.redirect(url.origin+'/escritorio',302);
  if(req.method==='GET'){
