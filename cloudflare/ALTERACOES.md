@@ -88,6 +88,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Acesso: um e-mail ligado em /escritorio/salao só abre /salao da sua empresa (nunca o escritório nem a Express). Precisa também de entrar na política do Cloudflare Access para o caminho /salao.
 - Testado localmente (testes/salao): 38 verificações ponta a ponta com R2 e Access simulados, sem erros na consola.
 
+## 07.12.2026 (fim da manhã) — Currículo: acabamentos pedidos pelo Carlos
+- Saiu a frase do topo («Preenche em português…») e o link «← RAV Assist». No lugar, botão **«Fechar e gravar»**: grava sempre, sem perguntar (rascunho e, com nome, apelido e telefone, o currículo em PDF na ficha) e volta à ficha do cliente.
+- Carta para uma empresa: **«Dirigida a» Firma / Frau / Herr / nada**. Só com Frau ou Herr aparece o apelido da pessoa e a carta é dirigida a ela; com Firma ou nada, «Sehr geehrte Damen und Herren».
+- Testado localmente: `testes/curriculo/e2e.cjs` (15) e `importar.cjs` (29), sem erros.
+
 ## 07.12.2026 (tarde) — Currículo: importar currículo antigo, guardar sozinho, carta espontânea
 - Passo 1 tem **«Importar currículo antigo»**: PDF, scan ou foto (até 4 páginas). O texto dos PDF é lido no servidor; scans e fotos são lidos pela **IA da Cloudflare (Workers AI)**. Os dados entram no formulário: o que já estava preenchido fica, e as diferenças aparecem numa lista com «Usar o do currículo antigo». Empregos, formações e línguas repetidos não entram duas vezes. Depois acrescentam-se as empresas novas no passo 5.
 - `wrangler.toml`: nova ligação `[ai] binding = "AI"` (só acrescentada; nada do que existia mudou).

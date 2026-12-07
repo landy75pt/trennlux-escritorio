@@ -61,6 +61,20 @@ const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
  rec=await R2('trennlux/clients/maria-1');ok(rec.docs.some(d=>d.kind==='Bewerbungsschreiben'),'carta guardada sozinha na ficha');
  const lb=await p.evaluate(async()=>Array.from(await buildLetter()));fs.writeFileSync(S+'carta-espontanea.pdf',Buffer.from(lb));
  await p.locator('#cv-s10').screenshot({path:S+'04-carta.png'});
+ // destinatário: Firma / Frau / Herr / nada
+ await p.check('[name="letter.mode"][value=company]');
+ ok(await p.inputValue('[name="letter.contactSalutation"]')==='Firma'&&await p.locator('[data-show=contact]').isHidden(),'carta dirigida à firma por defeito, sem pessoa');
+ await p.selectOption('[name="letter.contactSalutation"]','Herr');await p.fill('[name="letter.contact"]','Meier');
+ ok(await p.evaluate(()=>letterSalutation())==='Sehr geehrter Herr Meier','com «Herr» a carta é dirigida ao Sr. Meier');
+ await p.selectOption('[name="letter.contactSalutation"]','');
+ ok(await p.evaluate(()=>letterSalutation())==='Sehr geehrte Damen und Herren'&&await p.locator('[data-show=contact]').isHidden(),'com «nada» a saudação é geral');
+ // Fechar e gravar
+ ok(!(await p.locator('.cv-intro, .cv-back').count()),'sem a frase do topo nem o «← RAV Assist»');
+ await p.fill('[name="person.town"]','Zürich');await p.waitForTimeout(300);
+ await p.click('#cvClose');await p.waitForURL('**/escritorio/rav?cliente=maria-1**',{timeout:20000});
+ rec=await R2('trennlux/clients/maria-1');const dr=await R2('trennlux/cv/maria-1.json');
+ ok(rec.docs.filter(d=>d.kind==='Lebenslauf').length===1&&dr.person.town==='Zürich'&&dr.letter.contactSalutation==='','«Fechar e gravar» grava o rascunho e o currículo na ficha e volta à ficha');
+ await p.goto(B+'/escritorio/rav/curriculo?cliente=maria-1');await p.waitForFunction(()=>document.querySelector('[name="person.firstName"]').value==='Maria');
  // pessoa nova: cria cliente sem perguntar
  await p.click('#cvNewPerson');await p.fill('[name="person.firstName"]','Ana');await p.fill('[name="person.lastName"]','Teste Nova');await p.fill('[name="person.phone"]','079 000 00 00');
  await p.click('[data-out=cv][data-do=preview]');await p.waitForFunction(()=>/criado no Escritório/.test(document.querySelector('#cvStatus').textContent),null,{timeout:20000});
