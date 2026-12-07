@@ -212,3 +212,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 07.12.2026 — Ícone da app com «taskio»
 
 - O ícone da app (ecrã do telemóvel, favicon, manifest) tem os dois quadrados mais pequenos e a palavra «taskio» por baixo («task» branco, «io» azul-claro). Endereços do ícone com `?v=taskio2` para o telemóvel ir buscar o novo.
+
+## 07.12.2026 — App do salão: marcação online
+
+- Página pública `<nome>.taskio.ch/salao/marcar` (sem código, PT/DE, cores da Marisa): tratamento → dia → hora livre → nome, telemóvel e consentimento. Só mostra horas livres (nunca nomes). Campo escondido contra robôs; no máximo 10 pedidos por hora por endereço.
+- Cada tratamento tem duração (valores habituais; a Marisa muda em «Marcação online → Duração de cada tratamento»). Horário de abertura editável (por defeito ter–sex 9:00–18:30, sáb 9:00–14:00). «Aceitar pedidos online» liga/desliga a página.
+- Pedidos ficam na agenda como «Por confirmar» (ocupam a hora) e aparecem em «Pedidos novos»: Confirmar (guarda a cliente e abre o WhatsApp com a confirmação) ou Recusar (abre o WhatsApp a propor outra hora).
+- Agenda mostra hora de início e fim; nova marcação tem duração e avisa se sobrepõe outra.
+- Testes em `testes/salao/ponte.cjs` (ajustado também ao Registar que abre com Entradas/Saídas).

@@ -36,7 +36,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await o2.goto('https://ana.taskio.ch/salao/entrar?k='+code);ok(await o2.isVisible('text=Este código não é válido'),'o código da Marisa não abre ana.taskio.ch');
  await o2.goto('https://www.taskio.ch/salao');ok(!(await o2.isVisible('input[name=k]')),'www.taskio.ch não é tratado como app de cliente');await oc2.close();
  // Telemóvel
- const pc=await b.newContext({...devices['iPhone 13'],ignoreHTTPSErrors:true});const m=await pc.newPage();m.on('pageerror',e=>errs.push('app: '+e.message));
+ const pc=await b.newContext({...devices['iPhone 13'],locale:'pt-PT',ignoreHTTPSErrors:true});const m=await pc.newPage();m.on('pageerror',e=>errs.push('app: '+e.message));
  await m.goto(M+'/');ok(m.url()===M+'/salao','marisa.taskio.ch abre /salao');
  ok(await m.isVisible('input[name=k]'),'sem sessão aparece a entrada com código');
  const html=await m.content();ok(!/trennlux/i.test(html),'nenhum «Trennlux» na página de entrada');
@@ -54,7 +54,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await m.screenshot({path:SH+'/22-app-pelo-taskio.png'});
  ok(await m.inputValue('#met')==='twint','forma de pagamento numa lista, TWINT por defeito');
  // Registar uma receita pela ponte
- await m.fill('#valor','42');
+ await m.click('.seg button[data-k=in]');await m.fill('#valor','42');
  const before=Object.keys((await R2('trennlux/salao/'+company+'/state.json'))?.mov||{}).length;
  await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")',{timeout:8000}).catch(()=>{});await m.waitForTimeout(800);
  const st=await R2('trennlux/salao/'+company+'/state.json');
@@ -95,7 +95,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(JSON.stringify(led2).includes('/salao/doc?empresa='+company+'&id='+did),'na Contabilidade Express a linha tem o link da fatura');
  const bad=await m.evaluate(async u=>(await fetch(u,{method:'POST',headers:{'Content-Type':'image/jpeg','X-RAV-Write':'1'},body:'isto não é imagem'})).status,'/salao/doc?id='+did);ok(bad===415,'ficheiro que não é foto nem PDF recusado');
  // Juntar depois, em Movimentos (PDF)
- await m.selectOption('#cat','other');await m.fill('#cato','Formação');await m.fill('#valor','80');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado: CHF 80.00")');
+ await m.click('.seg button[data-k=out]');await m.selectOption('#cat','other');await m.fill('#cato','Formação');await m.fill('#valor','80');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado: CHF 80.00")');
  await m.goto(M+'/salao#movimentos');await m.waitForSelector('#tb [data-doc]');
  const [fc]=await Promise.all([m.waitForEvent('filechooser'),m.click('#tb [data-doc]')]);
  await fc.setFiles({name:'fatura.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF')});
@@ -114,6 +114,37 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(await m.evaluate(()=>[...document.querySelectorAll('#cl option')].some(o=>o.value==='Joana Teste')),'recibo seguinte: Joana aparece nas sugestões');
  await m.fill('#rc','Joana Teste');ok(await m.inputValue('#rt')==='079 111 22 33'&&!(await m.isVisible('#rcl')),'escolher a cliente preenche o telemóvel');
  await m.screenshot({path:SH+'/32-recibo-cliente.png'});await m.click('#mdx');
+ // Marcação online (pública, sem código)
+ const pb=await (await b.newContext({...devices['iPhone 13'],locale:'pt-PT',ignoreHTTPSErrors:true})).newPage();pb.on('pageerror',e=>errs.push('marcar: '+e.message));
+ await pb.goto(M+'/salao/marcar');await pb.waitForSelector('.sv');ok(!(await pb.isVisible('input[name=k]')),'página de marcação abre sem código');
+ ok(!/trennlux/i.test(await pb.content()),'nenhum «Trennlux» na página de marcação');
+ await pb.screenshot({path:SH+'/40-marcar-tratamento.png'});
+ await pb.click('.sv[data-n="Limpeza de pele"]');await pb.waitForSelector('#horas .hr');
+ const dia1=await pb.getAttribute('.day[aria-pressed=true]','data-d');const wd=new Date(dia1+'T12:00').getDay();ok(wd>=2&&wd<=6,'primeiro dia livre é um dia de abertura ('+dia1+')');
+ const hs=await pb.$$eval('#horas .hr',x=>x.map(b=>b.dataset.h));ok(hs[0]==='09:00'&&hs.at(-1)==='17:30','horas livres das 09:00 às 17:30 para 60 min (fecha 18:30)');
+ await pb.screenshot({path:SH+'/41-marcar-hora.png'});
+ await pb.click('#horas .hr[data-h="10:00"]');await pb.waitForSelector('#s3:not([hidden])');
+ await pb.fill('#nome','Rita Online');await pb.fill('#tel','079 555 44 33');await pb.click('#go');ok((await pb.textContent('#err')).includes('aceite'),'sem consentimento não envia');
+ await pb.check('#ok');await pb.screenshot({path:SH+'/42-marcar-dados.png'});await pb.click('#go');await pb.waitForSelector('#s4:not([hidden])');
+ await pb.screenshot({path:SH+'/43-pedido-enviado.png'});
+ let sb=await R2('trennlux/salao/'+company+'/state.json');const pid2=Object.keys(sb.agenda).find(k=>sb.agenda[k].cliente==='Rita Online');
+ ok(pid2&&sb.agenda[pid2].estado==='pedido'&&sb.agenda[pid2].dur===60&&sb.agenda[pid2].hora==='10:00'&&sb.agenda[pid2].preco===65,'pedido guardado: 10:00, 60 min, 65 CHF, por confirmar');
+ const api=async(q,o)=>pb.evaluate(async([q,o])=>{const r=await fetch('/salao/marcar/api'+q,o);return [r.status,await r.text()]},[q,o]);
+ let [st2,tx]=await api('?dia='+dia1+'&servico='+encodeURIComponent('Sobrancelhas'));const hs2=JSON.parse(tx).horas;
+ ok(!hs2.includes('10:00')&&!hs2.includes('10:45')&&hs2.includes('09:45')&&hs2.includes('11:00'),'hora pedida fica ocupada (10:00–11:00)');
+ [st2,tx]=await api('');ok(!/Rita|079 555/.test(tx),'a página pública não mostra nomes nem telemóveis de outras clientes');
+ [st2]=await api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({servico:'Sobrancelhas',data:dia1,hora:'10:30',nome:'Outra',tel:'079 000 00 00',lingua:'pt',consent:true})});ok(st2===409,'não aceita outra marcação em cima');
+ // A Marisa confirma na app
+ await m.goto(M+'/salao#marcacoes');await m.waitForSelector('#ped:not([hidden])');ok((await m.textContent('#pedl')).includes('Rita Online'),'pedido aparece em «Pedidos novos»');
+ await m.evaluate(()=>document.querySelector('#ped').scrollIntoView({block:'start'}));await m.screenshot({path:SH+'/44-pedidos-novos.png'});
+ await m.evaluate(()=>{window._o=[];window.open=u=>{window._o.push(u);return null}});await m.click('[data-pok]');await m.waitForTimeout(300);
+ const wo=await m.evaluate(()=>window._o);ok(/^https:\/\/wa\.me\/41795554433\?text=.*confirmada/.test(decodeURIComponent(wo[0]||'')),'Confirmar abre o WhatsApp da cliente com a confirmação');
+ await m.waitForSelector('#tm:has-text("Marcação confirmada")');sb=await R2('trennlux/salao/'+company+'/state.json');
+ ok(!sb.agenda[pid2].estado&&Object.values(sb.clientes).some(c=>c.nome==='Rita Online'&&c.tel==='079 555 44 33'),'confirmada e cliente guardada na lista');
+ // Horário e marcação online fechada
+ await m.evaluate(()=>document.querySelector('#mo').scrollIntoView({block:'start'}));await m.click('#moh summary');await m.screenshot({path:SH+'/45-marcacao-online.png'});
+ await m.uncheck('#moon');await m.click('#mosv');await m.waitForSelector('#tm:has-text("guardados")');[st2]=await api('');ok(st2===403,'«Aceitar pedidos online» desligado fecha a página');
+ await m.check('#moon');await m.click('#mosv');await m.waitForSelector('#tm:has-text("guardados")');[st2]=await api('');ok(st2===200,'e volta a abrir');
  // Reabrir (como a app no ecrã) continua ligada
  await m.goto(M+'/salao');ok(!(await m.isVisible('input[name=k]')),'ao reabrir continua ligada');
  // Outro e-mail do Access sem ponte continua a não entrar; pedido direto sem token recusado
