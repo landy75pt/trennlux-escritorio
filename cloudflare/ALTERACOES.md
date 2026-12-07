@@ -98,3 +98,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Pedidos ficam na agenda como «Por confirmar» (ocupam a hora) e aparecem em «Pedidos novos»: Confirmar (guarda a cliente e abre o WhatsApp com a confirmação) ou Recusar (abre o WhatsApp a propor outra hora).
 - Agenda mostra hora de início e fim; nova marcação tem duração e avisa se sobrepõe outra.
 - Testes em `testes/salao/ponte.cjs` (ajustado também ao Registar que abre com Entradas/Saídas).
+
+## 07.12.2026 — Aspeto por empresa; app da Flávia Pereira (FP Aesthetic)
+
+- `salonBrands` (por endereço): nome, logótipo, morada, cores, serviços e recibo de cada cliente. Sem entrada, a página é a de sempre: a Marisa fica exatamente igual (o teste compara com a versão anterior).
+- FP Aesthetic, Wetzikon, em flaviapereira.taskio.ch: as cores e o logótipo da página Setmore dela (areia #e8dac9, creme #ede3ce, preto; monograma FP em Bodoni Moda, «FLÁVIA PEREIRA — AESTHETICS» espaçado), tema claro; 38 serviços da Setmore em 8 categorias.
+- Arranque `salonSeedFlavia`: cria «Flávia Pereira Aesthetic» nos clientes e na Contabilidade, liga-a a flaviapereira.taskio.ch com um código de 6 números (só o SHA-256). Teste: `testes/salao/aspeto.mjs`.
+- Separador «Avaliações» só na app da Flávia: nota 5,0, estrelas por número e as 10 avaliações da Setmore (cópia fixa de 07.12.2026, não se atualiza sozinha).
+- Marcação online da Flávia (flaviapereira.taskio.ch/salao/marcar): o aspeto dela, os serviços dela com as durações e o horário da Setmore (seg/qua 8:30–12, ter/qui/sex 9–19, sáb 8:30–15:30). A da Marisa fica igual.
