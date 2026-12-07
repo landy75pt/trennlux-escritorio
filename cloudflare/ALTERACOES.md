@@ -168,3 +168,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 - Sem «Guardado» no cabeçalho (só aparece texto se faltar a ligação); logotipo maior no telemóvel; mais espaço entre o valor e «Recibo»/«Ver fatura» nos registos de hoje.
 - Recibo: ao escrever o nome aparecem as clientes guardadas (mesma lista das marcações) e os contactos preenchem-se; uma cliente nova fica na lista ao enviar o recibo, se tiver o visto de consentimento.
+
+## 07.12.2026 — Ícone da app com «taskio»
+
+- O ícone da app (ecrã do telemóvel, favicon, manifest) tem os dois quadrados mais pequenos e a palavra «taskio» por baixo («task» branco, «io» azul-claro). Endereços do ícone com `?v=taskio2` para o telemóvel ir buscar o novo.
