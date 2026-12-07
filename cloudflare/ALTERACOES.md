@@ -115,3 +115,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - `/salao` passa a ter fundo preto e grafite com brilhos dourados suaves, cartões e barra de separadores em vidro fosco (desfoque), e dourado do logotipo (#9c8a2e / #cbb45a) só nos destaques: botões principais, escolhas marcadas, somas e separador ativo.
 - Movimentos e Agenda ficam dentro de cartões de vidro; a lista de clientes fica num quadro interior. Barra do telefone e ecrã de arranque da app instalada passam a preto (#0d0d0f).
 - Sem mudanças de funcionamento. Teste `testes/salao` passou por inteiro (39 verificações, sem erros de JavaScript).
+
+## 07.12.2026 — App do salão: entrada Taskio e ajustes
+- Ao abrir `/salao` aparece primeiro o ecrã Taskio (logotipo e azuis Taskio, «Kosmetik by Marisa» por baixo) durante cerca de 1,4 s; tocar salta. Depois entra a app normal. Barra do telefone e arranque da app instalada passam ao azul Taskio (#0f2e50).
+- Cabeçalho maior e logotipo da Marisa mais luminoso (dourado em degradê com brilho).
+- «Paguei»: a despesa escolhe-se numa barra (lista pendente); «Outra despesa» abre o campo «Que despesa é?», obrigatório, que vai para a descrição.
+- «Dinheiro» vem sempre escolhido por defeito, em «Como pagou a cliente» e em «Paguei com», e volta a Dinheiro depois de cada registo.
+- Teste `testes/salao`: novas verificações para Dinheiro por defeito e «Outra despesa»; espera pela empresa escolhida depois de «Empresa criada» (corrida no teste). Tudo `ok`.
+

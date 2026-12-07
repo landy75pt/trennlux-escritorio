@@ -14,6 +14,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await a.goto(B+'/escritorio/salao');await a.waitForSelector('#co option',{state:'attached'});
  ok(await a.locator('#co').inputValue()!=='','lista de empresas carregada');
  await a.selectOption('#co','__nova');await a.click('#nc');await a.waitForSelector('#msg.ok:has-text("Empresa criada")');
+ await a.waitForFunction(()=>/^[0-9a-f-]{36}$/.test(document.querySelector('#co').value),null,{timeout:5000}).catch(()=>{});
  const company=await a.locator('#co').inputValue();ok(/^[0-9a-f-]{36}$/.test(company),'empresa criada e escolhida: '+company);
  const officeState=await R2('trennlux/office/state.json');ok(officeState.clients[company]?.name&&officeState.clients[company].town==='Zürich','cliente em «Clientes» com morada');
  // 2. Ligar sem e-mail (demo só com o escritório) e encher a demo
@@ -48,11 +49,19 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  await m.selectOption('#trat',{label:'Limpeza de pele · 65 CHF'});
  await m.click('#c-met .chip[data-v=twint]');await m.click('#save');await m.waitForSelector('#tm:has-text("Guardado")');
  // despesa em dinheiro
- await m.click('.seg button[data-k=out]');await m.fill('#valor','24.50');await m.click('#c-cat .chip[data-v=mat]');await m.click('#c-via .chip[data-v=cash]');await m.fill('#desc','Lixas');await m.click('#save');await m.waitForSelector('#tm:has-text("24.50")');
+ await m.click('.seg button[data-k=out]');await m.fill('#valor','24.50');await m.selectOption('#cat','mat');await m.click('#c-via .chip[data-v=cash]');await m.fill('#desc','Lixas');await m.click('#save');await m.waitForSelector('#tm:has-text("24.50")');
  led=await R2('trennlux/express/'+company+'/ledger.json');
  const rows2=Object.values(led.projects).flatMap(p=>p.rows);
  ok(rows2.length===19,'os 2 registos novos chegaram logo à Express: '+rows2.length);
  ok(rows2.some(r=>r.cents===2450&&r.soll==='3800'&&r.haben==='1000'&&/Lixas/.test(r.description)),'despesa material 24.50 → 3800 / 1000');
+ // Dinheiro selecionado por defeito; «Outra despesa» pede o que é
+ ok(await m.locator('#c-via .chip[data-v=cash]').getAttribute('aria-pressed')==='true','depois de guardar, «Paguei com» volta a Dinheiro');
+ await m.selectOption('#cat','other');ok(await m.locator('#cato').isVisible(),'«Outra despesa» mostra o campo para escrever');
+ await m.fill('#valor','12');await m.click('#save');await m.waitForSelector('#tm:has-text("Escreva que despesa")');ok(true,'«Outra despesa» sem texto não é guardada');
+ await m.fill('#cato','Toalhas');await m.click('#save');await m.waitForSelector('#tm:has-text("12.00")');
+ led=await R2('trennlux/express/'+company+'/ledger.json');
+ ok(Object.values(led.projects).flatMap(p=>p.rows).some(r=>r.cents===1200&&r.haben==='1000'&&/Toalhas/.test(r.description)),'outra despesa «Toalhas» 12.00 paga em dinheiro chegou à Express');
+ await m.click('.seg button[data-k=in]');ok(await m.locator('#c-met .chip[data-v=cash]').getAttribute('aria-pressed')==='true','«Como pagou a cliente» começa em Dinheiro');
  // marcações: cliente existente (autocompletar) e cliente nova
  await m.goto(B+'/salao?empresa='+company+'#marcacoes');await m.waitForSelector('#ag .ap');
  await m.fill('#an','sofia martins');await m.dispatchEvent('#an','input');
