@@ -92,7 +92,7 @@ const ok=(c,m)=>{if(!c){console.log('FALHOU: '+m);process.exitCode=1}else consol
  ok(Object.values(st.agenda).filter(x=>x.cliente==='Sofia Martins').length===2,'marcação com cliente existente usa o mesmo registo');
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/03-marcacoes.png',fullPage:true});await m.click('nav a[href="#clientes"]');await m.waitForTimeout(300);ok((await m.textContent('#cll')).includes('Carla Nunes'),'separador Clientes mostra a lista');await m.click('nav a[href="#marcacoes"]');await m.waitForTimeout(300);
  // recebido a partir da marcação + recibo
- await m.locator('[data-pay]').first().click();await m.waitForSelector('#v-registar:not([hidden])');await m.evaluate(v=>{const s=document.getElementById('met');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},'cash');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
+ await m.click('nav a[href="#registar"]');await m.waitForSelector('#v-registar:not([hidden])');await m.fill('#valor','40');await m.evaluate(v=>{const s=document.getElementById('met');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))},'cash');await m.click('#save');await m.waitForSelector('#tm:has-text("Registado")');
  await m.locator('#hoje [data-rec]').first().click();await m.waitForSelector('#md.on');await m.waitForTimeout(400);await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/04-recibo.png'});
  st=await R2('trennlux/salao/'+company+'/state.json');ok(Object.values(st.mov).some(x=>/^\d{4}-0001$/.test(x.recibo||'')),'recibo numerado e guardado');
  await m.click('#mdx');await m.goto(B+'/salao?empresa='+company+'#movimentos');await m.waitForSelector('#tb tr');await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/05-movimentos.png'});
