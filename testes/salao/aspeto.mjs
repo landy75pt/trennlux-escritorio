@@ -12,7 +12,7 @@ const sign=async(method,host,path)=>{const ts=String(Date.now());return {'X-Pont
 const via=async(host,path,extra={})=>fetch(B+path,{redirect:'manual',headers:{...await sign('GET',host,path),...extra}});
 try{
  // A página da Marisa antes desta alteração (commit anterior), tal como estava.
- const antes=execSync('git show 994fa5f:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
+ const antes=execSync('git show aa527c0:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
  // 08.12.2026: o ícone passou a «taskio» para todas; nas páginas da Marisa só muda o endereço do ícone (?v=taskio5).
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
@@ -29,7 +29,7 @@ try{
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
  ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
- ok(h.split('</script>').length===marisaHTML.split('</script>').length,'mesmos scripts (só mudam textos e cores)');
+ ok(h.split('</script>').length===marisaHTML.split('</script>').length+1,'mesmos scripts (mais só o das avaliações)');
  r=await via('marisa.taskio.ch','/salao/marcar');ok(await r.text()===marisaBook,'marcação online da Marisa igual à de antes');
  r=await via('flaviapereira.taskio.ch','/salao/marcar');h=await r.text();ok(h.includes('<title>Marcar · FP Aesthetic</title>')&&!/Marisa|Kalkbreite|8003/.test(h),'marcação online da Flávia com o nome e o logótipo dela');
  ok(h.includes('id="avaliacoes"')&&h.includes('class="avtop"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('"m2026-11":"November 2026"'),'marcação online da Flávia com as avaliações (PT/DE)');
@@ -40,6 +40,22 @@ try{
  const code=process.env.FLAVIA_CODIGO;
  if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303,'código da Flávia entra');
   const ck=(r.headers.get('set-cookie')||'').split(';')[0];r=await via('flaviapereira.taskio.ch','/salao',{Cookie:ck});h=await r.text();ok(h.includes('Microblading'),'pelo endereço dela abre a app dela');
+  {// Avaliações novas: a cliente envia na marcação, a Flávia publica na app.
+   const FH='flaviapereira.taskio.ch',post=async(path,body,extra={})=>fetch(B+path,{method:'POST',redirect:'manual',body:JSON.stringify(body),headers:{...await sign('POST',FH,path),'Content-Type':'application/json',Origin:'https://'+FH,...extra}});
+   r=await post('/salao/marcar/avaliar',{estrelas:4,nome:'Joana Teste',texto:'Muito bom <b>atendimento</b>'});ok(r.status===200,'cliente envia uma avaliação');
+   r=await post('/salao/marcar/avaliar',{estrelas:5,nome:'Lena Muster',texto:'Super, danke!'});
+   r=await post('/salao/marcar/avaliar',{estrelas:9,nome:'X'});ok(r.status===400,'avaliação inválida recusada');
+   r=await via(FH,'/salao/marcar/avaliar');ok((await r.json()).avaliacoes.length===0,'por publicar: ainda não aparece às clientes');
+   r=await via(FH,'/salao/api',{Cookie:ck});let av=(await r.json()).avaliacoes;const ids=Object.keys(av);ok(ids.length===2&&Object.values(av).every(x=>x.estado==='nova'),'a Flávia vê as 2 novas na app');
+   const jid=ids.find(i=>av[i].nome==='Lena Muster');r=await post('/salao/api',{col:'avaliacao',op:'pub',id:jid},{Cookie:ck,'X-RAV-Write':'1'});ok(r.status===200,'a Flávia publica uma');
+   r=await via(FH,'/salao/marcar/avaliar');const pubs=(await r.json()).avaliacoes;ok(pubs.length===1&&pubs[0].nome==='Lena Muster'&&!('estado' in pubs[0]),'publicada aparece às clientes');
+   // Entradas e despesas da Flávia vão para a Contabilidade Express dela no escritório (como na Marisa).
+   r=await post('/salao/api',{col:'mov',op:'put',id:'testeflavia1',doc:{tipo:'in',valor:80,data:'2026-12-08',nota:'Lifting de pestanas',criado:new Date().toISOString(),metodo:'twint',rubrica:'serv'}},{Cookie:ck,'X-RAV-Write':'1'});ok(r.status===200,'Flávia regista uma entrada');
+   await new Promise(r=>setTimeout(r,300));let led=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/express/'+fid+'/ledger.json')).json();
+   ok(Object.values(led.projects||{}).some(x=>x.rows.some(y=>Math.abs(Math.abs(y.amount??y.valor??0)-80)<.01||JSON.stringify(y).includes('testeflavia1'))),'a entrada chega à Contabilidade Express da Flávia no escritório');
+   r=await post('/salao/api',{col:'mov',op:'del',id:'testeflavia1'},{Cookie:ck,'X-RAV-Write':'1'});await new Promise(r=>setTimeout(r,300));led=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/express/'+fid+'/ledger.json')).json();
+   ok(!JSON.stringify(led).includes('testeflavia1'),'apagada na app, sai da Express');
+   r=await fetch(B+'/salao/marcar/avaliar',{method:'POST',body:'{}',headers:{...await sign('POST','marisa.taskio.ch','/salao/marcar/avaliar'),Origin:'https://marisa.taskio.ch'}});ok(r.status===404,'Marisa sem avaliações: não há envio')}
   r=await via('marisa.taskio.ch','/salao/entrar?k='+code);ok(r.status!==303,'o código da Flávia não entra na da Marisa');
   r=await via('flaviapereira.taskio.ch','/salao/manifest.webmanifest');const mf=await r.json();ok(mf.name==='FP Aesthetic'&&mf.icons[0].src.includes('v=flavia'),'ícone/manifest com o nome dela');
   {const png=async h=>Buffer.from(await (await via(h,'/salao/icon-180.png')).arrayBuffer()).toString('base64'),svg=async h=>(await via(h,'/salao/icon.svg')).text();
@@ -53,7 +69,7 @@ try{
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
     await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
    fs.mkdirSync(process.env.SHOTS,{recursive:true});
-   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes'],['marcar-publica','__marcar']]){await p.goto(hash==='__marcar'?'https://flaviapereira.taskio.ch/salao/marcar':'https://flaviapereira.taskio.ch/salao'+hash);await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
+   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes'],['marcar-publica','__marcar'],['marcar-avaliar','__avaliar']]){await p.goto(hash.startsWith('__')?'https://flaviapereira.taskio.ch/salao/marcar':'https://flaviapereira.taskio.ch/salao'+hash);if(hash==='__avaliar'){await p.waitForTimeout(1500);await p.click('#avopen');await p.click('.avpick [data-n="5"]');await p.fill('#avnome','Maria');}await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
    await b.close()}
  }
 }finally{srv.kill()}
