@@ -179,3 +179,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 08.12.2026 — Ícones próprios da Flávia e da Marisa
 - Nova regra do Carlos: cada cliente com a sua imagem (a caminho da App Store). O ícone do ecrã principal e do manifest deixa de ser «taskio»: Flávia = versão C (FP + AESTHETICS sobre a areia #ecdac7), Marisa = versão A (lótus e «KOSMETIK by Marisa» em ouro sobre preto). PNG sem transparência em `salonIconCliente`; cor do manifest a de cada uma. Endereços com versão nova (icone6, flavia5, marisa-app2) para o iPhone apanhar o ícone novo.
+
+## 08.12.2026 — Flávia: alemão completo, botão de baixo em pílula, diagnóstico na app instalada
+- DE: grupos e os 38 tratamentos com nome alemão (`de` na ficha da Flávia; a chave da marcação continua a ser o nome português). As avaliações ficam como as clientes as escreveram.
+- Botão fixo «Marcar tratamento»: pílula flutuante centrada acima da barra do iPhone, só aparece depois de passar o botão grande.
+- Recibos da Flávia: no cabeçalho só «Wetzikon – 079 817 99 53» (sem a morada do ateliê, pedido do Carlos).
+- Diagnóstico: além de `?diag`, 5 toques seguidos no logótipo mostram a caixa (serve na app instalada); guarda as últimas aberturas.
