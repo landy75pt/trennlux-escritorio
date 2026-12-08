@@ -144,3 +144,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Botões e escolhas marcadas do modo claro em castanho (degradê #9c846f → #7d6755, letras creme), a pedido do Carlos («muito amarelados»).
 - Entrada da dona passa a ser uma roda dentada discreta no canto (ao lado do ☀), em vez do dedo 2 s no logótipo (pedido do Carlos). Face ID; sem Face ID ativo, a entrada com o código.
 - Avaliações: «Deixar avaliação» passa para o fim da lista, discreto (pedido do Carlos).
+
+## 08.12.2026 — Flávia: «A minha página» com fotos, sem legendas, abertura sempre
+- Caixa: o separador «Avaliações» sai da barra (pedido do Carlos). Um botão ★ no canto (com o número de avaliações novas) abre «A minha página»: aprovar avaliações e **acrescentar/apagar fotos de trabalhos** (do telemóvel, reduzidas a 1600 px). As fotos dela aparecem primeiro na galeria «Trabalhos» das clientes. Guardadas no R2 em salao/<empresa>/fotos/, lista em st.fotos (máx. 60); públicas em /salao/fotos/f….jpg só no endereço dela.
+- Galeria sem legendas (pedido do Carlos).
+- Abertura animada sempre que se abre a app (não só a primeira vez do dia); ao voltar da caixa na mesma sessão não se repete.
+- Teste `testes/salao/aspeto.mjs` ok (foto-teste.jpg para o envio de fotos).
