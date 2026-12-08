@@ -102,3 +102,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## Marcação online: passos no iPhone (Safari)
 - Página /salao/marcar: troca de passo mais robusta no Safari do iPhone (sem desfoque de vidro nos cartões, sem fundo fixo, salto imediato para o topo, sem abrir o teclado sozinho no passo 3).
 - App do salão no computador: os quatro separadores (Registar, Movimentos, Agenda, Clientes) com o mesmo tamanho, a toda a largura e com espaço; totais Hoje/Semana/Mês sem cortar em ecrãs médios. Telemóvel igual.
+- App do salão: modo claro «Marfim» (creme e dourado) e modo escuro com menos vidro (cartões quase opacos). Segue o modo do telemóvel/computador; botão ☀ no canto para trocar (fica guardado no aparelho).
