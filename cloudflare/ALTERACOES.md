@@ -114,3 +114,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 08.12.2026 — Marcação online da Flávia com as avaliações
 
 - Em flaviapereira.taskio.ch/salao/marcar: resumo «★★★★★ 5,0 · 10 avaliações» por baixo do cabeçalho e, depois da lista de tratamentos, as avaliações (nota, estrelas por número, textos), em PT/DE. Só no passo 1. A Marisa não tem avaliações e fica igual.
+
+## 08.12.2026 — Avaliações novas das clientes (Flávia)
+
+- Na marcação online, «Deixar avaliação»: estrelas (1–5), nome e comentário (PT/DE). Fica «nova» até a Flávia tocar em «Publicar» no separador Avaliações da app (ou «Apagar»); só as publicadas aparecem às clientes, junto às 10 da Setmore, e a nota e as barras contam com todas. Máx. 5 por hora e 30 por publicar. `POST/GET /salao/marcar/avaliar`; na app `col:'avaliacao'` (pub/del). Teste: `testes/salao/aspeto.mjs`.
