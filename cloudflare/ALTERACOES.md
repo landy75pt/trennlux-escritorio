@@ -2,6 +2,14 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 08.12.2026 — Flávia: revisão completa antes da apresentação
+
+- Tirada a caixa de diagnóstico (já não aparece com 5 toques no logótipo nem com `?diag`); a abertura deixa de guardar o registo `diaglog`.
+- Entrada da dona (`/salao/caixa` sem sessão) com a cara da Flávia (`salonAppLogin`): areia #ecdac7 e preto #040301, logótipo FP, PT/DE, claro/escuro igual à página, «Voltar à página». Sem nada de Taskio azul. O botão «Entrar com Face ID» só aparece no telemóvel onde foi ativado. A Marisa (`propria`) fica com a entrada de antes.
+- A língua escolhida na página fica guardada no telemóvel (`lingua`), e a entrada da dona abre na mesma língua.
+- Corrigido: depois de escolher um tratamento e voltar ao Início, a barra «Total a pagar» ficava por cima da página e «Ver avaliações» não levava às avaliações.
+- Novo teste `testes/salao/percurso.mjs`: percurso completo num telemóvel limpo (claro/escuro × PT/DE), com uma captura por ecrã.
+
 ## 08.12.2026 — Marisa: revisão de A a Z (sem Taskio na parte dela)
 - Roda dentada → entrada com código: página com o logótipo «Ouro clássico» e as cores dela (claro/escuro), «Entrada da Marisa»; já não aparece o Taskio.
 - Caixa (app única): sem o ecrã Taskio ao abrir (só marcas próprias com app; as pétalas mantêm-se).

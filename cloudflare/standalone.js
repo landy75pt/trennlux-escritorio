@@ -4433,8 +4433,47 @@ async function salonFaceNew(o){const c=await navigator.credentials.create({publi
  const res=await fetch("/salao/chave/registo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id,clientDataJSON:fpE(c.response.clientDataJSON),attestationObject:fpE(c.response.attestationObject)})});
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"")}`;
 // Entrada discreta (/salao/caixa sem sessão): a página do código, com «Entrar com Face ID» por cima só no telemóvel onde foi ativado (localStorage fidok).
+// Entrada da dona na app única (08.12.2026, pedido do Carlos): com a cara da empresa (areia e preto, FP), em PT e DE, claro/escuro como a página.
+// O botão «Entrar com Face ID» só aparece no telemóvel onde ela o ativou (localStorage fidok) e se a empresa tiver chaves.
+function salonAppLogin(b,host,err,face){
+ const T={pt:{t:'Entrada reservada',l:'Código de acesso',ph:'6 números',e:'Entrar',v:'Voltar à página',f:'Entrar com Face ID',o:'ou com o código',x:'Não foi possível. Use o código.'},
+  de:{t:'Geschützter Bereich',l:'Zugangscode',ph:'6 Ziffern',e:'Anmelden',v:'Zurück zur Seite',f:'Mit Face ID anmelden',o:'oder mit dem Code',x:'Das hat nicht geklappt. Bitte den Code verwenden.'}};
+ const ERR={'Este código não é válido. Confirme-o ou peça um novo.':'Dieser Code ist ungültig. Bitte prüfen oder einen neuen anfordern.','Demasiadas tentativas. Tente de novo daqui a 15 minutos.':'Zu viele Versuche. Bitte in 15 Minuten erneut versuchen.','Abra a app pelo endereço dela e tente de novo.':'Bitte die App über ihre Adresse öffnen und erneut versuchen.'};
+ const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return '<!DOCTYPE html>\n<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+esc(b.nome)+'</title>\n'+
+ '<link rel="manifest" href="/salao/manifest.webmanifest"><link rel="apple-touch-icon" href="/salao/icon-180.png?v='+b.v+'"><link rel="icon" href="/salao/icon-180.png?v='+b.v+'">\n'+
+ '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="'+esc(b.curto)+'"><meta name="theme-color" content="'+b.tema.claro+'">\n'+
+ '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">\n'+
+ '<script>{let t=null;try{t=localStorage.getItem("tema")}catch(e){}if(t!=="claro"&&t!=="escuro")t=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";document.documentElement.dataset.tema=t;'+
+ 'document.querySelector("meta[name=theme-color]").content=t==="claro"?"'+b.tema.claro+'":"'+b.tema.escuro+'"}</script>\n'+
+ '<style>*{box-sizing:border-box}html{--bg:#ecdac7;--ink:#040301;--mut:#5f5548;--card:rgba(255,255,255,.45);--line:rgba(4,3,1,.18);--btn:#040301;--btnt:#ecdac7;--fld:rgba(255,255,255,.75);--erro:#9b2c1f;background:var(--bg)}'+
+ 'html[data-tema=escuro]{--bg:#040301;--ink:#ecdac7;--mut:#b5a894;--card:rgba(236,218,199,.06);--line:rgba(236,218,199,.2);--btn:#ecdac7;--btnt:#040301;--fld:rgba(0,0,0,.35);--erro:#ffb4a8}'+
+ 'body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;font:17px/1.45 Jost,-apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg);padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom))}'+
+ '.c{width:100%;max-width:380px;text-align:center}.mono svg{display:block;margin:0 auto 18px;width:190px;height:auto}.mono text,.mono rect{fill:var(--ink)}'+
+ 'h1{font:400 26px/1.2 "Bodoni Moda",Didot,serif;margin:0 0 22px}'+
+ 'form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:left}'+
+ 'label{display:block;font-size:15px;color:var(--mut);margin-bottom:8px}input{width:100%;font:600 22px ui-monospace,Menlo,monospace;letter-spacing:6px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--fld);color:var(--ink);text-align:center;-webkit-appearance:none}'+
+ 'input::placeholder{letter-spacing:1px;font:400 17px Jost,sans-serif;color:var(--mut)}input:focus{outline:2px solid var(--ink);outline-offset:1px}'+
+ 'button{width:100%;margin-top:14px;font:600 17px Jost,sans-serif;letter-spacing:.04em;padding:15px;border:0;border-radius:999px;background:var(--btn);color:var(--btnt);cursor:pointer;min-height:52px}'+
+ '.fid{margin:0 0 6px}.ou{color:var(--mut);font-size:15px;margin:10px 0 14px}.e{color:var(--erro);min-height:1.4em;margin:12px 0 0;font-size:15px;text-align:center}'+
+ '.bar{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.bar a{color:var(--ink);font-size:15px;text-decoration:none;border-bottom:1px solid var(--line);padding:6px 0}'+
+ '.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.lang button{width:auto;margin:0;min-height:36px;padding:6px 14px;border-radius:0;background:none;color:var(--ink);font-size:14px}.lang button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}</style></head>\n'+
+ '<body><main class="c"><div class="mono">'+b.logo+'</div><h1 data-t="t"><h1 data-t="t">'+T.pt.t+'</h1>\n'+
+ (face?'<div id="fidw" hidden><button type="button" id="fid" class="fid" data-t="f">'+T.pt.f+'</button><p class="ou" data-t="o">'+T.pt.o+'</p></div>\n':'')+
+ '<form method="post" action="/salao/entrar"><label for="k" data-t="l">'+T.pt.l+'</label><input id="k" name="k" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" placeholder="'+T.pt.ph+'" maxlength="19" required><button data-t="e">'+T.pt.e+'</button><p class="e" id="err">'+esc(err)+'</p></form>\n'+
+ '<div class="bar"><a href="/salao" data-t="v">← '+T.pt.v+'</a><div class="lang" role="group" aria-label="Língua / Sprache"><button type="button" data-l="pt" aria-pressed="true">PT</button><button type="button" data-l="de" aria-pressed="false">DE</button></div></div></main>\n'+
+ '<script>'+(face?salonFaceJS:'')+'\n{const T='+JSON.stringify(T)+',ERR='+JSON.stringify(ERR)+',e=document.getElementById("err"),e0=e.textContent;let L="pt";'+
+ 'const lang=l=>{L=l;document.documentElement.lang=l;document.querySelectorAll("[data-t]").forEach(x=>x.textContent=(x.dataset.t==="v"?"← ":"")+T[l][x.dataset.t]);document.getElementById("k").placeholder=T[l].ph;'+
+ 'document.querySelectorAll(".lang button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.l===l));if(e.textContent===e0)e.textContent=l==="de"&&ERR[e0]||e0};'+
+ 'let s=null;try{s=localStorage.getItem("lingua")}catch(x){}lang(s==="de"||s==="pt"?s:/^de/i.test(navigator.language||"")?"de":"pt");'+
+ 'document.querySelector(".lang").onclick=ev=>{const x=ev.target.closest("button");if(!x)return;lang(x.dataset.l);try{localStorage.setItem("lingua",x.dataset.l)}catch(y){}};'+
+ (face?'try{if(localStorage.getItem("fidok"))document.getElementById("fidw").hidden=false}catch(x){}let o=null;const b=document.getElementById("fid");salonFaceOpts().then(x=>o=x);'+
+ 'b.onclick=async()=>{b.disabled=true;e.textContent="";try{if(!o)o=await salonFaceOpts();if(!o)throw Error("");await salonFaceGet(o)}catch(x){o=null;salonFaceOpts().then(y=>o=y);e.textContent=T[L].x}finally{b.disabled=false}};':'')+
+ '}</script></body></html>';
+}
 async function salonCaixaLogin(env,host,brand,err){
  const {cfg}=await salonConfig(env.BUCKET,salonPrefix(env)),v=Object.values(cfg.salons||{}).find(x=>x.host===host),face=(v?.passkeys||[]).length>0;
+ if(brand?.app&&!brand.propria)return salonAppLogin(brand,host,err,face);
  let h=salonPageFor(brand,true).replace('__ERR__',err);
  if(face)h=h.replace('<form method="post"','<div id="fidw" hidden><button type="button" id="fid" class="fid">Entrar com Face ID</button><p class="ou">ou com o código</p></div>\n<form method="post"').replace('</style>','.fid{width:100%;font:inherit;font-weight:700;font-size:18px;padding:16px;border:0;border-radius:14px;background:#fff;color:#0f2e50;margin:0 0 14px}.ou{color:#b6cde0;font-size:15px;margin:0 0 12px}</style>')
   .replace('</body>','<script>'+salonFaceJS+'\n{try{if(localStorage.getItem("fidok"))document.getElementById("fidw").hidden=false}catch(x){}let o=null;const b=document.getElementById("fid"),e=document.querySelector(".e");salonFaceOpts().then(x=>o=x);\n b.onclick=async()=>{b.disabled=true;e.textContent="";try{if(!o)o=await salonFaceOpts();await salonFaceGet(o)}catch(x){o=null;salonFaceOpts().then(y=>o=y);e.textContent=x&&x.message||"Não foi possível. Use o código."}finally{b.disabled=false}}}</script></body>');
@@ -5042,7 +5081,7 @@ function salonBookApp(b){
  const abre='<div id="abre" hidden aria-hidden="true"><svg viewBox="44 4 152 124"><text x="104" y="98" text-anchor="middle">F</text><text x="140" y="114" text-anchor="middle">P</text></svg><div class="abn">'+nome+'</div><i class="abr"></i><div class="abs">AESTHETICS</div></div>\n'+
   '<script>{const a=document.getElementById("abre");let t=0,saiu=0,teste="";try{teste=sessionStorage.getItem("abertura")||""}catch(e){}\n'+
   ' const fim=()=>{if(a.hidden||a.classList.contains("fim"))return;clearTimeout(t);a.classList.add("fim");setTimeout(()=>{a.hidden=true;a.classList.remove("on","fim")},650)};a.addEventListener("click",fim);\n'+
-  ' const play=()=>{window.__ab=(window.__ab||0)+1;try{const L=JSON.parse(localStorage.getItem("diaglog")||"[]");L.push(new Date().toTimeString().slice(0,8)+" "+(document.hidden?"oculta":"visível"));localStorage.setItem("diaglog",JSON.stringify(L.slice(-6)))}catch(e){}if(teste==="sem")return;clearTimeout(t);a.classList.remove("on","fim");a.hidden=false;void a.offsetWidth;\n'+
+  ' const play=()=>{window.__ab=(window.__ab||0)+1;if(teste==="sem")return;clearTimeout(t);a.classList.remove("on","fim");a.hidden=false;void a.offsetWidth;\n'+
   '  const go=()=>{a.classList.add("on");t=setTimeout(fim,3500)};(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,700))]):Promise.resolve()).then(go)};\n'+
   ' let interno=false;try{const r=document.referrer?new URL(document.referrer):null;interno=!!r&&r.origin===location.origin&&r.pathname!==location.pathname}catch(e){}\n'+
   ' if(!interno)play();\n'+
@@ -5051,8 +5090,12 @@ function salonBookApp(b){
  // só aparece depois de passar o botão grande do topo.
  const pilula='<style>.mbar{left:50%;right:auto;width:min(72vw,280px);padding:0;bottom:calc(16px + env(safe-area-inset-bottom));background:none!important;opacity:0;pointer-events:none;'+
   '-webkit-transform:translate(-50%,140%);transform:translate(-50%,140%);transition:transform .35s ease,opacity .3s ease}.mbar.vis{opacity:1;pointer-events:auto;-webkit-transform:translate(-50%,0);transform:translate(-50%,0)}'+
-  '.mbar .btn{border-radius:999px;min-height:52px;padding:14px 24px;font-size:17px;box-shadow:0 10px 26px rgba(40,30,20,.28),0 2px 6px rgba(40,30,20,.18)}</style>\n'+
-  '<script>{const m=document.querySelector(".mbar"),g=document.querySelector("#info .btn.big");if(m&&g){const f=()=>m.classList.toggle("vis",g.getBoundingClientRect().bottom<0);addEventListener("scroll",f,{passive:true});addEventListener("resize",f);f()}}</script>\n';
+  '.mbar .btn{border-radius:999px;min-height:52px;padding:14px 24px;font-size:17px;box-shadow:0 10px 26px rgba(40,30,20,.28),0 2px 6px rgba(40,30,20,.18)}body.mi #tbar{display:none!important}body.mi #avaliacoes{display:block!important}</style>\n'+
+  '<script>{const m=document.querySelector(".mbar"),g=document.querySelector("#info .btn.big");if(m&&g){const f=()=>m.classList.toggle("vis",g.getBoundingClientRect().bottom<0);addEventListener("scroll",f,{passive:true});addEventListener("resize",f);f()}}</script>\n'+
+  // «Ver avaliações» vai sempre às avaliações (também depois de começar uma marcação).
+  '<script>document.addEventListener("click",e=>{const a=e.target.closest("a.avtop");if(!a)return;e.preventDefault();const t=document.querySelector(".tabs [data-v=info]");if(t&&!document.body.classList.contains("mi"))t.click();setTimeout(()=>{const v=document.getElementById("avaliacoes");if(v)v.scrollIntoView({block:"start"})},80)})</script>\n'+
+  // A língua escolhida fica guardada neste telemóvel (a entrada da dona abre na mesma língua).
+  '<script>{const g=document.querySelector(".lang");if(g){let s=null;try{s=localStorage.getItem("lingua")}catch(e){}if((s==="pt"||s==="de")&&document.documentElement.lang!==s){const x=g.querySelector(\'[data-l="\'+s+\'"]\');if(x)x.click()}g.addEventListener("click",e=>{const x=e.target.closest("button");if(x)try{localStorage.setItem("lingua",x.dataset.l)}catch(y){}})}}</script>\n';
  const acss='<style>#abre{position:fixed;inset:0;z-index:100;background:#ecdac7;color:#040301;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,transform .6s ease;cursor:pointer}#abre[hidden]{display:none}#abre.fim{opacity:0;transform:translateY(-14px);pointer-events:none}'+
   '#abre svg{width:min(44vw,210px);overflow:visible}#abre text{font-family:"Bodoni Moda",Didot,serif;font-size:104px;font-weight:500;fill:rgba(4,3,1,0);stroke:#040301;stroke-width:1.1;stroke-dasharray:700;stroke-dashoffset:700}'+
   '#abre.on text{animation:abd 1.15s cubic-bezier(.65,0,.35,1) forwards,abf .55s .75s ease forwards}#abre.on text+text{animation-delay:.18s,.9s}@keyframes abd{to{stroke-dashoffset:0}}@keyframes abf{to{fill:rgba(4,3,1,1);stroke-width:0}}'+
@@ -5061,13 +5104,8 @@ function salonBookApp(b){
   '.abs{font:500 clamp(10px,2.6vw,11.5px)/1 Jost,sans-serif;letter-spacing:.5em;margin-left:.5em;opacity:0}#abre.on .abs{animation:abl .6s 1.6s ease forwards}'+
   'html[data-tema=escuro] #abre{background:#040301;color:#ecdac7}html[data-tema=escuro] #abre text{stroke:#ecdac7;fill:rgba(236,218,199,0)}html[data-tema=escuro] #abre.on text{animation-name:abd,abf2}@keyframes abf2{to{fill:rgba(236,218,199,1);stroke-width:0}}</style>\n';
  const gear='<button type="button" id="dona" aria-label="Entrar" title="Entrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.6h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.7a7.5 7.5 0 0 1 0 2.2l2 1.7-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.7a7.5 7.5 0 0 1 0-2.2l-2-1.7 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>';
- // Diagnóstico (08.12.2026): só com ?diag no endereço mostra a versão recebida, se a abertura correu e os erros do Safari.
- const diag='<script>window.__err=[];addEventListener("error",e=>window.__err.push((e.message||"erro")+" @"+(e.lineno||"")));addEventListener("unhandledrejection",e=>window.__err.push("promessa: "+(e.reason&&e.reason.message||e.reason)))</script>\n';
- const diagjs='<script>{let n=0,tt=0;const mostra=()=>{const a=document.getElementById("abre"),d=document.createElement("pre");'+
-  'd.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200;background:#fff;color:#000;font:12px/1.4 monospace;padding:10px;border:2px solid #c00;border-radius:8px;white-space:pre-wrap;max-height:45vh;overflow:auto";'+
-  'd.textContent="versão: '+b.v+' (abertura-3b)\\nabertura: "+(a?(window.__ab?"correu "+window.__ab+"x":"NÃO correu")+(a.hidden?" / escondida":" / visível"):"NÃO existe")+"\\napp instalada: "+!!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)+"\\nerros: "+(window.__err.length?window.__err.join(" | "):"nenhum")+"\\n"+"\\núltimas aberturas: "+(localStorage.getItem("diaglog")||"nenhuma")+"\\n"+navigator.userAgent;d.onclick=()=>d.remove();document.body.appendChild(d)};\n if(/[?&]diag/.test(location.search))addEventListener("load",()=>setTimeout(mostra,1500));\n document.addEventListener("click",e=>{if(!e.target.closest(".logo,header svg"))return;clearTimeout(tt);tt=setTimeout(()=>n=0,2500);if(++n>=5){n=0;mostra()}})}</script>\n';
- return [...(b.propria?[]:[['<body>\n','<body>\n'+abre]]),['<div class="tops">','<div class="tops">'+gear],['<link rel="icon"',(b.propria?'':diag)+head+'<link rel="icon"'],['<style id="tcl"',css+(b.propria?'':acss)+'<style id="tcl"'],['<section class="card" id="info">',ban+'<section class="card" id="info">'],
-  ['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+(b.propria?'':pilula+diagjs)+'</body>']];
+ return [...(b.propria?[]:[['<body>\n','<body>\n'+abre]]),['<div class="tops">','<div class="tops">'+gear],['<link rel="icon"',head+'<link rel="icon"'],['<style id="tcl"',css+(b.propria?'':acss)+'<style id="tcl"'],['<section class="card" id="info">',ban+'<section class="card" id="info">'],
+  ['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+(b.propria?'':pilula)+'</body>']];
 }
 // Página pública de marcação (/salao/marcar) com o aspeto da empresa.
 function salonBookPairs(b){
