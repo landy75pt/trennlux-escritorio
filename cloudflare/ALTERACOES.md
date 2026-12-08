@@ -131,3 +131,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Com Face ID ativo, o código guardado no aparelho já não abre a caixa: é preciso Face ID ou escrever o código (sessão de 1 hora, prolonga-se enquanto ela usa). Guarda-se só a chave pública (até 5 aparelhos) em salao/config.json; desafios e sessões no R2 (salao/desafios, salao/sessoes). No máximo 10 falhas por 15 minutos.
 - Só para empresas com `app:true` (Flávia). A Marisa não muda.
 - Teste: `testes/salao/aspeto.mjs` (inclui autenticador virtual do Chromium); `testes/salao/servidor.mjs` passa vários Set-Cookie.
+
+## 08.12.2026 — Flávia: botões mais suaves no modo claro
+- Pedido do Carlos: no modo claro os botões e as escolhas marcadas (Marcar tratamento, Início/Marcar, PT/DE, dia e hora, separador ativo da caixa) deixam de ser pretos e passam a areia em degradê com letras escuras. O modo escuro fica igual. Teste `testes/salao/aspeto.mjs` ok.
