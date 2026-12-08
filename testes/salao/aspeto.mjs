@@ -12,7 +12,7 @@ const sign=async(method,host,path)=>{const ts=String(Date.now());return {'X-Pont
 const via=async(host,path,extra={})=>fetch(B+path,{redirect:'manual',headers:{...await sign('GET',host,path),...extra}});
 try{
  // A página da Marisa antes desta alteração (commit anterior), tal como estava.
- const antes=execSync('git show 882c664:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
+ const antes=execSync('git show 994fa5f:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
  // 08.12.2026: o ícone passou a «taskio» para todas; nas páginas da Marisa só muda o endereço do ícone (?v=taskio5).
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
@@ -32,6 +32,7 @@ try{
  ok(h.split('</script>').length===marisaHTML.split('</script>').length,'mesmos scripts (só mudam textos e cores)');
  r=await via('marisa.taskio.ch','/salao/marcar');ok(await r.text()===marisaBook,'marcação online da Marisa igual à de antes');
  r=await via('flaviapereira.taskio.ch','/salao/marcar');h=await r.text();ok(h.includes('<title>Marcar · FP Aesthetic</title>')&&!/Marisa|Kalkbreite|8003/.test(h),'marcação online da Flávia com o nome e o logótipo dela');
+ ok(h.includes('id="avaliacoes"')&&h.includes('class="avtop"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('"m2026-11":"November 2026"'),'marcação online da Flávia com as avaliações (PT/DE)');
  r=await via('flaviapereira.taskio.ch','/salao/marcar/api');let j=await r.json();const all=j.servicos.flatMap(g=>g[1]);
  ok(all.some(t=>t[0]==='Microblading'&&t[1]===220&&t[2]===120)&&!all.some(t=>t[0]==='Mini-facial')&&JSON.stringify(j.horario[1])==='[["08:30","12:00"]]'&&j.horario[0].length===0,'marcação da Flávia: serviços, durações e horário da Setmore');
  const d=j.dias[1];r=await via('flaviapereira.taskio.ch','/salao/marcar/api?dia='+d+'&servico='+encodeURIComponent('Lifting de pestanas'));j=await r.json();ok(Array.isArray(j.horas)&&j.horas.length>0,'horas livres para um tratamento dela');
