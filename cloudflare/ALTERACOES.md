@@ -176,3 +176,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Entrada com o código: um pedido sem Origin (ou «null») já não é recusado; recusa só de outro site, e mostra a página do código com aviso em vez de uma página em branco.
 - Página do código: o botão «Entrar com Face ID» só aparece no telemóvel onde o Face ID foi ativado; nos outros só o código.
 - Teste: telemóvel limpo → roda dentada → código escrito → caixa.
+
+## 08.12.2026 — Ícones próprios da Flávia e da Marisa
+- Nova regra do Carlos: cada cliente com a sua imagem (a caminho da App Store). O ícone do ecrã principal e do manifest deixa de ser «taskio»: Flávia = versão C (FP + AESTHETICS sobre a areia #ecdac7), Marisa = versão A (lótus e «KOSMETIK by Marisa» em ouro sobre preto). PNG sem transparência em `salonIconCliente`; cor do manifest a de cada uma. Endereços com versão nova (icone6, flavia5, marisa-app2) para o iPhone apanhar o ícone novo.
