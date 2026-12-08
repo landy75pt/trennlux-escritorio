@@ -47,6 +47,17 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
  if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303&&r.headers.get('location')==='/salao/caixa'&&r.headers.getSetCookie().length===2,'código da Flávia entra (vai para a caixa, com sessão)');
   const cks=r.headers.getSetCookie().map(x=>x.split(';')[0]),ck=cks.find(x=>x.startsWith('salao_k='));r=await via('flaviapereira.taskio.ch','/salao/caixa',{Cookie:ck});h=await r.text();ok(h.includes('Microblading')&&h.includes('id="fidbar"')&&h.includes('id="v-registar"'),'pelo endereço dela, /salao/caixa abre a caixa dela');
   {const f1=await via('flaviapereira.taskio.ch','/salao/fotos/t1842.jpg'),f2=await via('marisa.taskio.ch','/salao/fotos/t1842.jpg'),f3=await via('flaviapereira.taskio.ch','/salao/fotos/t9999.jpg');ok(f1.status===200&&f1.headers.get('content-type')==='image/jpeg'&&(await f1.arrayBuffer()).byteLength>20000&&f2.status!==200&&f3.status!==200,'fotos da Flávia só no endereço dela')}
+  {// Fotos de trabalhos acrescentadas pela Flávia na caixa
+   const jpg=fs.readFileSync(new URL('../../testes/salao/foto-teste.jpg',import.meta.url)),FH='flaviapereira.taskio.ch',P1='/salao/foto?id=fteste12345&legenda='+encodeURIComponent('Lifting <b>novo</b>');
+   let q=await fetch(B+P1,{method:'POST',body:jpg,headers:{...await sign('POST',FH,P1),Cookie:ck,'Content-Type':'image/jpeg','X-RAV-Write':'1',Origin:'https://'+FH}});let jj=await q.json();
+   ok(q.status===200&&jj.fotos?.fteste12345?.legenda==='Lifting bnovo/b','Flávia acrescenta uma foto (legenda limpa)');
+   q=await via(FH,'/salao/marcar/fotos');jj=await q.json();ok(jj.fotos?.[0]?.id==='fteste12345','a foto aparece na lista pública');
+   q=await via(FH,'/salao/fotos/fteste12345.jpg');ok(q.status===200&&(await q.arrayBuffer()).byteLength===jpg.length,'a foto é servida às clientes');
+   q=await via('marisa.taskio.ch','/salao/fotos/fteste12345.jpg');ok(q.status===404,'a foto não aparece no endereço da Marisa');
+   const P0='/salao/foto?id=fteste99999';q=await fetch(B+P0,{method:'POST',body:jpg,headers:{...await sign('POST',FH,P0),'Content-Type':'image/jpeg','X-RAV-Write':'1',Origin:'https://'+FH}});ok(q.status===401,'sem entrar não se acrescentam fotos');
+   const P2='/salao/foto?id=fteste12345';q=await fetch(B+P2,{method:'DELETE',headers:{...await sign('DELETE',FH,P2),Cookie:ck,'X-RAV-Write':'1',Origin:'https://'+FH}});jj=await q.json();
+   q=await via(FH,'/salao/fotos/fteste12345.jpg');ok(!jj.fotos?.fteste12345&&q.status===404,'a Flávia apaga a foto')
+   if(process.env.SHOTS){const P3='/salao/foto?id=fdemo000001';await fetch(B+P3,{method:'POST',body:jpg,headers:{...await sign('POST',FH,P3),Cookie:ck,'Content-Type':'image/jpeg','X-RAV-Write':'1',Origin:'https://'+FH}})}}
   r=await via('marisa.taskio.ch','/salao/caixa');ok(r.status!==200||!(await r.text()).includes('fidbar'),'Marisa não tem /salao/caixa (não mudou)');
   {// Avaliações novas: a cliente envia na marcação, a Flávia publica na app.
    const FH='flaviapereira.taskio.ch',post=async(path,body,extra={})=>fetch(B+path,{method:'POST',redirect:'manual',body:JSON.stringify(body),headers:{...await sign('POST',FH,path),'Content-Type':'application/json',Origin:'https://'+FH,...extra}});
@@ -74,7 +85,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
    const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
    const b=await chromium.launch(),nc=b.newContext.bind(b);
    // A abertura e a saudação só aparecem no teste próprio (abertura:true); nos outros, contam como já vistas hoje.
-   b.newContext=async(o={})=>{const {abertura,...r}=o,cx=await nc(r);if(!abertura)await cx.addInitScript(()=>{const d=new Date(),l=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');try{localStorage.setItem('abertura',d.toISOString().slice(0,10));localStorage.setItem('ola',l)}catch(e){}});return cx};
+   b.newContext=async(o={})=>{const {abertura,...r}=o,cx=await nc(r);if(!abertura)await cx.addInitScript(()=>{const d=new Date(),l=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');try{sessionStorage.setItem('abertura','1');localStorage.setItem('ola',l)}catch(e){}});return cx};
    const c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();
    await c.route('https://flaviapereira.taskio.ch/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
@@ -89,8 +100,8 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
     for(const H of ['flaviapereira.taskio.ch','marisa.taskio.ch'])await c3.route('https://'+H+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
      const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,H,path),...(H.startsWith('flavia')?{Cookie:ck}:{})}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
     for(const [n,u] of [['app','https://flaviapereira.taskio.ch/salao/caixa#registar'],['dia','https://flaviapereira.taskio.ch/salao/marcar#marcar'],['marisa-dia','https://marisa.taskio.ch/salao/marcar#marcar'],['site','https://flaviapereira.taskio.ch/salao']]){
-     const p3=await c3.newPage();await p3.goto(u);await p3.evaluate(()=>document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager'));await p3.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth),null,{timeout:8000}).catch(()=>{});if(n.endsWith('dia')){await p3.waitForSelector('#lista .sv');await p3.click('#lista .sv >> nth=2')}await p3.waitForTimeout(2200);
-     ok(await p3.evaluate(()=>document.documentElement.dataset.tema)===tema,tema+': '+n+' segue o telemóvel');
+     const p3=await c3.newPage();await p3.goto(u);await p3.evaluate(()=>document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager'));await p3.waitForTimeout(600);await p3.evaluate(()=>document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager'));await p3.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth),null,{timeout:8000}).catch(()=>{});if(n.endsWith('dia')){await p3.waitForSelector('#lista .sv');await p3.click('#lista .sv >> nth=2')}await p3.waitForTimeout(2200);
+     ok(await p3.evaluate(()=>document.documentElement.dataset.tema)===tema,tema+': '+n+' segue o telemóvel');if(n==='site'){await p3.evaluate(()=>document.querySelector('.gal').scrollIntoView({block:'start'}));await p3.waitForTimeout(400);await p3.screenshot({path:process.env.SHOTS+'/tema-'+tema+'-galeria.png'});await p3.evaluate(()=>scrollTo(0,0))}
      await p3.screenshot({path:process.env.SHOTS+'/tema-'+tema+'-'+n+'.png',fullPage:!n.endsWith('dia')});
      if(n==='site'){await p3.click('#tema');ok(await p3.evaluate(()=>document.documentElement.dataset.tema+localStorage.getItem('tema'))===(tema==='claro'?'escuroescuro':'claroclaro'),tema+': o botão troca e guarda');}
      await p3.close()}
@@ -101,10 +112,10 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
      await c5.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
       const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,FH,path)}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
      const p5=await c5.newPage();await p5.goto('https://'+FH+'/salao');await p5.waitForSelector('#abre.on',{timeout:5000}).catch(()=>{});
-     ok(await p5.isVisible('#abre'),tema+': abertura aparece na primeira vez do dia');
+     ok(await p5.isVisible('#abre'),tema+': abertura aparece ao abrir a app');
      for(const t of [150,500,850,1200,1600,2100])await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-'+String(t).padStart(4,'0')+'.png',timeout:3000}).then(()=>p5.waitForTimeout(t===2100?0:[350,350,350,400,500][[150,500,850,1200,1600].indexOf(t)]));
      await p5.waitForTimeout(2800);ok(!(await p5.$('#abre')),tema+': abertura sai sozinha');await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-fim.png'});
-     await p5.goto('https://'+FH+'/salao');await p5.waitForTimeout(300);ok(!(await p5.$('#abre')),tema+': na segunda vez do dia já não aparece');
+     await p5.goto('https://'+FH+'/salao');await p5.waitForTimeout(300);ok(!(await p5.$('#abre')),tema+': ao voltar na mesma sessão já não aparece');
      if(tema==='claro'){await c5.unroute('https://'+FH+'/**');await c5.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
        const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,FH,path),Cookie:ck}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
       await p5.goto('https://'+FH+'/salao/caixa');await p5.waitForSelector('#ola:not([hidden])',{timeout:6000}).catch(()=>{});await p5.waitForTimeout(1400);
