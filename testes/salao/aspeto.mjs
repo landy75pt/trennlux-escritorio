@@ -15,6 +15,7 @@ try{
  const antes=execSync('git show 285b042:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
  // 08.12.2026: o ícone passou a «taskio» para todas; nas páginas da Marisa só muda o endereço do ícone (?v=taskio5).
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
+ const marisaAgora=JSON.parse(fs.readFileSync(new URL('../../cloudflare/standalone.js',import.meta.url),'utf8').split('\n').find(x=>x.startsWith('const salonHTML=')).slice(16).replace(/;\s*$/,''));
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
  let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
  r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('id="info"')&&h.includes('rel="manifest"')&&h.includes('id="inst"')&&!h.includes('v-avaliacoes')&&!/Marisa/.test(h),'app única: /salao da Flávia abre a página pública (instalável)');
@@ -26,7 +27,7 @@ try{
  ok(mid&&fid&&mid!==fid&&st.clients[fid]?.name==='Flávia Pereira Aesthetic'&&st.clients[fid].town==='Wetzikon','«Flávia Pereira Aesthetic» criada nos clientes e ligada a flaviapereira.taskio.ch');
  ok(cfg.seeded.includes('flavia-2026-12-07')&&cfg.seeded.includes('marisa-2026-12-07b'),'arranques marcados (não se repetem)');
  const office={Cookie:'CF_Authorization='+T.carlos};
- r=await fetch(B+'/salao?empresa='+mid,{headers:office});ok(await r.text()===marisaHTML,'app da Marisa exatamente igual à de antes');
+ r=await fetch(B+'/salao?empresa='+mid,{headers:office});ok(await r.text()===marisaAgora,'app da Marisa igual à atual (ouro clássico, 08.12)');
  r=await fetch(B+'/salao?empresa='+fid,{headers:office});h=await r.text();
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
