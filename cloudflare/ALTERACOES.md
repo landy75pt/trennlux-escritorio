@@ -124,3 +124,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Marcação (Flávia e Marisa): calendário do mês, horas em 2 colunas e barra fixa com o total, como na Setmore (pedido do Carlos).
 - Claro/escuro (pedido do Carlos, o mesmo sistema da app da Marisa): botão ☀ no canto, segue o modo do telemóvel até se tocar, depois fica guardado no aparelho. Flávia: claro = areia/creme da Setmore; escuro = preto e areia do logótipo (app interna e página pública). Marcação da Marisa: escuro como estava, claro «Marfim». A app interna da Marisa não muda aqui (o claro/escuro dela está no PR 22).
 - Teste: `testes/salao/aspeto.mjs` (46 verificações).
+
+## 08.12.2026 — Flávia: uma só app (página pública + caixa escondida com Face ID)
+- flaviapereira.taskio.ch/salao abre sempre na página pública dela (informação, avaliações, marcação) e é instalável no telemóvel (manifest e ícone; convite discreto com instruções para o iPhone, «Agora não» fica guardado). /salao/marcar continua a funcionar.
+- Entrada escondida: dedo 2 s no logótipo FP → Face ID (passkey/WebAuthn) → caixa em /salao/caixa. Sem Face ID ativo, abre a entrada discreta com o código. Dentro da caixa, tocar no logótipo volta à página pública; convite «Ativar Face ID» neste telemóvel.
+- Com Face ID ativo, o código guardado no aparelho já não abre a caixa: é preciso Face ID ou escrever o código (sessão de 1 hora, prolonga-se enquanto ela usa). Guarda-se só a chave pública (até 5 aparelhos) em salao/config.json; desafios e sessões no R2 (salao/desafios, salao/sessoes). No máximo 10 falhas por 15 minutos.
+- Só para empresas com `app:true` (Flávia). A Marisa não muda.
+- Teste: `testes/salao/aspeto.mjs` (inclui autenticador virtual do Chromium); `testes/salao/servidor.mjs` passa vários Set-Cookie.

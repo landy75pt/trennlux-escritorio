@@ -17,7 +17,9 @@ try{
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
  let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
- r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('FP Aesthetic')&&!/Marisa/.test(h),'entrada da Flávia com o nome dela');
+ r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('id="info"')&&h.includes('rel="manifest"')&&h.includes('id="inst"')&&!h.includes('v-avaliacoes')&&!/Marisa/.test(h),'app única: /salao da Flávia abre a página pública (instalável)');
+ r=await via('flaviapereira.taskio.ch','/salao/caixa');h=await r.text();ok(h.includes('FP Aesthetic')&&h.includes('action="/salao/entrar"')&&!h.includes('id="fid"')&&!/Marisa|Microblading/.test(h),'caixa sem sessão: entrada discreta com o código (sem Face ID ainda)');
+ r=await via('flaviapereira.taskio.ch','/salao/api');ok(r.status===401,'sem código nem Face ID, a API não responde');
  const cfg=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/salao/config.json')).json();
  const st=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/office/state.json')).json();
  const mid=Object.keys(cfg.salons).find(k=>cfg.salons[k].host==='marisa.taskio.ch'),fid=Object.keys(cfg.salons).find(k=>cfg.salons[k].host==='flaviapereira.taskio.ch');
@@ -41,8 +43,9 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e
  const d=j.dias[1];r=await via('flaviapereira.taskio.ch','/salao/marcar/api?dia='+d+'&servico='+encodeURIComponent('Lifting de pestanas'));j=await r.json();ok(Array.isArray(j.horas)&&j.horas.length>0,'horas livres para um tratamento dela');
  r=await via('marisa.taskio.ch','/salao/marcar/api');j=await r.json();ok(j.servicos.flatMap(g=>g[1]).some(t=>t[0]==='Mini-facial'),'marcação da Marisa com os serviços dela');
  const code=process.env.FLAVIA_CODIGO;
- if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303,'código da Flávia entra');
-  const ck=(r.headers.get('set-cookie')||'').split(';')[0];r=await via('flaviapereira.taskio.ch','/salao',{Cookie:ck});h=await r.text();ok(h.includes('Microblading'),'pelo endereço dela abre a app dela');
+ if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303&&r.headers.get('location')==='/salao/caixa'&&r.headers.getSetCookie().length===2,'código da Flávia entra (vai para a caixa, com sessão)');
+  const cks=r.headers.getSetCookie().map(x=>x.split(';')[0]),ck=cks.find(x=>x.startsWith('salao_k='));r=await via('flaviapereira.taskio.ch','/salao/caixa',{Cookie:ck});h=await r.text();ok(h.includes('Microblading')&&h.includes('id="fidbar"')&&h.includes('id="v-registar"'),'pelo endereço dela, /salao/caixa abre a caixa dela');
+  r=await via('marisa.taskio.ch','/salao/caixa');ok(r.status!==200||!(await r.text()).includes('fidbar'),'Marisa não tem /salao/caixa (não mudou)');
   {// Avaliações novas: a cliente envia na marcação, a Flávia publica na app.
    const FH='flaviapereira.taskio.ch',post=async(path,body,extra={})=>fetch(B+path,{method:'POST',redirect:'manual',body:JSON.stringify(body),headers:{...await sign('POST',FH,path),'Content-Type':'application/json',Origin:'https://'+FH,...extra}});
    r=await post('/salao/marcar/avaliar',{estrelas:4,nome:'Joana Teste',texto:'Muito bom <b>atendimento</b>'});ok(r.status===200,'cliente envia uma avaliação');
@@ -72,7 +75,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
     await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
    fs.mkdirSync(process.env.SHOTS,{recursive:true});
-   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes'],['site','__site'],['marcar-publica','__marcar'],['marcar-avaliar','__avaliar']]){await p.goto(hash.startsWith('__')?'https://flaviapereira.taskio.ch/salao/marcar'+(hash==='__marcar'?'#marcar':''):'https://flaviapereira.taskio.ch/salao'+hash);if(hash==='__avaliar'){await p.waitForTimeout(1500);await p.click('#avopen');await p.click('.avpick [data-n="5"]');await p.fill('#avnome','Maria');}await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
+   for(const [n,hash] of [['registar','#registar'],['movimentos','#movimentos'],['agenda','#marcacoes'],['avaliacoes','#avaliacoes'],['site','__site'],['marcar-publica','__marcar'],['marcar-avaliar','__avaliar']]){await p.goto(hash.startsWith('__')?'https://flaviapereira.taskio.ch/salao'+(hash==='__marcar'?'#marcar':''):'https://flaviapereira.taskio.ch/salao/caixa'+hash);if(hash==='__avaliar'){await p.waitForTimeout(1500);await p.click('#avopen');await p.click('.avpick [data-n="5"]');await p.fill('#avnome','Maria');}await p.waitForTimeout(2600);await p.screenshot({path:process.env.SHOTS+'/flavia-'+n+'.png',fullPage:true})}
    for(const H of ['flaviapereira.taskio.ch','marisa.taskio.ch']){await c.route('https://'+H+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
      const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...await sign(m,H,path)}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
     const p2=await c.newPage();await p2.goto('https://'+H+'/salao/marcar#marcar');await p2.waitForSelector('#lista .sv');await p2.click('#lista .sv >> nth=2');await p2.waitForTimeout(1500);await p2.screenshot({path:process.env.SHOTS+'/dia-'+H.split('.')[0]+'.png',fullPage:true})}
@@ -80,13 +83,37 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e
    for(const tema of ['claro','escuro']){const c3=await b.newContext({...devices['iPhone 13'],colorScheme:tema==='claro'?'light':'dark'});
     for(const H of ['flaviapereira.taskio.ch','marisa.taskio.ch'])await c3.route('https://'+H+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
      const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,H,path),...(H.startsWith('flavia')?{Cookie:ck}:{})}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
-    for(const [n,u] of [['app','https://flaviapereira.taskio.ch/salao#registar'],['dia','https://flaviapereira.taskio.ch/salao/marcar#marcar'],['marisa-dia','https://marisa.taskio.ch/salao/marcar#marcar'],['site','https://flaviapereira.taskio.ch/salao/marcar']]){
+    for(const [n,u] of [['app','https://flaviapereira.taskio.ch/salao/caixa#registar'],['dia','https://flaviapereira.taskio.ch/salao/marcar#marcar'],['marisa-dia','https://marisa.taskio.ch/salao/marcar#marcar'],['site','https://flaviapereira.taskio.ch/salao']]){
      const p3=await c3.newPage();await p3.goto(u);if(n.endsWith('dia')){await p3.waitForSelector('#lista .sv');await p3.click('#lista .sv >> nth=2')}await p3.waitForTimeout(2200);
      ok(await p3.evaluate(()=>document.documentElement.dataset.tema)===tema,tema+': '+n+' segue o telemóvel');
      await p3.screenshot({path:process.env.SHOTS+'/tema-'+tema+'-'+n+'.png',fullPage:!n.endsWith('dia')});
      if(n==='site'){await p3.click('#tema');ok(await p3.evaluate(()=>document.documentElement.dataset.tema+localStorage.getItem('tema'))===(tema==='claro'?'escuroescuro':'claroclaro'),tema+': o botão troca e guarda');}
      await p3.close()}
     await c3.close()}
+   {// Face ID (autenticador virtual do Chromium): ativar na caixa, depois entrar com o dedo 2 s no logótipo.
+    const c4=await b.newContext({...devices['iPhone 13']}),jar=new Map([[ck.split('=')[0],ck.split('=')[1]]]),FH='flaviapereira.taskio.ch';
+    await c4.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
+     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,FH,path),Cookie:[...jar].map(([k,v])=>k+'='+v).join('; ')}});
+     for(const sc of res.headers.getSetCookie()){const [kv]=sc.split(';'),i=kv.indexOf('=');jar.set(kv.slice(0,i),kv.slice(i+1))}
+     await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
+    const p4=await c4.newPage(),cdp=await c4.newCDPSession(p4);await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
+    await p4.goto('https://'+FH+'/salao/caixa#registar');await p4.waitForSelector('#fidbar:not([hidden])',{timeout:8000}).catch(()=>{});
+    await p4.waitForTimeout(2200);ok(await p4.isVisible('#fidbar'),'caixa: convite «Entrar com Face ID» aparece');await p4.screenshot({path:process.env.SHOTS+'/face-convite.png'});
+    await p4.click('#fidon');await p4.waitForTimeout(1500);ok(await p4.isHidden('#fidbar'),'Face ID ativado');
+    r=await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/salao/config.json');const pk=(await r.json()).salons[fid].passkeys||[];ok(pk.length===1&&pk[0].jwk&&pk[0].alg===-7,'chave guardada (só a chave pública)');
+    jar.delete('salao_s');await p4.goto('https://'+FH+'/salao/caixa');ok(await p4.isVisible('#fid')&&!(await p4.content()).includes('id="v-registar"'),'com Face ID ativo, só o código guardado já não abre a caixa');
+    await p4.screenshot({path:process.env.SHOTS+'/face-entrada.png'});
+    await p4.goto('https://'+FH+'/salao');await p4.waitForTimeout(800);const bx=await p4.locator('header>svg').boundingBox();
+    await p4.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await p4.mouse.down();await p4.waitForTimeout(600);await p4.mouse.up();await p4.waitForTimeout(800);
+    ok(p4.url().endsWith('/salao'),'toque curto no logótipo não faz nada');
+    await p4.mouse.down();await p4.waitForTimeout(2400);await p4.mouse.up();await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
+    await p4.waitForTimeout(1500);ok(p4.url().endsWith('/salao/caixa')&&(await p4.content()).includes('id="v-registar"'),'dedo 2 s no logótipo → Face ID → caixa');
+    await p4.screenshot({path:process.env.SHOTS+'/face-caixa.png'});
+    await p4.click('header .logo');await p4.waitForTimeout(1200);ok(p4.url().endsWith('/salao')&&await p4.isVisible('#info'),'logótipo na caixa volta à página pública');
+    jar.delete('salao_s');await p4.goto('https://'+FH+'/salao/caixa');await p4.click('#fid');await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
+    ok((await p4.content()).includes('id="v-registar"'),'botão «Entrar com Face ID» da entrada discreta também entra');
+    await c4.close()}
    await b.close()}
  }
 }finally{srv.kill()}

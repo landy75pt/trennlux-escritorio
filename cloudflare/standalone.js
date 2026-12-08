@@ -4311,6 +4311,124 @@ async function salonSeedOne(env,S,rename){
   if(await bucket.put(salonConfigKey(p),JSON.stringify(cfg),{onlyIf:rev?{etagMatches:rev}:{etagDoesNotMatch:'*'}}))return rename?salonSeedRename(env,await salonConfig(bucket,p)):undefined;
  }
 }
+// ---------- App única (08.12.2026, pedido do Carlos): <nome>.taskio.ch abre na página pública; a dona entra por um gesto
+// escondido (dedo 2 s no logótipo) em /salao/caixa, com Face ID (passkey/WebAuthn) ou o código. Só para empresas com `app:true`.
+const salonB64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+ dec:s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((String(s).length+3)%4)),c=>c.charCodeAt(0))};
+// CBOR mínimo (só o que os autenticadores usam: inteiros, bytes, texto, listas, mapas).
+function salonCbor(buf){
+ let i=0;const d=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+ const len=ai=>{if(ai<24)return ai;if(ai===24)return d.getUint8(i++);if(ai===25){const v=d.getUint16(i);i+=2;return v}if(ai===26){const v=d.getUint32(i);i+=4;return v}if(ai===27){const v=Number(d.getBigUint64(i));i+=8;return v}throw Error('cbor')};
+ const item=()=>{const b=d.getUint8(i++),mt=b>>5,ai=b&31;
+  if(mt===0)return len(ai);if(mt===1)return -1-len(ai);
+  if(mt===2){const n=len(ai),v=buf.slice(i,i+n);i+=n;return v}
+  if(mt===3){const n=len(ai),v=new TextDecoder().decode(buf.slice(i,i+n));i+=n;return v}
+  if(mt===4){const n=len(ai),a=[];for(let k=0;k<n;k++)a.push(item());return a}
+  if(mt===5){const n=len(ai),m=new Map();for(let k=0;k<n;k++){const key=item();m.set(key,item())}return m}
+  if(mt===7){if(ai===20)return false;if(ai===21)return true;if(ai===22)return null}
+  throw Error('cbor')};
+ const v=item();return {v,end:i};
+}
+const salonSha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',typeof b==='string'?new TextEncoder().encode(b):b));
+const salonEq=(a,b)=>a.length===b.length&&a.every((x,k)=>x===b[k]);
+// Assinatura ECDSA em DER (WebAuthn) para r||s (WebCrypto).
+function salonDer2Raw(der){let i=2;if(der[1]&0x80)i+=der[1]&0x7f;const rd=()=>{i++;const n=der[i++];let v=der.slice(i,i+n);i+=n;while(v.length>32&&v[0]===0)v=v.slice(1);const o=new Uint8Array(32);o.set(v,32-v.length);return o};const r=rd(),s=rd();const out=new Uint8Array(64);out.set(r);out.set(s,32);return out}
+async function salonChallenge(env,host,kind){const c=salonB64u.enc(crypto.getRandomValues(new Uint8Array(32)));await env.BUCKET.put(salonPrefix(env)+'salao/desafios/'+host+'/'+c+'.json',JSON.stringify({t:Date.now(),kind}));return c}
+async function salonUseChallenge(env,host,c,kind){if(!/^[A-Za-z0-9_-]{43}$/.test(c))return false;const k=salonPrefix(env)+'salao/desafios/'+host+'/'+c+'.json',o=await env.BUCKET.get(k);if(!o)return false;const v=await o.json();await env.BUCKET.delete(k);return v.kind===kind&&Date.now()-v.t<300000}
+async function salonClientData(env,host,cdjB64,type,kind){
+ let cd;try{cd=JSON.parse(new TextDecoder().decode(salonB64u.dec(cdjB64)))}catch{return null}
+ if(cd.type!==type||cd.origin!=='https://'+host||!await salonUseChallenge(env,host,String(cd.challenge||''),kind))return null;return cd}
+function salonAuthData(ad){return {rpIdHash:ad.slice(0,32),flags:ad[32],count:new DataView(ad.buffer,ad.byteOffset+33,4).getUint32(0),rest:ad.slice(37)}}
+async function salonPasskeys(env,company){const {cfg}=await salonConfig(env.BUCKET,salonPrefix(env));return cfg.salons?.[company]?.passkeys||[]}
+// Sessões da parte interna: 1 hora; guardadas no R2 (só o SHA-256 do token).
+const salonSessCookie='salao_s';
+async function salonNewSession(env,company,host,via){const t=salonB64u.enc(crypto.getRandomValues(new Uint8Array(32)));
+ await env.BUCKET.put(salonPrefix(env)+'salao/sessoes/'+salonB64u.enc(await salonSha(t))+'.json',JSON.stringify({company,host,via,exp:Date.now()+3600000}));
+ return salonSessCookie+'='+t+'; Path=/salao; Max-Age=43200; HttpOnly; Secure; SameSite=Lax'}
+async function salonSession(env,req,host){const t=(req.headers.get('Cookie')||'').match(/(?:^|;\s*)salao_s=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];if(!t)return '';
+ const k=salonPrefix(env)+'salao/sessoes/'+salonB64u.enc(await salonSha(t))+'.json',o=await env.BUCKET.get(k);if(!o)return '';const s=await o.json(),now=Date.now();
+ if(s.host!==host||s.exp<=now){if(s.exp<=now)await env.BUCKET.delete(k);return ''}
+ // Enquanto ela usa a app, a sessão vai-se prolongando (1 hora depois do último uso).
+ if(s.exp-now<1800000)await env.BUCKET.put(k,JSON.stringify({...s,exp:now+3600000}));return s.company}
+// Passkeys: registo (já dentro da app, com sessão ou código) e entrada (Face ID).
+async function salonPasskeyRoute(req,env,url,host,noStore,company){
+ const path=url.pathname,p=salonPrefix(env),J=(o,s=200,h={})=>Response.json(o,{status:s,headers:{...noStore,...h}});
+ if(req.method==='POST'&&req.headers.get('Origin')!==url.origin)return J({},403);
+ if(path==='/salao/chave/estado')return J({ativa:company?(await salonPasskeys(env,company)).length>0:false});
+ if(path==='/salao/chave/registo'){
+  if(!company)return J({error:'Entre primeiro com o código.'},401);
+  if(req.method==='GET'){const ks=await salonPasskeys(env,company);return J({challenge:await salonChallenge(env,host,'reg'),rp:{id:host,name:salonBrandFor(host)?.nome||host},user:{id:salonB64u.enc(new TextEncoder().encode(company.slice(0,60))),name:host,displayName:salonBrandFor(host)?.dona||host},
+   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:120000,attestation:'none',excludeCredentials:ks.map(k=>({type:'public-key',id:k.id}))})}
+  let b;try{b=JSON.parse(new TextDecoder().decode(await payrollBytes(req,16384)))}catch{return J({error:'Pedido inválido.'},400)}
+  if(!await salonClientData(env,host,b?.clientDataJSON,'webauthn.create','reg'))return J({error:'Não foi possível ativar. Tente de novo.'},400);
+  let att;try{att=salonCbor(salonB64u.dec(b.attestationObject)).v}catch{return J({error:'Pedido inválido.'},400)}
+  const ad=salonAuthData(att.get('authData'));if(!salonEq(ad.rpIdHash,await salonSha(host))||!(ad.flags&1)||!(ad.flags&4)||!(ad.flags&64))return J({error:'Não foi possível ativar.'},400);
+  const n=(ad.rest[16]<<8)|ad.rest[17],credId=ad.rest.slice(18,18+n),cose=salonCbor(ad.rest.slice(18+n)).v,alg=cose.get(3);
+  let jwk;if(alg===-7&&cose.get(1)===2)jwk={kty:'EC',crv:'P-256',x:salonB64u.enc(cose.get(-2)),y:salonB64u.enc(cose.get(-3))};else if(alg===-257&&cose.get(1)===3)jwk={kty:'RSA',n:salonB64u.enc(cose.get(-1)),e:salonB64u.enc(cose.get(-2)),alg:'RS256'};else return J({error:'Este aparelho não é suportado.'},400);
+  const id=salonB64u.enc(credId);
+  for(let i=0;;i++){const {cfg,rev}=await salonConfig(env.BUCKET,p);const v=cfg.salons?.[company];if(!v)return J({},404);
+   v.passkeys=[...(v.passkeys||[]).filter(k=>k.id!==id),{id,alg,jwk,count:ad.count,at:new Date().toISOString()}].slice(-5);
+   if(await env.BUCKET.put(salonConfigKey(p),JSON.stringify(cfg),{onlyIf:rev?{etagMatches:rev}:{etagDoesNotMatch:'*'}}))break;if(i>=4)return J({error:'Tente de novo.'},409)}
+  return J({ok:true},200,{'Set-Cookie':await salonNewSession(env,company,host,'face')});
+ }
+ if(path==='/salao/chave/entrar'){
+  const {cfg}=await salonConfig(env.BUCKET,p),entry=Object.entries(cfg.salons||{}).find(([,v])=>v.host===host);if(!entry)return J({},404);
+  const [cid,v]=entry,ks=v.passkeys||[];
+  if(req.method==='GET'){if(!ks.length)return J({allowCredentials:[]});return J({challenge:await salonChallenge(env,host,'get'),rpId:host,allowCredentials:ks.map(k=>({type:'public-key',id:k.id})),userVerification:'required',timeout:120000})}
+  // No máximo 10 tentativas falhadas por 15 minutos (como os códigos).
+  const fk=p+'salao/falhas/'+host+'.json',fo=await env.BUCKET.get(fk),f=fo?await fo.json():{n:0,t:0},now=Date.now();
+  if(f.n>=10&&now-f.t<900000)return J({error:'Demasiadas tentativas. Tente de novo daqui a 15 minutos.'},429);
+  const fail=async()=>{await env.BUCKET.put(fk,JSON.stringify(now-f.t<900000?{n:f.n+1,t:f.t}:{n:1,t:now}));return J({error:'Não foi possível confirmar. Use o código.'},403)};
+  let b;try{b=JSON.parse(new TextDecoder().decode(await payrollBytes(req,16384)))}catch{return J({error:'Pedido inválido.'},400)}
+  const k=ks.find(x=>x.id===b?.id);if(!k)return fail();
+  if(!await salonClientData(env,host,b.clientDataJSON,'webauthn.get','get'))return fail();
+  const adb=salonB64u.dec(b.authenticatorData),ad=salonAuthData(adb);if(!salonEq(ad.rpIdHash,await salonSha(host))||!(ad.flags&1)||!(ad.flags&4))return fail();
+  const data=new Uint8Array(adb.length+32);data.set(adb);data.set(await salonSha(salonB64u.dec(b.clientDataJSON)),adb.length);
+  let ok=false;try{const sig=salonB64u.dec(b.signature);
+   if(k.alg===-7){const key=await crypto.subtle.importKey('jwk',k.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,salonDer2Raw(sig),data)}
+   else{const key=await crypto.subtle.importKey('jwk',k.jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);ok=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,sig,data)}}catch{}
+  if(!ok||(k.count&&ad.count&&ad.count<=k.count))return fail();
+  if(ad.count){for(let i=0;i<5;i++){const {cfg:c2,rev}=await salonConfig(env.BUCKET,p);const kk=(c2.salons?.[cid]?.passkeys||[]).find(x=>x.id===k.id);if(!kk)break;kk.count=ad.count;kk.usado=new Date().toISOString();if(await env.BUCKET.put(salonConfigKey(p),JSON.stringify(c2),{onlyIf:{etagMatches:rev}}))break}}
+  return J({ok:true},200,{'Set-Cookie':await salonNewSession(env,cid,host,'face')});
+ }
+ return J({},404);
+}
+
+// No browser: Face ID (entrar) e ativar Face ID; usado na página pública, na entrada discreta e na caixa.
+const salonFaceJS=`function fpB(s){return Uint8Array.from(atob(String(s).replace(/-/g,"+").replace(/_/g,"/")+"===".slice((String(s).length+3)%4)),c=>c.charCodeAt(0))}
+function fpE(b){return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
+async function salonFaceOpts(){try{const r=await fetch("/salao/chave/entrar",{cache:"no-store"});const o=await r.json();return o.allowCredentials&&o.allowCredentials.length?o:null}catch(e){return null}}
+async function salonFaceGet(o){const c=await navigator.credentials.get({publicKey:{challenge:fpB(o.challenge),rpId:o.rpId,allowCredentials:o.allowCredentials.map(x=>({type:"public-key",id:fpB(x.id)})),userVerification:"required",timeout:o.timeout}});
+ const r=c.response,res=await fetch("/salao/chave/entrar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id,clientDataJSON:fpE(r.clientDataJSON),authenticatorData:fpE(r.authenticatorData),signature:fpE(r.signature)})});
+ if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"");location.replace("/salao/caixa")}
+async function salonFaceNew(o){const c=await navigator.credentials.create({publicKey:{...o,challenge:fpB(o.challenge),user:{...o.user,id:fpB(o.user.id)},excludeCredentials:(o.excludeCredentials||[]).map(x=>({type:"public-key",id:fpB(x.id)}))}});
+ const res=await fetch("/salao/chave/registo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id,clientDataJSON:fpE(c.response.clientDataJSON),attestationObject:fpE(c.response.attestationObject)})});
+ if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"")}`;
+// Entrada discreta (/salao/caixa sem sessão): a página do código, com «Entrar com Face ID» por cima quando já está ativo.
+async function salonCaixaLogin(env,host,brand,err){
+ const {cfg}=await salonConfig(env.BUCKET,salonPrefix(env)),v=Object.values(cfg.salons||{}).find(x=>x.host===host),face=(v?.passkeys||[]).length>0;
+ let h=salonPageFor(brand,true).replace('__ERR__',err);
+ if(face)h=h.replace('<form method="post"','<button type="button" id="fid" class="fid">Entrar com Face ID</button><p class="ou">ou com o código</p>\n<form method="post"').replace('</style>','.fid{width:100%;font:inherit;font-weight:700;font-size:18px;padding:16px;border:0;border-radius:14px;background:#fff;color:#0f2e50;margin:0 0 14px}.ou{color:#b6cde0;font-size:15px;margin:0 0 12px}</style>')
+  .replace('</body>','<script>'+salonFaceJS+'\n{let o=null;const b=document.getElementById("fid"),e=document.querySelector(".e");salonFaceOpts().then(x=>o=x);\n b.onclick=async()=>{b.disabled=true;e.textContent="";try{if(!o)o=await salonFaceOpts();await salonFaceGet(o)}catch(x){o=null;salonFaceOpts().then(y=>o=y);e.textContent=x&&x.message||"Não foi possível. Use o código."}finally{b.disabled=false}}}</script></body>');
+ return h;
+}
+// Dentro da caixa (só app única): o logótipo volta à página pública; convite discreto para ativar o Face ID neste aparelho.
+const salonCaixaUI=`<div class="fidbar" id="fidbar" hidden><div><b>Entrar com Face ID</b><span>Da próxima vez, entra só com o Face ID neste telemóvel.</span></div><button type="button" class="btn" id="fidon">Ativar</button><button type="button" class="fidx" id="fidno" aria-label="Agora não">Agora não</button></div>
+<style>header .logo{cursor:pointer}.fidbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--glass2);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);max-width:560px;margin:0 auto}
+.fidbar>div{flex:1 1 220px}.fidbar b{display:block}.fidbar span{font-size:14px;color:var(--mut)}.fidbar .btn{width:auto;margin:0;padding:10px 18px;min-height:44px}.fidx{border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+html[data-tema=claro] .fidbar{background:#fffdf8}html[data-tema=escuro] .fidbar{background:#1f1c18}</style>
+<script>`+salonFaceJS+`
+{document.querySelector("header .logo").addEventListener("click",()=>location.href="/salao");
+ const bar=document.getElementById("fidbar");let o=null;
+ (async()=>{try{if(!window.PublicKeyCredential||localStorage.getItem("fidnao")||!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())return;
+  const s=await (await fetch("/salao/chave/estado",{cache:"no-store"})).json();if(s.ativa&&localStorage.getItem("fidok"))return;
+  o=await (await fetch("/salao/chave/registo",{cache:"no-store"})).json();if(o.challenge)bar.hidden=false}catch(e){}})();
+ document.getElementById("fidno").onclick=()=>{bar.hidden=true;try{localStorage.setItem("fidnao","1")}catch(e){}};
+ document.getElementById("fidon").onclick=async()=>{const b=document.getElementById("fidon");b.disabled=true;
+  try{await salonFaceNew(o);bar.hidden=true;try{localStorage.setItem("fidok","1")}catch(e){}if(typeof toast==="function")toast("Face ID ativado. Da próxima vez, mantém o dedo no logótipo.")}
+  catch(e){try{o=await (await fetch("/salao/chave/registo",{cache:"no-store"})).json()}catch(x){}if(typeof toast==="function")toast(e&&e.message||"Não foi possível ativar o Face ID.")}finally{b.disabled=false}}}
+</script>
+`;
 async function salonBridgeRoute(req,env,ctx,headers){
  await salonSeed(env).catch(()=>{});
  // O endereço que a cliente vê (enviado pela ponte); só os endereços conhecidos.
@@ -4321,6 +4439,9 @@ async function salonBridgeRoute(req,env,ctx,headers){
  const path=url.pathname;
  if(req.method==='GET'&&(path==='/salao/manifest.webmanifest'||path==='/salao/icon.svg'||path==='/salao/icon-512.png'||path==='/salao/icon-180.png'))return salonRoute(new Request(req,{headers}),env,ctx,url,'',false,'');
  if(path==='/salao/marcar'||path==='/salao/marcar/api'||path==='/salao/marcar/avaliar')return salonBookRoute(req,env,url,host,noStore);
+ // App única (marcas com app:true): /salao é a página pública; a parte da dona fica em /salao/caixa.
+ const brand=salonBrandFor(host),app=!!brand?.app,html=(t,s=200)=>new Response(t,{status:s,headers:{'Content-Type':'text/html;charset=utf-8',...noStore,'Referrer-Policy':'same-origin'}});
+ if(app&&req.method==='GET'&&(path==='/salao'||path==='/salao/'))return html(salonBookPageFor(brand));
  if(path==='/salao/entrar'){
   let code=url.searchParams.get('k')||'';
   if(req.method==='POST'){
@@ -4329,15 +4450,26 @@ async function salonBridgeRoute(req,env,ctx,headers){
   }else if(req.method!=='GET')return new Response('',{status:405});
   // Códigos curtos (6 números): no máximo 10 tentativas erradas por 15 minutos em cada endereço.
   const fk=salonPrefix(env)+'salao/falhas/'+host+'.json',fo=await env.BUCKET.get(fk),f=fo?await fo.json():{n:0,t:0},now=Date.now();
-  if(code&&f.n>=10&&now-f.t<900000)return new Response(salonPageFor(salonBrandFor(host),true).replace('__ERR__','Demasiadas tentativas. Tente de novo daqui a 15 minutos.'),{status:429,headers:{'Content-Type':'text/html;charset=utf-8',...noStore}});
+  const erro=async(m,s)=>app?html(await salonCaixaLogin(env,host,brand,m),s):new Response(salonPageFor(brand,true).replace('__ERR__',m),{status:s,headers:{'Content-Type':'text/html;charset=utf-8',...noStore}});
+  if(code&&f.n>=10&&now-f.t<900000)return erro('Demasiadas tentativas. Tente de novo daqui a 15 minutos.',429);
   const company=await salonCompanyForCode(env,code,host);
   if(code&&!company)await env.BUCKET.put(fk,JSON.stringify(now-f.t<900000?{n:f.n+1,t:f.t}:{n:1,t:now}));
-  if(!company)return new Response(salonPageFor(salonBrandFor(host),true).replace('__ERR__',code?'Este código não é válido. Confirme-o ou peça um novo.':''),{status:code?403:200,headers:{'Content-Type':'text/html;charset=utf-8',...noStore}});
-  return new Response(null,{status:303,headers:{Location:'/salao',...noStore,'Set-Cookie':salonCookie+'='+salonCodeNorm(code)+'; Path=/salao; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax'}});
+  if(!company)return erro(code?'Este código não é válido. Confirme-o ou peça um novo.':'',code?403:200);
+  const rh=new Headers({Location:app?'/salao/caixa':'/salao',...noStore});rh.append('Set-Cookie',salonCookie+'='+salonCodeNorm(code)+'; Path=/salao; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax');
+  if(app)rh.append('Set-Cookie',await salonNewSession(env,company,host,'codigo'));
+  return new Response(null,{status:303,headers:rh});
  }
  const code=(req.headers.get('Cookie')||'').match(new RegExp('(?:^|;\\s*)'+salonCookie+'=([A-Z0-9]{16}|\\d{6})(?:;|$)'))?.[1]||'';
- const company=await salonCompanyForCode(env,code,host);
+ let company=await salonCompanyForCode(env,code,host);
+ if(app){
+  // Com o Face ID ativo, o código guardado no aparelho já não chega: é preciso uma sessão (Face ID ou código escrito há pouco).
+  const sess=await salonSession(env,req,host);
+  if(company&&!sess&&(await salonPasskeys(env,company)).length)company='';
+  if(sess)company=sess;
+  if(path.startsWith('/salao/chave/'))return salonPasskeyRoute(req,env,url,host,noStore,company);
+ }
  if(!company){
+  if(req.method==='GET'&&app&&path==='/salao/caixa')return html(await salonCaixaLogin(env,host,brand,''));
   if(req.method==='GET'&&path==='/salao')return new Response(salonPageFor(salonBrandFor(host),true).replace('__ERR__',''),{headers:{'Content-Type':'text/html;charset=utf-8',...noStore}});
   return Response.json({error:'Sessão terminada. Volte a abrir a app.'},{status:401,headers:noStore});
  }
@@ -4359,8 +4491,9 @@ async function salonBridgeRoute(req,env,ctx,headers){
   return Response.json({ok:true},{headers:{...noStore,'Set-Cookie':salonCookie+'='+novo+'; Path=/salao; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax'}});
  }
  const h=new Headers(headers);h.delete('Cookie');h.set('Origin',req.headers.get('Origin')||'');
- const res=await salonRoute(new Request(req,{headers:h}),env,ctx,url,'',false,company);
- if(req.method==='GET'&&path==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI),{status:200,headers:res.headers})}
+ const u2=new URL(url);if(app&&path==='/salao/caixa')u2.pathname='/salao';
+ const res=await salonRoute(new Request(req,{headers:h}),env,ctx,u2,'',false,company);
+ if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI:'')),{status:200,headers:res.headers})}
  return res;
 }
 // Passa todos os registos de um ano para a Express. Refaz as linhas da app a partir dos registos
@@ -4615,7 +4748,7 @@ const salonIconTaskioPng="iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAABWaklEQV
 // Cada «de» tem de existir na página da Marisa; o teste testes/salao/aspeto.mjs confirma-o.
 const salonBrands={
  'flaviapereira.taskio.ch':{
-  v:'flavia4',nome:'FP Aesthetic',curto:'FP Aesthetic',primeiro:'a Flávia',
+  v:'flavia4',app:true,nome:'FP Aesthetic',curto:'FP Aesthetic',primeiro:'a Flávia',
   dona:'Flávia Pereira',ramo:'Aesthetics',rua:'',cp:'',terra:'Wetzikon',
   // Mini site público (08.12.2026): contactos e apresentação da página Setmore dela.
   site:{tel:'+41 79 817 99 53',email:'fpaesthetic@hotmail.com',instagram:'flaviaaesthetic2026',intro:{pt:'Um espaço de beleza, cuidado e bem-estar em Wetzikon, com um ambiente pessoal e descontraído.',de:'Ein Ort für Schönheit, Pflege und Wohlbefinden in Wetzikon – persönlich und entspannt.'}},
@@ -4759,13 +4892,41 @@ function salonBookSite(b){
 `;
  return [['</header>\n','</header>\n'+info],['<footer>',bar+'<footer>'],['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+'</body>']];
 }
+// App única (08.12.2026, pedido do Carlos): a página pública é a app. Instala-se no telemóvel (convite discreto) e a dona entra
+// mantendo o dedo 2 s no logótipo: Face ID, ou a página do código se o Face ID ainda não estiver ativo.
+function salonBookApp(b){
+ const W={pt:{inst:'Instale a app no telemóvel: abre sempre aqui, sem procurar o link.',instios:'No iPhone: toque em Partilhar e depois em «Adicionar ao ecrã principal».',instbtn:'Instalar',instnao:'Agora não'},
+  de:{inst:'Installieren Sie die App auf dem Handy: Sie öffnet immer hier, ohne den Link zu suchen.',instios:'Auf dem iPhone: «Teilen» antippen und dann «Zum Home-Bildschirm».',instbtn:'Installieren',instnao:'Nicht jetzt'}};
+ const kv=l=>Object.entries(W[l]).map(([k,v])=>k+':'+JSON.stringify(v)).join(',')+',';
+ const head='<link rel="manifest" href="/salao/manifest.webmanifest" crossorigin="use-credentials">\n<link rel="apple-touch-icon" href="/salao/icon-180.png?v='+b.v+'">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="'+b.curto+'">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">\n';
+ const css='<style>header svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;transition:opacity .25s}.inst{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);font-size:15px}.inst p{flex:1 1 220px;margin:0}.inst small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.inst button{border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:0 6px}.inst .ib{color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 14px}.inst .in{font-weight:400;text-decoration:underline;color:var(--mut)}</style>\n';
+ const ban='<div class="inst" id="inst" hidden><p><span data-t="inst">'+W.pt.inst+'</span><small id="instios" hidden data-t="instios">'+W.pt.instios+'</small></p><button type="button" class="ib" id="instb" hidden data-t="instbtn">Instalar</button><button type="button" class="in" id="instn" data-t="instnao">Agora não</button></div>';
+ const js='<script>'+salonFaceJS+`
+{const lg=document.querySelector("header>svg");let t1=0,t2=0,armed=false,opts=null;
+ const off=()=>{clearTimeout(t1);clearTimeout(t2);if(!armed)lg.style.opacity=""};
+ lg.addEventListener("pointerdown",()=>{armed=false;opts=null;off();t1=setTimeout(async()=>{opts=await salonFaceOpts()},900);t2=setTimeout(()=>{armed=true;lg.style.opacity=".55"},2000)});
+ lg.addEventListener("pointerup",async e=>{clearTimeout(t1);clearTimeout(t2);if(!armed)return;armed=false;lg.style.opacity="";e.preventDefault();
+  if(opts&&window.PublicKeyCredential){try{await salonFaceGet(opts);return}catch(x){}}location.href="/salao/caixa"});
+ ["pointercancel","pointerleave"].forEach(n=>lg.addEventListener(n,()=>{clearTimeout(t1);clearTimeout(t2);armed=false;lg.style.opacity=""}));
+ lg.addEventListener("contextmenu",e=>e.preventDefault())}
+{const box=document.getElementById("inst"),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ let nao=false;try{nao=!!localStorage.getItem("instnao")}catch(e){}let ev=null;
+ if(!sa&&!nao&&ios){box.hidden=false;document.getElementById("instios").hidden=false}
+ addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;if(!sa&&!nao){box.hidden=false;document.getElementById("instb").hidden=false}});
+ document.getElementById("instb").onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;box.hidden=true};
+ document.getElementById("instn").onclick=()=>{box.hidden=true;try{localStorage.setItem("instnao","1")}catch(e){}}}
+</script>
+`;
+ return [['<link rel="icon"',head+'<link rel="icon"'],['<style id="tcl"',css+'<style id="tcl"'],['<section class="card" id="info">',ban+'<section class="card" id="info">'],
+  ['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+'</body>']];
+}
 // Página pública de marcação (/salao/marcar) com o aspeto da empresa.
 function salonBookPairs(b){
  const i=salonBookHTML.indexOf('<header>')+8,j=salonBookHTML.indexOf('</svg>',i)+6,m=[b.rua,[b.cp,b.terra].filter(Boolean).join(' ')].filter(Boolean).join(' · '),f=b.primeiro.replace(/^an? /,'');
  return [['<title>Marcar · Kosmetik by Marisa</title>','<title>Marcar · '+b.nome+'</title>'],['?v=taskio5','?v='+b.v],[salonBookHTML.slice(i,j),b.logo],
   ['<p class="addr">Kalkbreitestrasse 42 · 8003 Zürich</p>','<p class="addr">'+m+'</p>'],['<footer>Kosmetik by Marisa</footer>','<footer>'+b.nome+'</footer>'],
   ['A Marisa confirma','A '+f+' confirma'],['Marisa bestätigt',f+' bestätigt'],['<meta name="theme-color" content="#0d0d0f">','<meta name="theme-color" content="#e8dac9">'],
-  ...(b.site?salonBookSite(b):[]),...(b.avaliacoes?salonBookReviews(b):[]),
+  ...(b.site?salonBookSite(b):[]),...(b.avaliacoes?salonBookReviews(b):[]),...(b.app&&b.site?salonBookApp(b):[]),
   ['<style id="tcl"','<style>/* Aspeto '+b.nome+' */\n'+b.bookCss+'</style>\n<style id="tcl"'],
   ...(b.tema?[[salonBookHTML.slice(salonBookHTML.indexOf('<style id="tcl"'),salonBookHTML.indexOf('<style id="tes"')),'<style id="tcl" media="not all">'+b.bookCssClaro+'</style>'],
    ['<style id="tes" media="not all"></style>','<style id="tes" media="not all">'+b.bookCssEscuro+'</style>'],['TC={"claro":"#f6f1e7","escuro":"#0d0d0f"}','TC='+JSON.stringify(b.tema)]]:[])];
