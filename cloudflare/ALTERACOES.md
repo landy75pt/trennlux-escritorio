@@ -150,3 +150,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Galeria sem legendas (pedido do Carlos).
 - Abertura animada sempre que se abre a app (não só a primeira vez do dia); ao voltar da caixa na mesma sessão não se repete.
 - Teste `testes/salao/aspeto.mjs` ok (foto-teste.jpg para o envio de fotos).
+
+## 08.12.2026 — Flávia: botões dos tratamentos arrumados
+- Página pública: os botões de «Tratamentos» passam a grelha de 2 colunas, todos com a mesma largura e altura e texto centrado (pedido do Carlos «organiza estes botões»). Só a Flávia tem esta secção.
