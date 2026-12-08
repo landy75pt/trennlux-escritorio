@@ -4991,13 +4991,17 @@ function salonBookApp(b){
 </script>
 `;
  // Abertura (08.12.2026, pedido do Carlos «qualquer coisa espetacular»): o FP desenha-se à mão em traço preto sobre o areia do logótipo,
- // depois o nome letra a letra; ~3,5 s, sempre que se abre a app (pedido do Carlos; não ao voltar da caixa na mesma sessão); tocar salta; sem animação para quem a desliga no telemóvel.
+ // depois o nome letra a letra; ~3,5 s, SEMPRE que se abre a app (pedido do Carlos, 08.12.2026): ao carregar a página e ao voltar à app
+ // (iPhone: a app fica em segundo plano e não recarrega) depois de 15 s fora; não ao voltar da caixa; tocar salta.
  const nome='FLÁVIA PEREIRA'.split('').map((c,i)=>'<span style="animation-delay:'+(0.85+i*0.035).toFixed(3)+'s">'+(c===' '?'&nbsp;':c)+'</span>').join('');
  const abre='<div id="abre" hidden aria-hidden="true"><svg viewBox="44 4 152 124"><text x="104" y="98" text-anchor="middle">F</text><text x="140" y="114" text-anchor="middle">P</text></svg><div class="abn">'+nome+'</div><i class="abr"></i><div class="abs">AESTHETICS</div></div>\n'+
-  '<script>{const a=document.getElementById("abre");let v="";try{v=sessionStorage.getItem("abertura")||""}catch(e){}\n'+
-  ' if(!v&&!matchMedia("(prefers-reduced-motion: reduce)").matches){a.hidden=false;try{sessionStorage.setItem("abertura","1")}catch(e){}\n'+
-  '  const fim=()=>{if(a.classList.contains("fim"))return;a.classList.add("fim");setTimeout(()=>a.remove(),650)};a.addEventListener("click",fim);\n'+
-  '  const go=()=>{a.classList.add("on");setTimeout(fim,3500)};(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,700))]):Promise.resolve()).then(go)}else a.remove()}</script>\n';
+  '<script>{const a=document.getElementById("abre");let t=0,saiu=0,teste="";try{teste=sessionStorage.getItem("abertura")||""}catch(e){}\n'+
+  ' const fim=()=>{if(a.hidden||a.classList.contains("fim"))return;clearTimeout(t);a.classList.add("fim");setTimeout(()=>{a.hidden=true;a.classList.remove("on","fim")},650)};a.addEventListener("click",fim);\n'+
+  ' const play=()=>{if(teste==="sem")return;clearTimeout(t);a.classList.remove("on","fim");a.hidden=false;void a.offsetWidth;\n'+
+  '  const go=()=>{a.classList.add("on");t=setTimeout(fim,3500)};(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,700))]):Promise.resolve()).then(go)};\n'+
+  ' let interno=false;try{const r=document.referrer?new URL(document.referrer):null;interno=!!r&&r.origin===location.origin&&r.pathname!==location.pathname}catch(e){}\n'+
+  ' if(!interno)play();\n'+
+  ' document.addEventListener("visibilitychange",()=>{if(document.hidden)saiu=Date.now();else if(saiu&&Date.now()-saiu>15000){saiu=0;play()}})}</script>\n';
  const acss='<style>#abre{position:fixed;inset:0;z-index:100;background:#ecdac7;color:#040301;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,transform .6s ease;cursor:pointer}#abre[hidden]{display:none}#abre.fim{opacity:0;transform:translateY(-14px);pointer-events:none}'+
   '#abre svg{width:min(44vw,210px);overflow:visible}#abre text{font-family:"Bodoni Moda",Didot,serif;font-size:104px;font-weight:500;fill:rgba(4,3,1,0);stroke:#040301;stroke-width:1.1;stroke-dasharray:700;stroke-dashoffset:700}'+
   '#abre.on text{animation:abd 1.15s cubic-bezier(.65,0,.35,1) forwards,abf .55s .75s ease forwards}#abre.on text+text{animation-delay:.18s,.9s}@keyframes abd{to{stroke-dashoffset:0}}@keyframes abf{to{fill:rgba(4,3,1,1);stroke-width:0}}'+

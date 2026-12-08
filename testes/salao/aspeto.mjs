@@ -86,7 +86,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
    const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
    const b=await chromium.launch(),nc=b.newContext.bind(b);
    // A abertura e a saudação só aparecem no teste próprio (abertura:true); nos outros, contam como já vistas hoje.
-   b.newContext=async(o={})=>{const {abertura,...r}=o,cx=await nc(r);if(!abertura)await cx.addInitScript(()=>{const d=new Date(),l=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');try{sessionStorage.setItem('abertura','1');localStorage.setItem('ola',l)}catch(e){}});return cx};
+   b.newContext=async(o={})=>{const {abertura,...r}=o,cx=await nc(r);if(!abertura)await cx.addInitScript(()=>{const d=new Date(),l=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');try{sessionStorage.setItem('abertura','sem');localStorage.setItem('ola',l)}catch(e){}});return cx};
    const c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();
    await c.route('https://flaviapereira.taskio.ch/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
@@ -115,8 +115,10 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
      const p5=await c5.newPage();await p5.goto('https://'+FH+'/salao');await p5.waitForSelector('#abre.on',{timeout:5000}).catch(()=>{});
      ok(await p5.isVisible('#abre'),tema+': abertura aparece ao abrir a app');
      for(const t of [150,500,850,1200,1600,2100])await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-'+String(t).padStart(4,'0')+'.png',timeout:3000}).then(()=>p5.waitForTimeout(t===2100?0:[350,350,350,400,500][[150,500,850,1200,1600].indexOf(t)]));
-     await p5.waitForTimeout(2800);ok(!(await p5.$('#abre')),tema+': abertura sai sozinha');await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-fim.png'});
-     await p5.goto('https://'+FH+'/salao');await p5.waitForTimeout(300);ok(!(await p5.$('#abre')),tema+': ao voltar na mesma sessão já não aparece');
+     await p5.waitForTimeout(2800);ok(await p5.isHidden('#abre'),tema+': abertura sai sozinha');await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-fim.png'});
+     await p5.reload();await p5.waitForTimeout(300);ok(await p5.isVisible('#abre'),tema+': abre outra vez ao reabrir a app (mesma sessão)');await p5.click('#abre');await p5.waitForTimeout(800);ok(await p5.isHidden('#abre'),tema+': tocar salta a abertura');
+     await p5.evaluate(()=>{const v=(h)=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))};const n=Date.now;v(true);Date.now=()=>n()+20000;v(false);Date.now=n});await p5.waitForTimeout(300);ok(await p5.isVisible('#abre'),tema+': abre outra vez ao voltar do segundo plano (iPhone)');await p5.click('#abre');await p5.waitForTimeout(800);
+     await p5.evaluate(()=>{const v=(h)=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))};v(true);v(false)});await p5.waitForTimeout(300);ok(await p5.isHidden('#abre'),tema+': uma saída curta (menos de 15 s) não repete');
      if(tema==='claro'){await c5.unroute('https://'+FH+'/**');await c5.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
        const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,FH,path),Cookie:ck}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
       await p5.goto('https://'+FH+'/salao/caixa');await p5.waitForSelector('#ola:not([hidden])',{timeout:6000}).catch(()=>{});await p5.waitForTimeout(1400);
