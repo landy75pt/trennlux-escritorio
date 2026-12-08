@@ -5023,7 +5023,7 @@ function salonBookApp(b){
  const abre='<div id="abre" hidden aria-hidden="true"><svg viewBox="44 4 152 124"><text x="104" y="98" text-anchor="middle">F</text><text x="140" y="114" text-anchor="middle">P</text></svg><div class="abn">'+nome+'</div><i class="abr"></i><div class="abs">AESTHETICS</div></div>\n'+
   '<script>{const a=document.getElementById("abre");let t=0,saiu=0,teste="";try{teste=sessionStorage.getItem("abertura")||""}catch(e){}\n'+
   ' const fim=()=>{if(a.hidden||a.classList.contains("fim"))return;clearTimeout(t);a.classList.add("fim");setTimeout(()=>{a.hidden=true;a.classList.remove("on","fim")},650)};a.addEventListener("click",fim);\n'+
-  ' const play=()=>{if(teste==="sem")return;clearTimeout(t);a.classList.remove("on","fim");a.hidden=false;void a.offsetWidth;\n'+
+  ' const play=()=>{window.__ab=(window.__ab||0)+1;if(teste==="sem")return;clearTimeout(t);a.classList.remove("on","fim");a.hidden=false;void a.offsetWidth;\n'+
   '  const go=()=>{a.classList.add("on");t=setTimeout(fim,3500)};(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,700))]):Promise.resolve()).then(go)};\n'+
   ' let interno=false;try{const r=document.referrer?new URL(document.referrer):null;interno=!!r&&r.origin===location.origin&&r.pathname!==location.pathname}catch(e){}\n'+
   ' if(!interno)play();\n'+
@@ -5036,8 +5036,13 @@ function salonBookApp(b){
   '.abs{font:500 clamp(10px,2.6vw,11.5px)/1 Jost,sans-serif;letter-spacing:.5em;margin-left:.5em;opacity:0}#abre.on .abs{animation:abl .6s 1.6s ease forwards}'+
   'html[data-tema=escuro] #abre{background:#040301;color:#ecdac7}html[data-tema=escuro] #abre text{stroke:#ecdac7;fill:rgba(236,218,199,0)}html[data-tema=escuro] #abre.on text{animation-name:abd,abf2}@keyframes abf2{to{fill:rgba(236,218,199,1);stroke-width:0}}</style>\n';
  const gear='<button type="button" id="dona" aria-label="Entrar" title="Entrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.6h3.4l.5 2.6a7.4 7.4 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.7a7.5 7.5 0 0 1 0 2.2l2 1.7-1.7 2.9-2.5-.9a7.4 7.4 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.4 7.4 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.7a7.5 7.5 0 0 1 0-2.2l-2-1.7 1.7-2.9 2.5.9a7.4 7.4 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>';
- return [...(b.propria?[]:[['<body>\n','<body>\n'+abre]]),['<div class="tops">','<div class="tops">'+gear],['<link rel="icon"',head+'<link rel="icon"'],['<style id="tcl"',css+(b.propria?'':acss)+'<style id="tcl"'],['<section class="card" id="info">',ban+'<section class="card" id="info">'],
-  ['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+'</body>']];
+ // Diagnóstico (08.12.2026): só com ?diag no endereço mostra a versão recebida, se a abertura correu e os erros do Safari.
+ const diag='<script>window.__err=[];addEventListener("error",e=>window.__err.push((e.message||"erro")+" @"+(e.lineno||"")));addEventListener("unhandledrejection",e=>window.__err.push("promessa: "+(e.reason&&e.reason.message||e.reason)))</script>\n';
+ const diagjs='<script>if(/[?&]diag/.test(location.search))addEventListener("load",()=>setTimeout(()=>{const a=document.getElementById("abre"),d=document.createElement("pre");'+
+  'd.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200;background:#fff;color:#000;font:12px/1.4 monospace;padding:10px;border:2px solid #c00;border-radius:8px;white-space:pre-wrap;max-height:45vh;overflow:auto";'+
+  'd.textContent="versão: '+b.v+' (abertura-3)\\nabertura: "+(a?(window.__ab?"correu "+window.__ab+"x":"NÃO correu")+(a.hidden?" / escondida":" / visível"):"NÃO existe")+"\\napp instalada: "+!!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)+"\\nerros: "+(window.__err.length?window.__err.join(" | "):"nenhum")+"\\n"+navigator.userAgent;document.body.appendChild(d)},1500))</script>\n';
+ return [...(b.propria?[]:[['<body>\n','<body>\n'+abre]]),['<div class="tops">','<div class="tops">'+gear],['<link rel="icon"',(b.propria?'':diag)+head+'<link rel="icon"'],['<style id="tcl"',css+(b.propria?'':acss)+'<style id="tcl"'],['<section class="card" id="info">',ban+'<section class="card" id="info">'],
+  ['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+(b.propria?'':diagjs)+'</body>']];
 }
 // Página pública de marcação (/salao/marcar) com o aspeto da empresa.
 function salonBookPairs(b){
