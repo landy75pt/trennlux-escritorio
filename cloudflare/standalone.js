@@ -4432,12 +4432,12 @@ async function salonFaceGet(o){const c=await navigator.credentials.get({publicKe
 async function salonFaceNew(o){const c=await navigator.credentials.create({publicKey:{...o,challenge:fpB(o.challenge),user:{...o.user,id:fpB(o.user.id)},excludeCredentials:(o.excludeCredentials||[]).map(x=>({type:"public-key",id:fpB(x.id)}))}});
  const res=await fetch("/salao/chave/registo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id,clientDataJSON:fpE(c.response.clientDataJSON),attestationObject:fpE(c.response.attestationObject)})});
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"")}`;
-// Entrada discreta (/salao/caixa sem sessão): a página do código, com «Entrar com Face ID» por cima quando já está ativo.
+// Entrada discreta (/salao/caixa sem sessão): a página do código, com «Entrar com Face ID» por cima só no telemóvel onde foi ativado (localStorage fidok).
 async function salonCaixaLogin(env,host,brand,err){
  const {cfg}=await salonConfig(env.BUCKET,salonPrefix(env)),v=Object.values(cfg.salons||{}).find(x=>x.host===host),face=(v?.passkeys||[]).length>0;
  let h=salonPageFor(brand,true).replace('__ERR__',err);
- if(face)h=h.replace('<form method="post"','<button type="button" id="fid" class="fid">Entrar com Face ID</button><p class="ou">ou com o código</p>\n<form method="post"').replace('</style>','.fid{width:100%;font:inherit;font-weight:700;font-size:18px;padding:16px;border:0;border-radius:14px;background:#fff;color:#0f2e50;margin:0 0 14px}.ou{color:#b6cde0;font-size:15px;margin:0 0 12px}</style>')
-  .replace('</body>','<script>'+salonFaceJS+'\n{let o=null;const b=document.getElementById("fid"),e=document.querySelector(".e");salonFaceOpts().then(x=>o=x);\n b.onclick=async()=>{b.disabled=true;e.textContent="";try{if(!o)o=await salonFaceOpts();await salonFaceGet(o)}catch(x){o=null;salonFaceOpts().then(y=>o=y);e.textContent=x&&x.message||"Não foi possível. Use o código."}finally{b.disabled=false}}}</script></body>');
+ if(face)h=h.replace('<form method="post"','<div id="fidw" hidden><button type="button" id="fid" class="fid">Entrar com Face ID</button><p class="ou">ou com o código</p></div>\n<form method="post"').replace('</style>','.fid{width:100%;font:inherit;font-weight:700;font-size:18px;padding:16px;border:0;border-radius:14px;background:#fff;color:#0f2e50;margin:0 0 14px}.ou{color:#b6cde0;font-size:15px;margin:0 0 12px}</style>')
+  .replace('</body>','<script>'+salonFaceJS+'\n{try{if(localStorage.getItem("fidok"))document.getElementById("fidw").hidden=false}catch(x){}let o=null;const b=document.getElementById("fid"),e=document.querySelector(".e");salonFaceOpts().then(x=>o=x);\n b.onclick=async()=>{b.disabled=true;e.textContent="";try{if(!o)o=await salonFaceOpts();await salonFaceGet(o)}catch(x){o=null;salonFaceOpts().then(y=>o=y);e.textContent=x&&x.message||"Não foi possível. Use o código."}finally{b.disabled=false}}}</script></body>');
  return h;
 }
 // Dentro da caixa (só app única): o logótipo volta à página pública; convite discreto para ativar o Face ID neste aparelho.

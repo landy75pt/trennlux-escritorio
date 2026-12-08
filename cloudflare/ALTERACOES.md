@@ -166,4 +166,5 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 08.12.2026 — Flávia: entrada em telemóveis novos
 - Roda dentada: só tenta o Face ID num telemóvel onde ele já foi ativado (fica marcado nesse aparelho); nos outros vai logo para a página do código. Antes, num telemóvel novo o Safari podia mostrar a janela de «outro dispositivo» ou ficar parado.
 - Entrada com o código: um pedido sem Origin (ou «null») já não é recusado; recusa só de outro site, e mostra a página do código com aviso em vez de uma página em branco.
+- Página do código: o botão «Entrar com Face ID» só aparece no telemóvel onde o Face ID foi ativado; nos outros só o código.
 - Teste: telemóvel limpo → roda dentada → código escrito → caixa.

@@ -146,9 +146,9 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
     {// Outro telemóvel (Face ID nunca ativado aqui): a roda dentada vai direto ao código, e o código escrito entra.
      jar.delete('salao_s');jar.delete('salao_k');await p4.evaluate(()=>localStorage.removeItem('fidok'));
      await p4.goto('https://'+FH+'/salao');await p4.waitForTimeout(800);await p4.click('#dona');await p4.waitForURL('**/salao/caixa',{timeout:5000}).catch(()=>{});await p4.waitForSelector('#k',{timeout:5000}).catch(()=>{});
-     ok(await p4.isVisible('#k'),'outro telemóvel: roda dentada → página do código');await p4.screenshot({path:process.env.SHOTS+'/outro-codigo.png'});
+     ok(await p4.isVisible('#k')&&await p4.isHidden('#fid'),'outro telemóvel: roda dentada → página do código (sem botão Face ID)');await p4.screenshot({path:process.env.SHOTS+'/outro-codigo.png'});
      await p4.fill('#k',code);const [pr]=await Promise.all([p4.waitForResponse(r=>r.url().endsWith('/salao/entrar')&&r.request().method()==='POST',{timeout:8000}),p4.click('form button')]);ok(pr.status()===303&&pr.headers()['location']==='/salao/caixa','outro telemóvel: código escrito aceite (303 para a caixa)');await p4.waitForTimeout(800);await p4.goto('https://'+FH+'/salao/caixa');await p4.waitForTimeout(1500);
-     ok((await p4.content()).includes('id="v-registar"'),'outro telemóvel: código escrito entra na caixa');await p4.screenshot({path:process.env.SHOTS+'/outro-caixa.png'})}
+     ok((await p4.content()).includes('id="v-registar"'),'outro telemóvel: código escrito entra na caixa');await p4.screenshot({path:process.env.SHOTS+'/outro-caixa.png'});await p4.evaluate(()=>localStorage.setItem('fidok','1'))}
     await p4.click('header .logo');await p4.waitForTimeout(1200);ok(p4.url().endsWith('/salao')&&await p4.isVisible('#info'),'logótipo na caixa volta à página pública');
     jar.delete('salao_s');await p4.goto('https://'+FH+'/salao/caixa');await p4.click('#fid');await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
     ok((await p4.content()).includes('id="v-registar"'),'botão «Entrar com Face ID» da entrada discreta também entra');
