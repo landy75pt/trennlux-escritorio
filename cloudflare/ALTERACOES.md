@@ -2,6 +2,12 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 08.12.2026 — Marisa: revisão de A a Z (sem Taskio na parte dela)
+- Roda dentada → entrada com código: página com o logótipo «Ouro clássico» e as cores dela (claro/escuro), «Entrada da Marisa»; já não aparece o Taskio.
+- Caixa (app única): sem o ecrã Taskio ao abrir (só marcas próprias com app; as pétalas mantêm-se).
+- Recibo com o logótipo novo (imagem em `reciboImg`), em vez do lótus antigo.
+- «Pedidos novos»: botão «Confirmar» legível no escuro; «Por confirmar» numa linha; Clientes sem a frase repetida; link da «Marcação online» passa a `/salao` (a página pública).
+
 ## 08.12.2026 — Marisa: app única (como a da Flávia), com as cores «Ouro clássico»
 
 - `marisa.taskio.ch` passa a ter marca (`salonBrands`, `propria:true`): `/salao` é a página pública (Início | Marcar), instalável, com as pétalas dela a abrir; a parte dela fica em `/salao/caixa` (roda dentada, Face ID ou código, «Bom dia, Marisa», ★ A minha página com fotos e avaliações).
