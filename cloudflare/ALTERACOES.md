@@ -135,8 +135,23 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 08.12.2026 — Flávia: botões mais suaves no modo claro
 - Pedido do Carlos: no modo claro os botões e as escolhas marcadas (Marcar tratamento, Início/Marcar, PT/DE, dia e hora, separador ativo da caixa) deixam de ser pretos e passam a areia em degradê com letras escuras. O modo escuro fica igual. Teste `testes/salao/aspeto.mjs` ok.
 
+## 08.12.2026 — Flávia: cor exata do logótipo, galeria de trabalhos e abertura
+- Cores tiradas da capa Setmore (pedido do Carlos «respeita na íntegra a cor do logo»): fundo areia #ecdac7 (liso, como o logótipo) e preto do FP #040301; no escuro, preto #040301 com o FP em areia.
+- Mini site: galeria «Trabalhos» com 6 fotos da Setmore (pestanas, antes e depois de sobrancelhas), recortadas sem a interface do telemóvel; tocar abre a foto em grande. Servidas em /salao/fotos/<nome>.jpg só em flaviapereira.taskio.ch.
+- Abertura (primeira vez em cada dia, ~3,5 s com o logótipo parado 1 s no fim, tocar salta, sem animação se o telemóvel pedir menos movimento): o FP desenha-se à mão, depois «FLÁVIA PEREIRA» letra a letra e «AESTHETICS». Na caixa, a Flávia é recebida com «Bom dia, Flávia» e o resumo das marcações de hoje.
+- Correção: no horário, domingo mostrava o aviso da marcação fechada em vez de «Fechado».
+- Teste `testes/salao/aspeto.mjs` ok.
+- Botões e escolhas marcadas do modo claro em castanho (degradê #9c846f → #7d6755, letras creme), a pedido do Carlos («muito amarelados»).
+- Entrada da dona passa a ser uma roda dentada discreta no canto (ao lado do ☀), em vez do dedo 2 s no logótipo (pedido do Carlos). Face ID; sem Face ID ativo, a entrada com o código.
+- Avaliações: «Deixar avaliação» passa para o fim da lista, discreto (pedido do Carlos).
+
+## 08.12.2026 — Flávia: «A minha página» com fotos, sem legendas, abertura sempre
+- Caixa: o separador «Avaliações» sai da barra (pedido do Carlos). Um botão ★ no canto (com o número de avaliações novas) abre «A minha página»: aprovar avaliações e **acrescentar/apagar fotos de trabalhos** (do telemóvel, reduzidas a 1600 px). As fotos dela aparecem primeiro na galeria «Trabalhos» das clientes. Guardadas no R2 em salao/<empresa>/fotos/, lista em st.fotos (máx. 60); públicas em /salao/fotos/f….jpg só no endereço dela.
+- Galeria sem legendas (pedido do Carlos).
+- Abertura animada sempre que se abre a app (não só a primeira vez do dia); ao voltar da caixa na mesma sessão não se repete.
+- Teste `testes/salao/aspeto.mjs` ok (foto-teste.jpg para o envio de fotos).
 ## 08.12.2026 — Marisa: logótipo «Ouro clássico», claro/escuro e entrada animada
 - Logótipo novo em ouro quente (lótus com nervuras, «KOSMETIK» em Cinzel, «by Marisa» manuscrito dourado) no cabeçalho da app e da marcação online.
 - App da Marisa: modo claro (creme e ouro) e escuro (preto/castanho, sem vidro), segue o aparelho, botão ☀ para trocar (localStorage «tema»). Separadores largos no computador.
-- Entrada animada (só marisa.taskio.ch, 1× por sessão): três pétalas douradas chegam de lados diferentes e juntam-se no lótus, brilho, «KOSMETIK» a apertar e «by Marisa» a escrever-se. Toque para saltar; respeita «reduzir movimento».
+- Entrada animada (só marisa.taskio.ch, 1× por sessão): três pétalas douradas chegam de lados diferentes e juntam-se no lótus, brilho, «KOSMETIK» a apertar e «by Marisa» a escrever-se. Fica 1 s parado no fim (pedido do Carlos). Toque para saltar; respeita «reduzir movimento».
 - Tudo isto fica entre marcadores `so-marisa` e é retirado nas páginas de outras empresas (salonBrandPage / salonBookPageFor). Teste `testes/salao/aspeto.mjs` ok.
