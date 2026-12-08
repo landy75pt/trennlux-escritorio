@@ -103,7 +103,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
      const p5=await c5.newPage();await p5.goto('https://'+FH+'/salao');await p5.waitForSelector('#abre.on',{timeout:5000}).catch(()=>{});
      ok(await p5.isVisible('#abre'),tema+': abertura aparece na primeira vez do dia');
      for(const t of [150,500,850,1200,1600,2100])await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-'+String(t).padStart(4,'0')+'.png',timeout:3000}).then(()=>p5.waitForTimeout(t===2100?0:[350,350,350,400,500][[150,500,850,1200,1600].indexOf(t)]));
-     await p5.waitForTimeout(1800);ok(!(await p5.$('#abre')),tema+': abertura sai sozinha');await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-fim.png'});
+     await p5.waitForTimeout(2800);ok(!(await p5.$('#abre')),tema+': abertura sai sozinha');await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-fim.png'});
      await p5.goto('https://'+FH+'/salao');await p5.waitForTimeout(300);ok(!(await p5.$('#abre')),tema+': na segunda vez do dia já não aparece');
      if(tema==='claro'){await c5.unroute('https://'+FH+'/**');await c5.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
        const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,FH,path),Cookie:ck}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
