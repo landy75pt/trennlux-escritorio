@@ -2,6 +2,14 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 08.12.2026 — Marisa: app única (como a da Flávia), com as cores «Ouro clássico»
+
+- `marisa.taskio.ch` passa a ter marca (`salonBrands`, `propria:true`): `/salao` é a página pública (Início | Marcar), instalável, com as pétalas dela a abrir; a parte dela fica em `/salao/caixa` (roda dentada, Face ID ou código, «Bom dia, Marisa», ★ A minha página com fotos e avaliações).
+- `propria`: as páginas dela já são a base; só se acrescenta o que falta (sem trocar logótipo, nomes nem cores, sem a abertura FP).
+- Contactos só aparecem quando existem (telefone, e-mail, Instagram ainda em branco); galeria e nota das avaliações escondidas enquanto estão vazias; o horário da página pública vem do que ela guardou em «Marcação online».
+- Corrigido: na marcação, as regras da entrada animada estavam dentro do `<style id="tes">`, o que desligava o modo escuro da Flávia na página pública e a entrada da Marisa no modo claro.
+- Avaliações sem nenhum mês já não deixam uma vírgula a mais no código da página.
+
 ## 07.12.2026 (noite) — Currículo legível no modo escuro, com efeito de vidro
 - As zonas claras do ecrã do currículo («Tem um currículo antigo?», resultado da importação, cliente escolhido, avisos, carta escolhida) ficam claras em qualquer tema, agora em **vidro** (translúcido com desfoque e brilho), sempre com **letras escuras**; no modo escuro os cartões ficam em vidro escuro neutro e por detrás há uma luz suave numa só cor, o dourado Trennlux (a versão com manchas de várias cores esteve no ar uns minutos e o Carlos não gostou). Pedido do Carlos: não pôr tudo escuro e não usar verde (o resultado da importação e a frase «guardado sozinho» deixaram de ser verdes).
 - Testado localmente nos modos claro e escuro: `testes/curriculo/e2e.cjs` (15) e `importar.cjs` (29), sem erros.

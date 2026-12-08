@@ -17,7 +17,9 @@ try{
  const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
  const marisaAgora=JSON.parse(fs.readFileSync(new URL('../../cloudflare/standalone.js',import.meta.url),'utf8').split('\n').find(x=>x.startsWith('const salonHTML=')).slice(16).replace(/;\s*$/,''));
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
- let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
+ let r=await via('marisa.taskio.ch','/salao');{const mh=await r.text();ok(mh.includes('id="info"')&&mh.includes('rel="manifest"')&&mh.includes('id="inst"')&&mh.includes('id="dona"')&&mh.includes('<div id="ab"')&&!mh.includes('id="abre"')&&!/FP Aesthetic|Flávia|Wetzikon/.test(mh)&&mh.includes('Kosmetik by Marisa'),'app única da Marisa (08.12): página pública com as pétalas dela, nada da Flávia');
+ ok(!mh.includes('href="tel:')&&!mh.includes('mailto:')&&mh.includes('id="avaliacoes"')&&!mh.includes('class="gf"'),'Marisa: sem contactos, fotos nem avaliações ainda, nada vazio aparece');}
+ r=await via('marisa.taskio.ch','/salao/caixa');{const mh=await r.text();ok(mh.includes('Marisa Kosmetikerin')&&mh.includes('action="/salao/entrar"'),'Marisa: /salao/caixa sem sessão pede o código')}
  r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('id="info"')&&h.includes('rel="manifest"')&&h.includes('id="inst"')&&!h.includes('v-avaliacoes')&&!/Marisa/.test(h),'app única: /salao da Flávia abre a página pública (instalável)');
  r=await via('flaviapereira.taskio.ch','/salao/caixa');h=await r.text();ok(h.includes('FP Aesthetic')&&h.includes('action="/salao/entrar"')&&!h.includes('id="fid"')&&!/Marisa|Microblading/.test(h),'caixa sem sessão: entrada discreta com o código (sem Face ID ainda)');
  r=await via('flaviapereira.taskio.ch','/salao/api');ok(r.status===401,'sem código nem Face ID, a API não responde');
@@ -27,17 +29,17 @@ try{
  ok(mid&&fid&&mid!==fid&&st.clients[fid]?.name==='Flávia Pereira Aesthetic'&&st.clients[fid].town==='Wetzikon','«Flávia Pereira Aesthetic» criada nos clientes e ligada a flaviapereira.taskio.ch');
  ok(cfg.seeded.includes('flavia-2026-12-07')&&cfg.seeded.includes('marisa-2026-12-07b'),'arranques marcados (não se repetem)');
  const office={Cookie:'CF_Authorization='+T.carlos};
- r=await fetch(B+'/salao?empresa='+mid,{headers:office});ok(await r.text()===marisaAgora,'app da Marisa igual à atual (ouro clássico, 08.12)');
+ r=await fetch(B+'/salao?empresa='+mid,{headers:office});{const mh=await r.text();ok(mh.includes('id="v-avaliacoes"')&&mh.includes('Aspeto Marisa Kosmetikerin')&&mh.includes('<div id="ab"')&&mh.includes('id="mtema"')&&mh.includes('?v=marisa-app1')&&!/FP Aesthetic|Flávia|Microblading/.test(mh)&&mh.split('</script>').length===marisaAgora.split('</script>').length+2,'app da Marisa: a de antes (ouro clássico) mais «A minha página»')}
  r=await fetch(B+'/salao?empresa='+fid,{headers:office});h=await r.text();
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
  ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
  ok(h.split('</script>').length===marisaHTML.split('</script>').length+3,'mesmos scripts (mais avaliações e claro/escuro)');
 ok(h.includes('id="tema"')&&h.includes('<style id="tcl"')&&h.includes('<style id="tes"')&&h.includes('"escuro":"#040301"')&&!marisaHTML.includes('id="tcl"'),'app da Flávia com claro/escuro; app da Marisa não mudou');
- r=await via('marisa.taskio.ch','/salao/marcar');{const mb=await r.text();ok(mb.includes('id="tema"')&&mb.includes('#f6f1e7')&&!mb.includes('__TEMA'),'marcação da Marisa: botão claro/escuro (claro Marfim)');ok(mb.includes('id="tbar"')&&mb.includes('function dias(){if(!info.dias.length)')&&!/FP Aesthetic|Flávia|id="info"|avaliacoes/.test(mb)&&mb.includes('Kosmetik by Marisa'),'marcação da Marisa: calendário novo, nada da Flávia')}
+ r=await via('marisa.taskio.ch','/salao/marcar');{const mb=await r.text();ok(mb.includes('id="tema"')&&mb.includes('#f6f1e7')&&!mb.includes('__TEMA'),'marcação da Marisa: botão claro/escuro (claro Marfim)');ok(mb.includes('id="tbar"')&&mb.includes('function dias(){if(!info.dias.length)')&&!/FP Aesthetic|Flávia|id="abre"/.test(mb)&&mb.includes('Kosmetik by Marisa'),'marcação da Marisa: calendário novo, nada da Flávia')}
  r=await via('flaviapereira.taskio.ch','/salao/marcar');h=await r.text();ok(h.includes('<title>Marcar · FP Aesthetic</title>')&&!/Marisa|Kalkbreite|8003/.test(h),'marcação online da Flávia com o nome e o logótipo dela');
 ok(!h.includes('data-t="fechado">Fechado')&&h.includes('data-t="fech"'),'domingo diz «Fechado» (não o aviso da marcação)');ok(h.includes('class="gal"')&&h.includes('/salao/fotos/t1842.jpg'),'mini site da Flávia com a galeria de trabalhos');
-ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e7')&&h.split('<style id="tcl"').length===2,'marcação da Flávia: claro/escuro com as cores dela');
+ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e7')&&h.split('<style id="tcl"').length===2,'marcação da Flávia: claro/escuro com as cores dela');ok(h.includes('<style id="tes" media="not all">:root{color-scheme:dark;--ink:#efe6d8'),'marcação da Flávia: as cores do escuro dela estão ligadas');
  ok(h.includes('id="avaliacoes"')&&h.includes('class="avtop"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('"m2026-11":"November 2026"'),'marcação online da Flávia com as avaliações (PT/DE)');
  ok(h.includes('id="info"')&&h.includes('class="mbar"')&&h.includes('tel:+41798179953')&&h.includes('tinfo:"Start"')&&!/salao\/api|v-movimentos|Caixa do sal/.test(h),'mini site: informação, botão Marcar, contactos, sem nada da parte interna');
  r=await via('flaviapereira.taskio.ch','/salao/marcar/api');let j=await r.json();const all=j.servicos.flatMap(g=>g[1]);
@@ -59,7 +61,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
    const P2='/salao/foto?id=fteste12345';q=await fetch(B+P2,{method:'DELETE',headers:{...await sign('DELETE',FH,P2),Cookie:ck,'X-RAV-Write':'1',Origin:'https://'+FH}});jj=await q.json();
    q=await via(FH,'/salao/fotos/fteste12345.jpg');ok(!jj.fotos?.fteste12345&&q.status===404,'a Flávia apaga a foto')
    if(process.env.SHOTS){const P3='/salao/foto?id=fdemo000001';await fetch(B+P3,{method:'POST',body:jpg,headers:{...await sign('POST',FH,P3),Cookie:ck,'Content-Type':'image/jpeg','X-RAV-Write':'1',Origin:'https://'+FH}})}}
-  r=await via('marisa.taskio.ch','/salao/caixa');ok(r.status!==200||!(await r.text()).includes('fidbar'),'Marisa não tem /salao/caixa (não mudou)');
+  r=await via('marisa.taskio.ch','/salao/caixa');ok(!(await r.text()).includes('fidbar'),'código da Flávia não abre a caixa da Marisa');
   {// Avaliações novas: a cliente envia na marcação, a Flávia publica na app.
    const FH='flaviapereira.taskio.ch',post=async(path,body,extra={})=>fetch(B+path,{method:'POST',redirect:'manual',body:JSON.stringify(body),headers:{...await sign('POST',FH,path),'Content-Type':'application/json',Origin:'https://'+FH,...extra}});
    r=await post('/salao/marcar/avaliar',{estrelas:4,nome:'Joana Teste',texto:'Muito bom <b>atendimento</b>'});ok(r.status===200,'cliente envia uma avaliação');
@@ -75,7 +77,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
    ok(Object.values(led.projects||{}).some(x=>x.rows.some(y=>Math.abs(Math.abs(y.amount??y.valor??0)-80)<.01||JSON.stringify(y).includes('testeflavia1'))),'a entrada chega à Contabilidade Express da Flávia no escritório');
    r=await post('/salao/api',{col:'mov',op:'del',id:'testeflavia1'},{Cookie:ck,'X-RAV-Write':'1'});await new Promise(r=>setTimeout(r,300));led=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/express/'+fid+'/ledger.json')).json();
    ok(!JSON.stringify(led).includes('testeflavia1'),'apagada na app, sai da Express');
-   r=await fetch(B+'/salao/marcar/avaliar',{method:'POST',body:'{}',headers:{...await sign('POST','marisa.taskio.ch','/salao/marcar/avaliar'),Origin:'https://marisa.taskio.ch'}});ok(r.status===404,'Marisa sem avaliações: não há envio')}
+   r=await fetch(B+'/salao/marcar/avaliar',{method:'POST',body:'{}',headers:{...await sign('POST','marisa.taskio.ch','/salao/marcar/avaliar'),Origin:'https://marisa.taskio.ch'}});ok(r.status===400,'Marisa: avaliação vazia recusada')}
   r=await via('marisa.taskio.ch','/salao/entrar?k='+code);ok(r.status!==303,'o código da Flávia não entra na da Marisa');
   r=await via('flaviapereira.taskio.ch','/salao/manifest.webmanifest');const mf=await r.json();ok(mf.name==='FP Aesthetic'&&mf.icons[0].src.includes('v=flavia'),'ícone/manifest com o nome dela');
   {const png=async h=>Buffer.from(await (await via(h,'/salao/icon-180.png')).arrayBuffer()).toString('base64'),svg=async h=>(await via(h,'/salao/icon.svg')).text();
