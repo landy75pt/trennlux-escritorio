@@ -32,10 +32,11 @@ try{
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
  ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
  ok(h.split('</script>').length===marisaHTML.split('</script>').length+3,'mesmos scripts (mais avaliações e claro/escuro)');
-ok(h.includes('id="tema"')&&h.includes('<style id="tcl"')&&h.includes('<style id="tes"')&&h.includes('"escuro":"#14120f"')&&!marisaHTML.includes('id="tcl"'),'app da Flávia com claro/escuro; app da Marisa não mudou');
+ok(h.includes('id="tema"')&&h.includes('<style id="tcl"')&&h.includes('<style id="tes"')&&h.includes('"escuro":"#040301"')&&!marisaHTML.includes('id="tcl"'),'app da Flávia com claro/escuro; app da Marisa não mudou');
  r=await via('marisa.taskio.ch','/salao/marcar');{const mb=await r.text();ok(mb.includes('id="tema"')&&mb.includes('#f6f1e7')&&!mb.includes('__TEMA'),'marcação da Marisa: botão claro/escuro (claro Marfim)');ok(mb.includes('id="tbar"')&&mb.includes('function dias(){if(!info.dias.length)')&&!/FP Aesthetic|Flávia|id="info"|avaliacoes/.test(mb)&&mb.includes('Kosmetik by Marisa'),'marcação da Marisa: calendário novo, nada da Flávia')}
  r=await via('flaviapereira.taskio.ch','/salao/marcar');h=await r.text();ok(h.includes('<title>Marcar · FP Aesthetic</title>')&&!/Marisa|Kalkbreite|8003/.test(h),'marcação online da Flávia com o nome e o logótipo dela');
-ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e7')&&h.split('<style id="tcl"').length===2,'marcação da Flávia: claro/escuro com as cores dela');
+ok(!h.includes('data-t="fechado">Fechado')&&h.includes('data-t="fech"'),'domingo diz «Fechado» (não o aviso da marcação)');ok(h.includes('class="gal"')&&h.includes('/salao/fotos/t1842.jpg'),'mini site da Flávia com a galeria de trabalhos');
+ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e7')&&h.split('<style id="tcl"').length===2,'marcação da Flávia: claro/escuro com as cores dela');
  ok(h.includes('id="avaliacoes"')&&h.includes('class="avtop"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('"m2026-11":"November 2026"'),'marcação online da Flávia com as avaliações (PT/DE)');
  ok(h.includes('id="info"')&&h.includes('class="mbar"')&&h.includes('tel:+41798179953')&&h.includes('tinfo:"Start"')&&!/salao\/api|v-movimentos|Caixa do sal/.test(h),'mini site: informação, botão Marcar, contactos, sem nada da parte interna');
  r=await via('flaviapereira.taskio.ch','/salao/marcar/api');let j=await r.json();const all=j.servicos.flatMap(g=>g[1]);
@@ -45,6 +46,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e
  const code=process.env.FLAVIA_CODIGO;
  if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303&&r.headers.get('location')==='/salao/caixa'&&r.headers.getSetCookie().length===2,'código da Flávia entra (vai para a caixa, com sessão)');
   const cks=r.headers.getSetCookie().map(x=>x.split(';')[0]),ck=cks.find(x=>x.startsWith('salao_k='));r=await via('flaviapereira.taskio.ch','/salao/caixa',{Cookie:ck});h=await r.text();ok(h.includes('Microblading')&&h.includes('id="fidbar"')&&h.includes('id="v-registar"'),'pelo endereço dela, /salao/caixa abre a caixa dela');
+  {const f1=await via('flaviapereira.taskio.ch','/salao/fotos/t1842.jpg'),f2=await via('marisa.taskio.ch','/salao/fotos/t1842.jpg'),f3=await via('flaviapereira.taskio.ch','/salao/fotos/t9999.jpg');ok(f1.status===200&&f1.headers.get('content-type')==='image/jpeg'&&(await f1.arrayBuffer()).byteLength>20000&&f2.status!==200&&f3.status!==200,'fotos da Flávia só no endereço dela')}
   r=await via('marisa.taskio.ch','/salao/caixa');ok(r.status!==200||!(await r.text()).includes('fidbar'),'Marisa não tem /salao/caixa (não mudou)');
   {// Avaliações novas: a cliente envia na marcação, a Flávia publica na app.
    const FH='flaviapereira.taskio.ch',post=async(path,body,extra={})=>fetch(B+path,{method:'POST',redirect:'manual',body:JSON.stringify(body),headers:{...await sign('POST',FH,path),'Content-Type':'application/json',Origin:'https://'+FH,...extra}});
@@ -70,7 +72,10 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e
   r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');{const mm=await r.json();ok(mm.name==='Marisa Kosmetikerin'&&mm.icons[0].src.includes('v=taskio5'),'manifest da Marisa: nome igual, ícone novo')}
   if(process.env.SHOTS){
    const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
-   const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();
+   const b=await chromium.launch(),nc=b.newContext.bind(b);
+   // A abertura e a saudação só aparecem no teste próprio (abertura:true); nos outros, contam como já vistas hoje.
+   b.newContext=async(o={})=>{const {abertura,...r}=o,cx=await nc(r);if(!abertura)await cx.addInitScript(()=>{const d=new Date(),l=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');try{localStorage.setItem('abertura',d.toISOString().slice(0,10));localStorage.setItem('ola',l)}catch(e){}});return cx};
+   const c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();
    await c.route('https://flaviapereira.taskio.ch/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
     const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,'flaviapereira.taskio.ch',path),Cookie:ck}});
     await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
@@ -84,12 +89,27 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e
     for(const H of ['flaviapereira.taskio.ch','marisa.taskio.ch'])await c3.route('https://'+H+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
      const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,H,path),...(H.startsWith('flavia')?{Cookie:ck}:{})}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
     for(const [n,u] of [['app','https://flaviapereira.taskio.ch/salao/caixa#registar'],['dia','https://flaviapereira.taskio.ch/salao/marcar#marcar'],['marisa-dia','https://marisa.taskio.ch/salao/marcar#marcar'],['site','https://flaviapereira.taskio.ch/salao']]){
-     const p3=await c3.newPage();await p3.goto(u);if(n.endsWith('dia')){await p3.waitForSelector('#lista .sv');await p3.click('#lista .sv >> nth=2')}await p3.waitForTimeout(2200);
+     const p3=await c3.newPage();await p3.goto(u);await p3.evaluate(()=>document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager'));await p3.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth),null,{timeout:8000}).catch(()=>{});if(n.endsWith('dia')){await p3.waitForSelector('#lista .sv');await p3.click('#lista .sv >> nth=2')}await p3.waitForTimeout(2200);
      ok(await p3.evaluate(()=>document.documentElement.dataset.tema)===tema,tema+': '+n+' segue o telemóvel');
      await p3.screenshot({path:process.env.SHOTS+'/tema-'+tema+'-'+n+'.png',fullPage:!n.endsWith('dia')});
      if(n==='site'){await p3.click('#tema');ok(await p3.evaluate(()=>document.documentElement.dataset.tema+localStorage.getItem('tema'))===(tema==='claro'?'escuroescuro':'claroclaro'),tema+': o botão troca e guarda');}
      await p3.close()}
     await c3.close()}
+   {// Abertura: sequência de imagens e vídeo (página pública e saudação da dona).
+    const FH='flaviapereira.taskio.ch';fs.mkdirSync(process.env.SHOTS+'/video',{recursive:true});
+    for(const tema of ['claro','escuro']){const c5=await b.newContext({...devices['iPhone 13'],colorScheme:tema==='claro'?'light':'dark',abertura:true,recordVideo:{dir:process.env.SHOTS+'/video',size:{width:390,height:844}}});
+     await c5.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
+      const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,FH,path)}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
+     const p5=await c5.newPage();await p5.goto('https://'+FH+'/salao');await p5.waitForSelector('#abre.on',{timeout:5000}).catch(()=>{});
+     ok(await p5.isVisible('#abre'),tema+': abertura aparece na primeira vez do dia');
+     for(const t of [150,500,850,1200,1600,2100])await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-'+String(t).padStart(4,'0')+'.png',timeout:3000}).then(()=>p5.waitForTimeout(t===2100?0:[350,350,350,400,500][[150,500,850,1200,1600].indexOf(t)]));
+     await p5.waitForTimeout(1800);ok(!(await p5.$('#abre')),tema+': abertura sai sozinha');await p5.screenshot({path:process.env.SHOTS+'/abre-'+tema+'-fim.png'});
+     await p5.goto('https://'+FH+'/salao');await p5.waitForTimeout(300);ok(!(await p5.$('#abre')),tema+': na segunda vez do dia já não aparece');
+     if(tema==='claro'){await c5.unroute('https://'+FH+'/**');await c5.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
+       const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,FH,path),Cookie:ck}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
+      await p5.goto('https://'+FH+'/salao/caixa');await p5.waitForSelector('#ola:not([hidden])',{timeout:6000}).catch(()=>{});await p5.waitForTimeout(1400);
+      ok(/^(Bom dia|Boa tarde|Boa noite), Flávia$/.test(await p5.textContent('#ola .o1').catch(()=>'')),'caixa: saudação «Bom dia, Flávia» na primeira vez do dia');await p5.screenshot({path:process.env.SHOTS+'/ola.png'})}
+     await p5.close();await c5.close()}}
    {// Face ID (autenticador virtual do Chromium): ativar na caixa, depois entrar com o dedo 2 s no logótipo.
     const c4=await b.newContext({...devices['iPhone 13']}),jar=new Map([[ck.split('=')[0],ck.split('=')[1]]]),FH='flaviapereira.taskio.ch';
     await c4.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
