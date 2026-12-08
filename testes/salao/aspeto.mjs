@@ -29,7 +29,7 @@ try{
  ok(mid&&fid&&mid!==fid&&st.clients[fid]?.name==='Flávia Pereira Aesthetic'&&st.clients[fid].town==='Wetzikon','«Flávia Pereira Aesthetic» criada nos clientes e ligada a flaviapereira.taskio.ch');
  ok(cfg.seeded.includes('flavia-2026-12-07')&&cfg.seeded.includes('marisa-2026-12-07b'),'arranques marcados (não se repetem)');
  const office={Cookie:'CF_Authorization='+T.carlos};
- r=await fetch(B+'/salao?empresa='+mid,{headers:office});{const mh=await r.text();ok(mh.includes('id="v-avaliacoes"')&&mh.includes('Aspeto Marisa Kosmetikerin')&&mh.includes('<div id="ab"')&&mh.includes('id="mtema"')&&mh.includes('?v=marisa-app2')&&!/FP Aesthetic|Flávia|Microblading/.test(mh)&&mh.split('</script>').length===marisaAgora.split('</script>').length+2,'app da Marisa: a de antes (ouro clássico) mais «A minha página»')}
+ r=await fetch(B+'/salao?empresa='+mid,{headers:office});{const mh=await r.text();ok(mh.includes('id="v-avaliacoes"')&&mh.includes('Aspeto Marisa Kosmetikerin')&&mh.includes('<div id="ab"')&&mh.includes('id="mtema"')&&mh.includes('?v=marisa-app2')&&!/FP Aesthetic|Flávia|Microblading/.test(mh)&&mh.split('</script>').length===marisaAgora.split('</script>').length+3,'app da Marisa: a de antes (ouro clássico) mais «A minha página»')}
  r=await fetch(B+'/salao?empresa='+fid,{headers:office});h=await r.text();
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
