@@ -29,9 +29,11 @@ try{
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
  ok(!/Marisa|Kalkbreite|8003 Z|Kosmetik und/.test(h),'nada da Marisa na app da Flávia');
- ok(h.split('</script>').length===marisaHTML.split('</script>').length+1,'mesmos scripts (mais só o das avaliações)');
- r=await via('marisa.taskio.ch','/salao/marcar');{const mb=await r.text();ok(mb.includes('id="tbar"')&&mb.includes('function dias(){if(!info.dias.length)')&&!/FP Aesthetic|Flávia|id="info"|avaliacoes/.test(mb)&&mb.includes('Kosmetik by Marisa'),'marcação da Marisa: calendário novo, nada da Flávia')}
+ ok(h.split('</script>').length===marisaHTML.split('</script>').length+3,'mesmos scripts (mais avaliações e claro/escuro)');
+ok(h.includes('id="tema"')&&h.includes('<style id="tcl"')&&h.includes('<style id="tes"')&&h.includes('"escuro":"#14120f"')&&!marisaHTML.includes('id="tcl"'),'app da Flávia com claro/escuro; app da Marisa não mudou');
+ r=await via('marisa.taskio.ch','/salao/marcar');{const mb=await r.text();ok(mb.includes('id="tema"')&&mb.includes('#f6f1e7')&&!mb.includes('__TEMA'),'marcação da Marisa: botão claro/escuro (claro Marfim)');ok(mb.includes('id="tbar"')&&mb.includes('function dias(){if(!info.dias.length)')&&!/FP Aesthetic|Flávia|id="info"|avaliacoes/.test(mb)&&mb.includes('Kosmetik by Marisa'),'marcação da Marisa: calendário novo, nada da Flávia')}
  r=await via('flaviapereira.taskio.ch','/salao/marcar');h=await r.text();ok(h.includes('<title>Marcar · FP Aesthetic</title>')&&!/Marisa|Kalkbreite|8003/.test(h),'marcação online da Flávia com o nome e o logótipo dela');
+ok(h.includes('id="tema"')&&h.includes('"claro":"#e8dac9"')&&!h.includes('#f6f1e7')&&h.split('<style id="tcl"').length===2,'marcação da Flávia: claro/escuro com as cores dela');
  ok(h.includes('id="avaliacoes"')&&h.includes('class="avtop"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('"m2026-11":"November 2026"'),'marcação online da Flávia com as avaliações (PT/DE)');
  ok(h.includes('id="info"')&&h.includes('class="mbar"')&&h.includes('tel:+41798179953')&&h.includes('tinfo:"Start"')&&!/salao\/api|v-movimentos|Caixa do sal/.test(h),'mini site: informação, botão Marcar, contactos, sem nada da parte interna');
  r=await via('flaviapereira.taskio.ch','/salao/marcar/api');let j=await r.json();const all=j.servicos.flatMap(g=>g[1]);
@@ -74,6 +76,17 @@ try{
    for(const H of ['flaviapereira.taskio.ch','marisa.taskio.ch']){await c.route('https://'+H+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
      const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...await sign(m,H,path)}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
     const p2=await c.newPage();await p2.goto('https://'+H+'/salao/marcar#marcar');await p2.waitForSelector('#lista .sv');await p2.click('#lista .sv >> nth=2');await p2.waitForTimeout(1500);await p2.screenshot({path:process.env.SHOTS+'/dia-'+H.split('.')[0]+'.png',fullPage:true})}
+   // Claro e escuro (segue o modo do telemóvel; o botão ☀ troca e fica guardado)
+   for(const tema of ['claro','escuro']){const c3=await b.newContext({...devices['iPhone 13'],colorScheme:tema==='claro'?'light':'dark'});
+    for(const H of ['flaviapereira.taskio.ch','marisa.taskio.ch'])await c3.route('https://'+H+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
+     const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...rt.request().headers(),...await sign(m,H,path),...(H.startsWith('flavia')?{Cookie:ck}:{})}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
+    for(const [n,u] of [['app','https://flaviapereira.taskio.ch/salao#registar'],['dia','https://flaviapereira.taskio.ch/salao/marcar#marcar'],['marisa-dia','https://marisa.taskio.ch/salao/marcar#marcar'],['site','https://flaviapereira.taskio.ch/salao/marcar']]){
+     const p3=await c3.newPage();await p3.goto(u);if(n.endsWith('dia')){await p3.waitForSelector('#lista .sv');await p3.click('#lista .sv >> nth=2')}await p3.waitForTimeout(2200);
+     ok(await p3.evaluate(()=>document.documentElement.dataset.tema)===tema,tema+': '+n+' segue o telemóvel');
+     await p3.screenshot({path:process.env.SHOTS+'/tema-'+tema+'-'+n+'.png',fullPage:!n.endsWith('dia')});
+     if(n==='site'){await p3.click('#tema');ok(await p3.evaluate(()=>document.documentElement.dataset.tema+localStorage.getItem('tema'))===(tema==='claro'?'escuroescuro':'claroclaro'),tema+': o botão troca e guarda');}
+     await p3.close()}
+    await c3.close()}
    await b.close()}
  }
 }finally{srv.kill()}
