@@ -159,3 +159,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 08.12.2026 — Flávia: botões dos tratamentos arrumados
 - Página pública: os botões de «Tratamentos» passam a grelha de 2 colunas, todos com a mesma largura e altura e texto centrado (pedido do Carlos «organiza estes botões»). Só a Flávia tem esta secção.
+
+## 08.12.2026 — Flávia: abertura mesmo sempre
+- A abertura deixou de depender da sessão: passa sempre que a página da app carrega e também ao voltar à app depois de 15 s fora (no iPhone a app instalada fica em segundo plano e não recarrega, por isso não aparecia). Não passa ao voltar da caixa pelo logótipo. Já não é desligada pelo «reduzir movimento» do telemóvel (pedido do Carlos: sempre). Tocar continua a saltar.
