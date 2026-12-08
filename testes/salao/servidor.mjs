@@ -57,7 +57,7 @@ const server=http.createServer(async(req,res)=>{
  const h=new Headers();for(const [k,v] of Object.entries(req.headers))h.set(k,Array.isArray(v)?v.join(', '):v);
  const r=new Request(url,{method:req.method,headers:h,body:['GET','HEAD'].includes(req.method)?undefined:Buffer.concat(chunks)});
  try{const out=await worker.fetch(r,env,{waitUntil:p=>pending.push(p),passThroughOnException(){}});await Promise.all(pending.splice(0));
-  res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()))}
+  {const hh=Object.fromEntries([...out.headers].filter(([k])=>k!=="set-cookie"));const sc=out.headers.getSetCookie();if(sc.length)hh["set-cookie"]=sc;res.writeHead(out.status,hh)}res.end(Buffer.from(await out.arrayBuffer()))}
  catch(e){console.error(e);res.writeHead(500);res.end(String(e.stack))}
 });
 await new Promise(r=>server.listen(Number(process.env.PORT||8787),'127.0.0.1',r));
