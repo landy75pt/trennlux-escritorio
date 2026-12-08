@@ -142,3 +142,5 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Correção: no horário, domingo mostrava o aviso da marcação fechada em vez de «Fechado».
 - Teste `testes/salao/aspeto.mjs` ok.
 - Botões e escolhas marcadas do modo claro em castanho (degradê #9c846f → #7d6755, letras creme), a pedido do Carlos («muito amarelados»).
+- Entrada da dona passa a ser uma roda dentada discreta no canto (ao lado do ☀), em vez do dedo 2 s no logótipo (pedido do Carlos). Face ID; sem Face ID ativo, a entrada com o código.
+- Avaliações: «Deixar avaliação» passa para o fim da lista, discreto (pedido do Carlos).

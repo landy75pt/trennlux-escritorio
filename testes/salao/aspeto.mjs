@@ -124,11 +124,8 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
     r=await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/salao/config.json');const pk=(await r.json()).salons[fid].passkeys||[];ok(pk.length===1&&pk[0].jwk&&pk[0].alg===-7,'chave guardada (só a chave pública)');
     jar.delete('salao_s');await p4.goto('https://'+FH+'/salao/caixa');ok(await p4.isVisible('#fid')&&!(await p4.content()).includes('id="v-registar"'),'com Face ID ativo, só o código guardado já não abre a caixa');
     await p4.screenshot({path:process.env.SHOTS+'/face-entrada.png'});
-    await p4.goto('https://'+FH+'/salao');await p4.waitForTimeout(800);const bx=await p4.locator('header>svg').boundingBox();
-    await p4.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await p4.mouse.down();await p4.waitForTimeout(600);await p4.mouse.up();await p4.waitForTimeout(800);
-    ok(p4.url().endsWith('/salao'),'toque curto no logótipo não faz nada');
-    await p4.mouse.down();await p4.waitForTimeout(2400);await p4.mouse.up();await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
-    await p4.waitForTimeout(1500);ok(p4.url().endsWith('/salao/caixa')&&(await p4.content()).includes('id="v-registar"'),'dedo 2 s no logótipo → Face ID → caixa');
+    await p4.goto('https://'+FH+'/salao');await p4.waitForTimeout(800);await p4.click('#dona');await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
+    await p4.waitForTimeout(1500);ok(p4.url().endsWith('/salao/caixa')&&(await p4.content()).includes('id="v-registar"'),'roda dentada no canto → Face ID → caixa');
     await p4.screenshot({path:process.env.SHOTS+'/face-caixa.png'});
     await p4.click('header .logo');await p4.waitForTimeout(1200);ok(p4.url().endsWith('/salao')&&await p4.isVisible('#info'),'logótipo na caixa volta à página pública');
     jar.delete('salao_s');await p4.goto('https://'+FH+'/salao/caixa');await p4.click('#fid');await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
