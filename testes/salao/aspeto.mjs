@@ -45,7 +45,9 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
  const d=j.dias[1];r=await via('flaviapereira.taskio.ch','/salao/marcar/api?dia='+d+'&servico='+encodeURIComponent('Lifting de pestanas'));j=await r.json();ok(Array.isArray(j.horas)&&j.horas.length>0,'horas livres para um tratamento dela');
  r=await via('marisa.taskio.ch','/salao/marcar/api');j=await r.json();ok(j.servicos.flatMap(g=>g[1]).some(t=>t[0]==='Mini-facial'),'marcação da Marisa com os serviços dela');
  const code=process.env.FLAVIA_CODIGO;
- if(code){r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303&&r.headers.get('location')==='/salao/caixa'&&r.headers.getSetCookie().length===2,'código da Flávia entra (vai para a caixa, com sessão)');
+ if(code){{const FH='flaviapereira.taskio.ch',P='/salao/entrar',rp=await fetch(B+P,{method:'POST',redirect:'manual',body:'k='+code,headers:{...await sign('POST',FH,P),'Content-Type':'application/x-www-form-urlencoded',Origin:'https://'+FH}});
+   ok(rp.status===303&&rp.headers.get('location')==='/salao/caixa'&&rp.headers.getSetCookie().length===2,'código escrito no formulário (POST) entra na caixa')}
+  r=await via('flaviapereira.taskio.ch','/salao/entrar?k='+code);ok(r.status===303&&r.headers.get('location')==='/salao/caixa'&&r.headers.getSetCookie().length===2,'código da Flávia entra (vai para a caixa, com sessão)');
   const cks=r.headers.getSetCookie().map(x=>x.split(';')[0]),ck=cks.find(x=>x.startsWith('salao_k='));r=await via('flaviapereira.taskio.ch','/salao/caixa',{Cookie:ck});h=await r.text();ok(h.includes('Microblading')&&h.includes('id="fidbar"')&&h.includes('id="v-registar"'),'pelo endereço dela, /salao/caixa abre a caixa dela');
   {const f1=await via('flaviapereira.taskio.ch','/salao/fotos/t1842.jpg'),f2=await via('marisa.taskio.ch','/salao/fotos/t1842.jpg'),f3=await via('flaviapereira.taskio.ch','/salao/fotos/t9999.jpg');ok(f1.status===200&&f1.headers.get('content-type')==='image/jpeg'&&(await f1.arrayBuffer()).byteLength>20000&&f2.status!==200&&f3.status!==200,'fotos da Flávia só no endereço dela')}
   {// Fotos de trabalhos acrescentadas pela Flávia na caixa
