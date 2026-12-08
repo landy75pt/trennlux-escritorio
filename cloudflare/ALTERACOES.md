@@ -106,3 +106,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Arranque `salonSeedFlavia`: cria «Flávia Pereira Aesthetic» nos clientes e na Contabilidade, liga-a a flaviapereira.taskio.ch com um código de 6 números (só o SHA-256). Teste: `testes/salao/aspeto.mjs`.
 - Separador «Avaliações» só na app da Flávia: nota 5,0, estrelas por número e as 10 avaliações da Setmore (cópia fixa de 07.12.2026, não se atualiza sozinha).
 - Marcação online da Flávia (flaviapereira.taskio.ch/salao/marcar): o aspeto dela, os serviços dela com as durações e o horário da Setmore (seg/qua 8:30–12, ter/qui/sex 9–19, sáb 8:30–15:30). A da Marisa fica igual.
+
+## 07.12.2026 — Ícone «taskio» para as clientes novas
+
+- A app da Flávia instalada no iPhone mostrava o ícone com «Marisa». Todas as apps (Marisa incluída, escolha do Carlos a 08.12) têm agora o ícone Taskio com «taskio» («io» azul-claro); o nome fica por baixo do ícone. Endereços do ícone com `?v=taskio5` (Marisa) e `?v=flavia4` (é preciso apagar e voltar a pôr o ícone no ecrã).
