@@ -13,7 +13,8 @@ const via=async(host,path,extra={})=>fetch(B+path,{redirect:'manual',headers:{..
 try{
  // A página da Marisa antes desta alteração (commit anterior), tal como estava.
  const antes=execSync('git show 882c664:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
- const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));return JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''))};
+ // 08.12.2026: o ícone passou a «taskio» para todas; nas páginas da Marisa só muda o endereço do ícone (?v=taskio5).
+ const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
  let r=await via('marisa.taskio.ch','/salao');ok(await r.text()===marisaLogin.replace('__ERR__',''),'entrada da Marisa igual à de antes');
  r=await via('flaviapereira.taskio.ch','/salao');let h=await r.text();ok(h.includes('FP Aesthetic')&&!/Marisa/.test(h),'entrada da Flávia com o nome dela');
@@ -41,9 +42,9 @@ try{
   r=await via('marisa.taskio.ch','/salao/entrar?k='+code);ok(r.status!==303,'o código da Flávia não entra na da Marisa');
   r=await via('flaviapereira.taskio.ch','/salao/manifest.webmanifest');const mf=await r.json();ok(mf.name==='FP Aesthetic'&&mf.icons[0].src.includes('v=flavia'),'ícone/manifest com o nome dela');
   {const png=async h=>Buffer.from(await (await via(h,'/salao/icon-180.png')).arrayBuffer()).toString('base64'),svg=async h=>(await via(h,'/salao/icon.svg')).text();
-   const fp=await png('flaviapereira.taskio.ch'),mp=await png('marisa.taskio.ch');ok(fp!==mp&&mp===lit('salonIconPng'),'ícone da Flávia diferente, o da Marisa igual ao de antes');
-   const fs2=await svg('flaviapereira.taskio.ch');ok(/task<tspan[^>]*>io<\/tspan>/.test(fs2)&&!/Marisa/.test(fs2)&&(await svg('marisa.taskio.ch'))===lit('salonIconSvg'),'ícone da Flávia diz «taskio»; o da Marisa continua «Marisa»')}
-  r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');ok((await r.json()).name==='Marisa Kosmetikerin','manifest da Marisa igual');
+   const fp=await png('flaviapereira.taskio.ch'),mp=await png('marisa.taskio.ch');ok(fp===mp&&mp!==lit('salonIconPng'),'ícone PNG «taskio» igual nas duas (já não o «Marisa»)');
+   const fs2=await svg('flaviapereira.taskio.ch'),ms2=await svg('marisa.taskio.ch');ok(/task<tspan[^>]*>io<\/tspan>/.test(fs2)&&fs2===ms2&&!/Marisa/.test(ms2),'ícone SVG diz «taskio» nas duas')}
+  r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');{const mm=await r.json();ok(mm.name==='Marisa Kosmetikerin'&&mm.icons[0].src.includes('v=taskio5'),'manifest da Marisa: nome igual, ícone novo')}
   if(process.env.SHOTS){
    const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
    const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13']}),p=await c.newPage();

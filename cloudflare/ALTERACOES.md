@@ -109,4 +109,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 07.12.2026 — Ícone «taskio» para as clientes novas
 
-- A app da Flávia instalada no iPhone mostrava o ícone com «Marisa». Clientes com `salonBrands` têm agora o ícone Taskio com «taskio» («io» azul-claro); o nome delas fica por baixo do ícone. O da Marisa não muda. Endereços do ícone com `?v=flavia4` (é preciso apagar e voltar a pôr o ícone no ecrã).
+- A app da Flávia instalada no iPhone mostrava o ícone com «Marisa». Todas as apps (Marisa incluída, escolha do Carlos a 08.12) têm agora o ícone Taskio com «taskio» («io» azul-claro); o nome fica por baixo do ícone. Endereços do ícone com `?v=taskio5` (Marisa) e `?v=flavia4` (é preciso apagar e voltar a pôr o ícone no ecrã).
