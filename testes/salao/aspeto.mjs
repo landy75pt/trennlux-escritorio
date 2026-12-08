@@ -130,7 +130,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
     const c4=await b.newContext({...devices['iPhone 13']}),jar=new Map([[ck.split('=')[0],ck.split('=')[1]]]),FH='flaviapereira.taskio.ch';
     await c4.route('https://'+FH+'/**',async rt=>{const u=new URL(rt.request().url()),path=u.pathname+u.search,m=rt.request().method();
      const res=await fetch(B+path,{method:m,redirect:'manual',body:m==='GET'?undefined:rt.request().postDataBuffer(),headers:{...rt.request().headers(),...await sign(m,FH,path),Cookie:[...jar].map(([k,v])=>k+'='+v).join('; ')}});
-     for(const sc of res.headers.getSetCookie()){const [kv]=sc.split(';'),i=kv.indexOf('=');jar.set(kv.slice(0,i),kv.slice(i+1))}
+          for(const sc of res.headers.getSetCookie()){const [kv]=sc.split(';'),i=kv.indexOf('=');jar.set(kv.slice(0,i),kv.slice(i+1))}
      await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers].filter(([k])=>k!=='set-cookie')),body:Buffer.from(await res.arrayBuffer())})});
     const p4=await c4.newPage(),cdp=await c4.newCDPSession(p4);await cdp.send('WebAuthn.enable');
     await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
@@ -143,6 +143,12 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
     await p4.goto('https://'+FH+'/salao');await p4.waitForTimeout(800);await p4.click('#dona');await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
     await p4.waitForTimeout(1500);ok(p4.url().endsWith('/salao/caixa')&&(await p4.content()).includes('id="v-registar"'),'roda dentada no canto → Face ID → caixa');
     await p4.screenshot({path:process.env.SHOTS+'/face-caixa.png'});
+    {// Outro telemóvel (Face ID nunca ativado aqui): a roda dentada vai direto ao código, e o código escrito entra.
+     jar.delete('salao_s');jar.delete('salao_k');await p4.evaluate(()=>localStorage.removeItem('fidok'));
+     await p4.goto('https://'+FH+'/salao');await p4.waitForTimeout(800);await p4.click('#dona');await p4.waitForURL('**/salao/caixa',{timeout:5000}).catch(()=>{});await p4.waitForSelector('#k',{timeout:5000}).catch(()=>{});
+     ok(await p4.isVisible('#k'),'outro telemóvel: roda dentada → página do código');await p4.screenshot({path:process.env.SHOTS+'/outro-codigo.png'});
+     await p4.fill('#k',code);const [pr]=await Promise.all([p4.waitForResponse(r=>r.url().endsWith('/salao/entrar')&&r.request().method()==='POST',{timeout:8000}),p4.click('form button')]);ok(pr.status()===303&&pr.headers()['location']==='/salao/caixa','outro telemóvel: código escrito aceite (303 para a caixa)');await p4.waitForTimeout(800);await p4.goto('https://'+FH+'/salao/caixa');await p4.waitForTimeout(1500);
+     ok((await p4.content()).includes('id="v-registar"'),'outro telemóvel: código escrito entra na caixa');await p4.screenshot({path:process.env.SHOTS+'/outro-caixa.png'})}
     await p4.click('header .logo');await p4.waitForTimeout(1200);ok(p4.url().endsWith('/salao')&&await p4.isVisible('#info'),'logótipo na caixa volta à página pública');
     jar.delete('salao_s');await p4.goto('https://'+FH+'/salao/caixa');await p4.click('#fid');await p4.waitForURL('**/salao/caixa',{timeout:8000}).catch(()=>{});await p4.waitForTimeout(1500);
     ok((await p4.content()).includes('id="v-registar"'),'botão «Entrar com Face ID» da entrada discreta também entra');

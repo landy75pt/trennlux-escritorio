@@ -4428,7 +4428,7 @@ function fpE(b){return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/
 async function salonFaceOpts(){try{const r=await fetch("/salao/chave/entrar",{cache:"no-store"});const o=await r.json();return o.allowCredentials&&o.allowCredentials.length?o:null}catch(e){return null}}
 async function salonFaceGet(o){const c=await navigator.credentials.get({publicKey:{challenge:fpB(o.challenge),rpId:o.rpId,allowCredentials:o.allowCredentials.map(x=>({type:"public-key",id:fpB(x.id)})),userVerification:"required",timeout:o.timeout}});
  const r=c.response,res=await fetch("/salao/chave/entrar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id,clientDataJSON:fpE(r.clientDataJSON),authenticatorData:fpE(r.authenticatorData),signature:fpE(r.signature)})});
- if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"");location.replace("/salao/caixa")}
+ if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"");try{localStorage.setItem("fidok","1")}catch(e){}location.replace("/salao/caixa")}
 async function salonFaceNew(o){const c=await navigator.credentials.create({publicKey:{...o,challenge:fpB(o.challenge),user:{...o.user,id:fpB(o.user.id)},excludeCredentials:(o.excludeCredentials||[]).map(x=>({type:"public-key",id:fpB(x.id)}))}});
  const res=await fetch("/salao/chave/registo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:c.id,clientDataJSON:fpE(c.response.clientDataJSON),attestationObject:fpE(c.response.attestationObject)})});
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"")}`;
@@ -4491,7 +4491,8 @@ async function salonBridgeRoute(req,env,ctx,headers){
  if(path==='/salao/entrar'){
   let code=url.searchParams.get('k')||'';
   if(req.method==='POST'){
-   if(req.headers.get('Origin')!==url.origin)return new Response('',{status:403});
+   // Só bloqueia quando o pedido vem claramente de outro site; sem Origin (ou «null», alguns Safari) segue, e nunca uma página em branco.
+   {const o=req.headers.get('Origin');if(o&&o!=='null'&&o!==url.origin)return app?html(await salonCaixaLogin(env,host,brand,'Abra a app pelo endereço dela e tente de novo.'),403):new Response('',{status:403})}
    code=String(new URLSearchParams(new TextDecoder().decode(await payrollBytes(req,4096))).get('k')||'');
   }else if(req.method!=='GET')return new Response('',{status:405});
   // Códigos curtos (6 números): no máximo 10 tentativas erradas por 15 minutos em cada endereço.
@@ -4979,9 +4980,10 @@ function salonBookApp(b){
  const ban='<div class="inst" id="inst" hidden><p><span data-t="inst">'+W.pt.inst+'</span><small id="instios" hidden data-t="instios">'+W.pt.instios+'</small></p><button type="button" class="ib" id="instb" hidden data-t="instbtn">Instalar</button><button type="button" class="in" id="instn" data-t="instnao">Agora não</button></div>';
  const js='<script>'+salonFaceJS+`
 {// Entrada da dona (pedido do Carlos, 08.12.2026): roda dentada discreta no canto, ao lado do ☀. Face ID; sem Face ID ativo, a entrada com o código.
- const g=document.getElementById("dona");let opts=null,pend=null;const pre=()=>{if(!pend)pend=salonFaceOpts().then(o=>opts=o)};
- g.addEventListener("pointerdown",pre);g.addEventListener("click",async()=>{pre();if(!opts)await pend;
-  if(opts&&window.PublicKeyCredential){try{await salonFaceGet(opts);return}catch(x){}}location.href="/salao/caixa"})}
+ // Só tenta o Face ID neste aparelho se já foi ativado aqui (noutro telemóvel vai direto ao código: o Safari mostrava a janela de «outro dispositivo» ou ficava parado).
+ const g=document.getElementById("dona");let opts=null,fid=false;try{fid=!!localStorage.getItem("fidok")}catch(e){}
+ const pre=()=>salonFaceOpts().then(o=>opts=o);if(fid&&window.PublicKeyCredential)pre();
+ g.addEventListener("click",async()=>{if(fid&&opts&&window.PublicKeyCredential){const ab=setTimeout(()=>{location.href="/salao/caixa"},30000);try{await salonFaceGet(opts);clearTimeout(ab);return}catch(x){clearTimeout(ab)}}location.href="/salao/caixa"})}
 {const box=document.getElementById("inst"),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  let nao=false;try{nao=!!localStorage.getItem("instnao")}catch(e){}let ev=null;
  if(!sa&&!nao&&ios){box.hidden=false;document.getElementById("instios").hidden=false}
