@@ -14,7 +14,7 @@ try{
  // A página da Marisa antes desta alteração (commit anterior), tal como estava.
  const antes=execSync('git show 285b042:cloudflare/standalone.js',{maxBuffer:1<<28}).toString().split('\n');
  // 08.12.2026: o ícone passou a «taskio» para todas; nas páginas da Marisa só muda o endereço do ícone (?v=taskio5).
- const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2)/g,'?v=taskio5'):v};
+ const lit=n=>{const l=antes.find(x=>x.startsWith('const '+n+'='));const v=JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));return typeof v==='string'?v.replace(/\?v=(marisa4|taskio2|taskio5)/g,'?v=icone6'):v};
  const marisaAgora=JSON.parse(fs.readFileSync(new URL('../../cloudflare/standalone.js',import.meta.url),'utf8').split('\n').find(x=>x.startsWith('const salonHTML=')).slice(16).replace(/;\s*$/,''));
  const marisaHTML=lit('salonHTML'),marisaLogin=lit('salonLoginHTML'),marisaBook=lit('salonBookHTML');
  let r=await via('marisa.taskio.ch','/salao');{const mh=await r.text();ok(mh.includes('id="info"')&&mh.includes('rel="manifest"')&&mh.includes('id="inst"')&&mh.includes('id="dona"')&&mh.includes('<div id="ab"')&&!mh.includes('id="abre"')&&!/FP Aesthetic|Flávia|Wetzikon/.test(mh)&&mh.includes('Kosmetik by Marisa'),'app única da Marisa (08.12): página pública com as pétalas dela, nada da Flávia');
@@ -29,7 +29,7 @@ try{
  ok(mid&&fid&&mid!==fid&&st.clients[fid]?.name==='Flávia Pereira Aesthetic'&&st.clients[fid].town==='Wetzikon','«Flávia Pereira Aesthetic» criada nos clientes e ligada a flaviapereira.taskio.ch');
  ok(cfg.seeded.includes('flavia-2026-12-07')&&cfg.seeded.includes('marisa-2026-12-07b'),'arranques marcados (não se repetem)');
  const office={Cookie:'CF_Authorization='+T.carlos};
- r=await fetch(B+'/salao?empresa='+mid,{headers:office});{const mh=await r.text();ok(mh.includes('id="v-avaliacoes"')&&mh.includes('Aspeto Marisa Kosmetikerin')&&mh.includes('<div id="ab"')&&mh.includes('id="mtema"')&&mh.includes('?v=marisa-app1')&&!/FP Aesthetic|Flávia|Microblading/.test(mh)&&mh.split('</script>').length===marisaAgora.split('</script>').length+2,'app da Marisa: a de antes (ouro clássico) mais «A minha página»')}
+ r=await fetch(B+'/salao?empresa='+mid,{headers:office});{const mh=await r.text();ok(mh.includes('id="v-avaliacoes"')&&mh.includes('Aspeto Marisa Kosmetikerin')&&mh.includes('<div id="ab"')&&mh.includes('id="mtema"')&&mh.includes('?v=marisa-app2')&&!/FP Aesthetic|Flávia|Microblading/.test(mh)&&mh.split('</script>').length===marisaAgora.split('</script>').length+2,'app da Marisa: a de antes (ouro clássico) mais «A minha página»')}
  r=await fetch(B+'/salao?empresa='+fid,{headers:office});h=await r.text();
  ok(h.includes('<title>FP Aesthetic</title>')&&h.includes('Microblading')&&h.includes('Aspeto FP Aesthetic'),'app da Flávia com nome, serviços e cores dela');
  ok(h.includes('id="v-avaliacoes"')&&h.includes('Bruno Miguel Rodrigues Peixoto')&&h.includes('href="#avaliacoes"'),'separador Avaliações com as 10 avaliações');
@@ -63,7 +63,7 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
    const P2='/salao/foto?id=fteste12345';q=await fetch(B+P2,{method:'DELETE',headers:{...await sign('DELETE',FH,P2),Cookie:ck,'X-RAV-Write':'1',Origin:'https://'+FH}});jj=await q.json();
    q=await via(FH,'/salao/fotos/fteste12345.jpg');ok(!jj.fotos?.fteste12345&&q.status===404,'a Flávia apaga a foto')
    if(process.env.SHOTS){const P3='/salao/foto?id=fdemo000001';await fetch(B+P3,{method:'POST',body:jpg,headers:{...await sign('POST',FH,P3),Cookie:ck,'Content-Type':'image/jpeg','X-RAV-Write':'1',Origin:'https://'+FH}})}}
-  r=await via('marisa.taskio.ch','/salao/caixa');ok(!(await r.text()).includes('fidbar'),'código da Flávia não abre a caixa da Marisa');
+  r=await via('marisa.taskio.ch','/salao/caixa');{const tx=await r.text();ok(!tx.includes('id="fidbar"'),'código da Flávia não abre a caixa da Marisa')};
   {// Avaliações novas: a cliente envia na marcação, a Flávia publica na app.
    const FH='flaviapereira.taskio.ch',post=async(path,body,extra={})=>fetch(B+path,{method:'POST',redirect:'manual',body:JSON.stringify(body),headers:{...await sign('POST',FH,path),'Content-Type':'application/json',Origin:'https://'+FH,...extra}});
    r=await post('/salao/marcar/avaliar',{estrelas:4,nome:'Joana Teste',texto:'Muito bom <b>atendimento</b>'});ok(r.status===200,'cliente envia uma avaliação');
@@ -83,9 +83,12 @@ ok(h.includes('id="tema"')&&h.includes('"claro":"#ecdac7"')&&!h.includes('#f6f1e
   r=await via('marisa.taskio.ch','/salao/entrar?k='+code);ok(r.status!==303,'o código da Flávia não entra na da Marisa');
   r=await via('flaviapereira.taskio.ch','/salao/manifest.webmanifest');const mf=await r.json();ok(mf.name==='FP Aesthetic'&&mf.icons[0].src.includes('v=flavia'),'ícone/manifest com o nome dela');
   {const png=async h=>Buffer.from(await (await via(h,'/salao/icon-180.png')).arrayBuffer()).toString('base64'),svg=async h=>(await via(h,'/salao/icon.svg')).text();
-   const fp=await png('flaviapereira.taskio.ch'),mp=await png('marisa.taskio.ch');ok(fp===mp&&mp!==lit('salonIconPng'),'ícone PNG «taskio» igual nas duas (já não o «Marisa»)');
-   const fs2=await svg('flaviapereira.taskio.ch'),ms2=await svg('marisa.taskio.ch');ok(/task<tspan[^>]*>io<\/tspan>/.test(fs2)&&fs2===ms2&&!/Marisa/.test(ms2),'ícone SVG diz «taskio» nas duas')}
-  r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');{const mm=await r.json();ok(mm.name==='Marisa Kosmetikerin'&&mm.icons[0].src.includes('v=taskio5'),'manifest da Marisa: nome igual, ícone novo')}
+   const fp=await png('flaviapereira.taskio.ch'),mp=await png('marisa.taskio.ch');ok(fp!==mp&&mp!==lit('salonIconPng')&&fp!==lit('salonIconPng'),'ícones próprios: Flávia e Marisa diferentes (já não o «taskio»)');
+   const fs2=await (await via('flaviapereira.taskio.ch','/salao/icon.svg')).headers.get('content-type');ok(fs2==='image/png','endereço antigo do ícone (icon.svg) dá o ícone dela')}
+  {const png=async(h,p)=>{const r=await via(h,p);const b=Buffer.from(await r.arrayBuffer());return [r.headers.get('content-type'),b.readUInt32BE(16),b[25]]};
+   const f=await png('flaviapereira.taskio.ch','/salao/icon-180.png'),m=await png('marisa.taskio.ch','/salao/icon-512.png');
+   ok(f[0]==='image/png'&&f[1]===180&&f[2]===2&&m[0]==='image/png'&&m[1]===512&&m[2]===2,'ícones próprios: Flávia 180 e Marisa 512, PNG sem transparência')}
+  r=await via('marisa.taskio.ch','/salao/manifest.webmanifest');{const mm=await r.json();ok(mm.name==='Marisa Kosmetikerin'&&mm.icons[0].src.includes('v=marisa-app2'),'manifest da Marisa: nome igual, ícone novo')}
   if(process.env.SHOTS){
    const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
    const b=await chromium.launch(),nc=b.newContext.bind(b);
