@@ -4312,7 +4312,7 @@ async function salonApnsSend(env,endpoint,msg){
  const m=salonApnsRe.exec(endpoint);if(!m)return 410;
  if(!env.APNS_KEY||!env.APNS_KEY_ID||!env.APNS_TEAM_ID)return 0;
  const r=await fetch('https://'+(env.APNS_HOST||'api.push.apple.com')+'/3/device/'+m[2],{method:'POST',headers:{authorization:'bearer '+await salonApnsJwt(env),'apns-topic':m[1],'apns-push-type':'alert','apns-priority':'10','content-type':'application/json'},
-  body:JSON.stringify({aps:{alert:{title:msg.title,body:msg.body},sound:'default',badge:1,'thread-id':'marcacoes'},url:msg.url||'/salao/caixa'})});
+  body:JSON.stringify({aps:{alert:{title:msg.title,body:msg.body},sound:'default',badge:Math.max(1,msg.n|0),'thread-id':'marcacoes'},url:msg.url||'/salao/caixa#marcacoes'})});
  if(r.status===400){const j=await r.json().catch(()=>({}));if(j.reason==='BadDeviceToken'||j.reason==='DeviceTokenNotForTopic')return 410}
  return r.status;
 }
@@ -4334,9 +4334,9 @@ async function salonPushRoute(req,env,url,noStore,company,brand){
 }
 const salonPushSW=`self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){d={title:"Nova marcação",body:e.data?e.data.text():""}}
- e.waitUntil(Promise.all([self.registration.showNotification(d.title||"Nova marcação",{body:d.body||"",tag:d.tag||"marcacao",icon:"/salao/icon-180.png",badge:"/salao/icon-180.png",data:{url:d.url||"/salao/caixa"}}),
-  self.navigator&&self.navigator.setAppBadge?self.navigator.setAppBadge(1).catch(()=>{}):0]))});
-self.addEventListener("notificationclick",e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||"/salao/caixa",self.location.origin).href;
+ e.waitUntil(Promise.all([self.registration.showNotification(d.title||"Nova marcação",{body:d.body||"",tag:d.tag||"marcacao",icon:"/salao/icon-180.png",badge:"/salao/icon-180.png",data:{url:d.url||"/salao/caixa#marcacoes"}}),
+  self.navigator&&self.navigator.setAppBadge?self.navigator.setAppBadge(Math.max(1,d.n|0)).catch(()=>{}):0]))});
+self.addEventListener("notificationclick",e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||"/salao/caixa#marcacoes",self.location.origin).href;
  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{for(const c of l)if(c.url.includes("/salao")&&"focus" in c){c.navigate&&c.navigate(u).catch(()=>{});return c.focus()}return self.clients.openWindow(u)}))});`;
 // Dentro da app de iPhone (Capacitor, pastas mobile/marisa e mobile/flavia): avisos nativos da Apple, Face ID nativo
 // a cada abertura da caixa (com recurso ao código do iPhone) e bolinha do ícone apagada ao abrir. No Safari nada disto corre.
@@ -4348,18 +4348,19 @@ const salonNativeUI=`<div id="nlock" hidden><div><b>Caixa protegida</b><span>Toq
  const lk=document.getElementById("nlock");
  if(N){(async()=>{try{const b=await N.biometry();if(!b.available)return;lk.hidden=false;
   const abre=async()=>{try{if((await N.authenticate({reason:"Abrir a caixa",cancel:"Cancelar"})).ok)lk.remove()}catch(e){}};lk.onclick=abre;abre()}catch(e){}})();
-  const limpa=()=>{if(document.visibilityState==="visible")N.clearBadge().catch(()=>{})};limpa();document.addEventListener("visibilitychange",limpa)}
+  }
  if(P){P.addListener("registration",t=>{fetch("/salao/avisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({apns:t.value})}).catch(()=>{})});
-  P.addListener("pushNotificationActionPerformed",a=>{const u=(a.notification&&a.notification.data&&a.notification.data.url)||"/salao/caixa";if(location.pathname!==u)location.assign(u)});
+  P.addListener("pushNotificationActionPerformed",a=>{const u=(a.notification&&a.notification.data&&a.notification.data.url)||"/salao/caixa#marcacoes";const x=new URL(u,location.href);if(location.pathname!==x.pathname)location.assign(x.href);else location.hash=x.hash||"#marcacoes"});
   (async()=>{let p=(await P.checkPermissions()).receive;if(p==="prompt"||p==="prompt-with-rationale")p=(await P.requestPermissions()).receive;if(p==="granted")await P.register()})().catch(()=>{})}
 }}</script>`;
+const salonBolinhaUI='<script>/* 09.12.2026: bolinha do ícone = pedidos de marcação por responder; ao abrir com pedidos, vai direto às Marcações */{\n const ped=document.getElementById("ped"),pn=document.getElementById("pedn");if(ped&&pn){\n const C=window.Capacitor,N=C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins.SalaoNative;\n const conta=()=>ped.hidden?0:(parseInt(pn.textContent,10)||0);let ult=-1;\n const poe=()=>{const n=conta();if(n===ult)return;ult=n;\n  try{if(N&&N.setBadge)N.setBadge({n}).catch(()=>{});else if(n&&navigator.setAppBadge)navigator.setAppBadge(n).catch(()=>{});else if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}};\n const t0=Date.now();let mexeu=false;document.querySelector("nav")&&document.querySelector("nav").addEventListener("click",()=>{mexeu=true},true);\n const vai=()=>{const h=location.hash.slice(1);if(!mexeu&&Date.now()-t0<8000&&conta()>0&&(h===""||h==="registar")){location.hash="marcacoes";mexeu=true}};\n new MutationObserver(()=>{poe();vai()}).observe(ped,{attributes:true,attributeFilter:["hidden"]});\n new MutationObserver(()=>{poe();vai()}).observe(pn,{childList:true,characterData:true,subtree:true});\n addEventListener("load",()=>setTimeout(()=>{poe();vai()},300));document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){ult=-1;poe()}})}}</script>';
 // Na caixa da dona: avisos sempre ligados, sem botão. O iPhone/Android só deixa pedir licença depois de um toque,
 // por isso o pedido vai no primeiro toque em qualquer sítio; depois disso a inscrição renova-se sozinha a cada abertura.
 const salonPushUI=`<script>{const sup="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
  const b64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");s+="===".slice((s.length+3)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
  const liga=async()=>{try{const reg=await navigator.serviceWorker.register("/salao/sw.js",{scope:"/salao/"});await navigator.serviceWorker.ready;
   let s=await reg.pushManager.getSubscription();if(!s){const k=(await (await fetch("/salao/avisos",{cache:"no-store"})).json()).chave;s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)})}
-  await fetch("/salao/avisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(s.toJSON())});if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}};
+  await fetch("/salao/avisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(s.toJSON())})}catch(e){}};
  if(sup){if(Notification.permission==="granted")liga();
   else if(Notification.permission==="default"){const t=async()=>{removeEventListener("click",t,true);try{if(await Notification.requestPermission()==="granted")liga()}catch(e){}};addEventListener("click",t,true)}}}</script>`;
 async function salonBookRoute(req,env,url,host,noStore,ctx){
@@ -4389,17 +4390,18 @@ async function salonBookRoute(req,env,url,host,noStore,ctx){
  // No máximo 10 pedidos por hora em cada endereço.
  const lk=p+'salao/pedidos-limite/'+host+'.json',lo=await bucket.get(lk),lim=lo?await lo.json():{n:0,t:0},now=Date.now();
  if(lim.n>=10&&now-lim.t<3600000)return Response.json({error:'Muitos pedidos agora. Tente daqui a pouco ou contacte o salão.'},{status:429,headers:noStore});
+ let pedidos=1;
  for(let i=0;;i++){
   const {o,st:cur}=await load();cur.agenda||={};
   if(!salonSlots(cur,salonBookFull(cur.config,brand),b.data,sv[2],brand).includes(b.hora))return Response.json({error:'Essa hora acabou de ficar ocupada. Escolha outra.'},{status:409,headers:noStore});
   const id='w'+crypto.randomUUID().replace(/-/g,'').slice(0,15);
   cur.agenda[id]=salonAgenda({data:b.data,hora:b.hora,cliente:nome,tel,email:'',lingua,servico:sv[0],preco:sv[1],dur:sv[2],feita:false,consent:salonZurich().dia,estado:'pedido',origem:'online'});
-  if(await bucket.put(key,JSON.stringify(cur),{onlyIf:o?{etagMatches:o.etag}:{etagDoesNotMatch:'*'}}))break;
+  if(await bucket.put(key,JSON.stringify(cur),{onlyIf:o?{etagMatches:o.etag}:{etagDoesNotMatch:'*'}})){pedidos=Object.values(cur.agenda).filter(a=>a&&a.estado==='pedido').length;break}
   if(i>=4)return Response.json({error:'Tente de novo.'},{status:409,headers:noStore});
  }
  await bucket.put(lk,JSON.stringify(now-lim.t<3600000?{n:lim.n+1,t:lim.t}:{n:1,t:now}));
  {const [,m,d]=b.data.split('-'),dw=['dom','seg','ter','qua','qui','sex','sáb'][new Date(b.data+'T12:00:00Z').getUTCDay()];
-  const aviso=salonPushSend(env,company,{title:'Nova marcação',body:nome+' · '+sv[0]+'\n'+dw+' '+d+'.'+m+' às '+b.hora,tag:'m'+b.data+b.hora,url:'/salao/caixa'}).catch(()=>{});
+  const aviso=salonPushSend(env,company,{title:'Nova marcação',body:nome+' · '+sv[0]+'\n'+dw+' '+d+'.'+m+' às '+b.hora,tag:'m'+b.data+b.hora,url:'/salao/caixa#marcacoes',n:pedidos}).catch(()=>{});
   if(ctx?.waitUntil)ctx.waitUntil(aviso);else await aviso}
  return Response.json({ok:true},{headers:noStore});
 }
@@ -4766,7 +4768,7 @@ async function salonBridgeRoute(req,env,ctx,headers){
  const h=new Headers(headers);h.delete('Cookie');h.set('Origin',req.headers.get('Origin')||'');
  const u2=new URL(url);if(app&&path==='/salao/caixa')u2.pathname='/salao';
  const res=await salonRoute(new Request(req,{headers:h}),env,ctx,u2,'',false,company);
- if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI.replace('"__PRIMEIRO__"',JSON.stringify(String(brand.dona||'').split(' ')[0]))+salonPushUI+salonNativeUI:'')),{status:200,headers:res.headers})}
+ if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI.replace('"__PRIMEIRO__"',JSON.stringify(String(brand.dona||'').split(' ')[0]))+salonPushUI+salonNativeUI+salonBolinhaUI:'')),{status:200,headers:res.headers})}
  return res;
 }
 // Passa todos os registos de um ano para a Express. Refaz as linhas da app a partir dos registos

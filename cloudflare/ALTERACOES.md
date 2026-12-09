@@ -241,3 +241,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Botão fixo «Marcar tratamento»: pílula flutuante centrada acima da barra do iPhone, só aparece depois de passar o botão grande.
 - Recibos da Flávia: no cabeçalho só «Wetzikon – 079 817 99 53» (sem a morada do ateliê, pedido do Carlos).
 - Diagnóstico: além de `?diag`, 5 toques seguidos no logótipo mostram a caixa (serve na app instalada); guarda as últimas aberturas.
+
+## 09.12.2026 — Bolinha do ícone e abertura nos pedidos (Marisa e Flávia)
+- A bolinha do ícone mostra quantos pedidos de marcação estão por responder (aviso Web e aviso nativo da Apple levam o número; a caixa acerta-o sempre que a lista muda).
+- Com pedidos por responder, a caixa abre logo em Marcações; tocar no aviso também leva lá (`/salao/caixa#marcacoes`). Sem pedidos, abre como sempre.
+- Só na caixa (depois do código); a página das clientes nunca pede licença nem mexe na bolinha.
+- App de iPhone: método nativo `setBadge` no plugin SalaoNative. Teste: `testes/salao/bolinha.mjs`.

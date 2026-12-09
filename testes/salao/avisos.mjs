@@ -46,7 +46,7 @@ try{
   ok(nc.verify('sha256',Buffer.from(jh+'.'+jc),{key:vk,dsaEncoding:'ieee-p1363'},Buffer.from(js,'base64url'))&&JSON.parse(Buffer.from(jc,'base64url')).aud==='https://web.push.apple.com'&&k===chave,host+': assinatura VAPID válida');
   ok(mine.headers['Content-Encoding']==='aes128gcm'&&mine.headers.TTL,host+': cabeçalhos do aviso');
   const msg=decrypt(Buffer.from(mine.body,'base64'),ecdh,auth);console.log('    aviso:',JSON.stringify(msg));
-  ok(msg.title==='Nova marcação'&&msg.body.includes('Ana Teste')&&msg.body.includes(sv[0])&&msg.body.includes(horas[0])&&msg.url==='/salao/caixa',host+': texto do aviso certo');
+  ok(msg.title==='Nova marcação'&&msg.body.includes('Ana Teste')&&msg.body.includes(sv[0])&&msg.body.includes(horas[0])&&msg.url==='/salao/caixa#marcacoes'&&msg.n===1,host+': texto do aviso certo (abre nos pedidos, bolinha 1)');
   const subs=await (await fetch('http://127.0.0.1:'+(PORT+1)+encodeURIComponent('trennlux/salao/avisos/'+cid+'.json').replace(/^/,'/'))).json();
   ok(subs.subs.length===1&&subs.subs[0].endpoint===sub.endpoint,host+': telemóvel desaparecido (410) saiu da lista');
   // App de iPhone (App Store): token nativo da Apple (APNs)
@@ -59,7 +59,9 @@ try{
   const sent2=fs.readFileSync(PF,'utf8').trim().split('\n').slice(n1).map(JSON.parse),ap=sent2.find(x=>x.url.startsWith('https://api.push.apple.com/'));
   ok(sent2.length===2&&ap&&ap.url.endsWith('/3/device/'+tok),host+': aviso para a web e para a app nativa');
   const apb=JSON.parse(Buffer.from(ap.body,'base64').toString()),aj=JSON.parse(Buffer.from(ap.headers.authorization.split(' ')[1].split('.')[0],'base64url'));
-  ok(ap.headers['apns-topic']===topic&&ap.headers['apns-push-type']==='alert'&&aj.kid==='ABC123DEFG'&&apb.aps.alert.title==='Nova marcação'&&apb.aps.alert.body.includes('Bea Teste')&&apb.aps.badge===1&&apb.url==='/salao/caixa',host+': aviso nativo certo ('+topic+')');
+  ok(ap.headers['apns-topic']===topic&&ap.headers['apns-push-type']==='alert'&&aj.kid==='ABC123DEFG'&&apb.aps.alert.title==='Nova marcação'&&apb.aps.alert.body.includes('Bea Teste')&&apb.aps.badge===2&&apb.url==='/salao/caixa#marcacoes',host+': aviso nativo certo ('+topic+', bolinha 2)');
+  const caixa2=await (await req('GET','/salao/caixa',undefined,ck)).text();ok(caixa2.includes('bolinha do ícone = pedidos')&&caixa2.includes('setBadge'),host+': caixa atualiza a bolinha');
+  ok(!(await (await req('GET','/salao')).text()).includes('setAppBadge')&&!(await (await req('GET','/salao/marcar')).text()).includes('requestPermission'),host+': página das clientes sem avisos nem bolinha');
   // Política de privacidade (App Store)
   const pv=await req('GET','/salao/privacidade'),pt=await pv.text(),de=await (await req('GET','/salao/privacidade?l=de')).text();
   ok(pv.status===200&&pt.includes('Política de privacidade')&&pt.includes(host.startsWith('marisa')?'Marisa':'Flávia')&&de.includes('Datenschutzerklärung'),host+': política de privacidade PT e DE');
