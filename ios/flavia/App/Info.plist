@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>de</string>
+	<key>CFBundleLocalizations</key><array><string>de</string><string>pt-PT</string></array>
+	<key>CFBundleDisplayName</key><string>FP Aesthetic</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>NSCameraUsageDescription</key><string>Para fotografar faturas e fotos de trabalhos. / Um Rechnungen und Fotos von Behandlungen aufzunehmen.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Para escolher fotos de trabalhos e faturas. / Um Fotos von Behandlungen und Rechnungen auszuwählen.</string>
+	<key>NSFaceIDUsageDescription</key><string>Para entrar na área da Flávia com o Face ID. / Um sich mit Face ID anzumelden.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIImageName</key><string>Abertura</string>
+		<key>UIColorName</key><string>Fundo</string>
+		<key>UIImageRespectsSafeAreaInsets</key><false/>
+	</dict>
+	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UIStatusBarStyle</key><string>UIStatusBarStyleDefault</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key><true/>
+</dict>
+</plist>

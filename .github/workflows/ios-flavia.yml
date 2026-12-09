@@ -1,0 +1,55 @@
+# Compila a app iPhone da FP Aesthetic num Mac do GitHub e envia-a para a App Store Connect (TestFlight / revisão).
+# Precisa dos segredos ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8 (chave da App Store Connect API).
+name: App iPhone FP Aesthetic
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-flavia]
+    paths: ['ios/**', '.github/workflows/ios-flavia.yml']
+concurrency: ios-flavia
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUNDLE: ch.taskio.fpaesthetic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode mais recente
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Gerar o projeto
+        run: brew install xcodegen && cd ios/flavia && xcodegen generate
+      - name: Compilar sem assinar (verificação)
+        if: env.ASC_KEY_ID == ''
+        run: |
+          cd ios/flavia && xcodebuild build -project FPAesthetic.xcodeproj -scheme FPAesthetic -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO | tail -30
+          echo "::warning::Faltam os segredos ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8: compilado sem enviar para a Apple."
+      - name: App Store Connect (Bundle ID e equipa)
+        id: asc
+        if: env.ASC_KEY_ID != ''
+        run: pip3 install --break-system-packages -q pyjwt cryptography && python3 ios/scripts/asc.py "$BUNDLE" "FP Aesthetic"
+      - name: Compilar, assinar e enviar
+        if: env.ASC_KEY_ID != ''
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys; K=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8; printf '%s\n' "$ASC_KEY_P8" > "$K"
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          BUILD=$((100 + ${{ github.run_number }}))
+          cd ios/flavia
+          xcodebuild archive -project FPAesthetic.xcodeproj -scheme FPAesthetic -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/FP.xcarchive DEVELOPMENT_TEAM=${{ steps.asc.outputs.team }} CURRENT_PROJECT_VERSION=$BUILD $AUTH | tail -40
+          DEST=export; [ "${{ steps.asc.outputs.app }}" = "sim" ] && DEST=upload
+          cat > build/ExportOptions.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>$DEST</string>
+          <key>teamID</key><string>${{ steps.asc.outputs.team }}</string><key>signingStyle</key><string>automatic</string>
+          <key>uploadSymbols</key><true/><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath build/FP.xcarchive -exportPath build/out -exportOptionsPlist build/ExportOptions.plist $AUTH | tail -40
+          if [ "$DEST" = upload ]; then echo "::notice::Versão 1.0 ($BUILD) enviada para a App Store Connect."; else echo "::warning::A app ainda não foi criada na App Store Connect: compilado e assinado, mas não enviado."; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: fp-aesthetic, path: ios/flavia/build/out, if-no-files-found: ignore}
