@@ -20,6 +20,15 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Web Push padrão (cifra aes128gcm + VAPID) só com WebCrypto. O par de chaves VAPID é criado pelo Worker e guardado no R2 (`salao/vapid.json`): nada para pôr nas definições. Inscrições em `salao/avisos/<empresa>.json` (máx. 10 aparelhos; os que a Apple/Google dizem 404/410 saem).
 - Rotas pela ponte: `/salao/sw.js` (público), `/salao/avisos` (GET chave, POST inscrição; só com sessão da dona).
 - Teste: `node testes/salao/avisos.mjs` (decifra o aviso como o telemóvel e verifica a assinatura).
+## 09.12.2026 — Marisa: Início sem o botão grande (igual à Flávia)
+- Pedido do Carlos: «Início | Marcar» ficam no topo; sai o botão grande «Marcar tratamento» do Início. A pílula «Marcar» aparece ao descer, depois dos separadores. Campo `semBotao` na ficha.
+- Teste: `node testes/salao/sembotao.mjs`.
+
+## 09.12.2026 — Flávia: topo só com o logótipo, textos novos
+
+- Topo da página pública: logótipo grande ao centro, sem título nem morada (escolha do Carlos); sem o botão grande «Marcar tratamento» no Início (ficam o separador «Marcar» e a pílula ao descer, que agora aparece depois dos separadores).
+- Apresentação nova em PT/DE (o que ela faz, onde, feito por ela). Campo `titulo` na ficha (fica no título da página para leitores de ecrã).
+
 ## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
 
 - A app da Flávia abre sempre em claro (página, entrada e caixa), mesmo com o telemóvel em escuro; o escuro só se ela o escolher no ☀ (fica guardado). Campo `temaDef` na ficha; a Marisa não muda.

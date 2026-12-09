@@ -34,7 +34,7 @@ try{
   const shot=async n=>{await p.screenshot({path:SH+'/'+nome+'-'+n+'.png'})};
   await p.goto('https://'+host+'/salao');await p.evaluate(t=>{try{localStorage.setItem('tema',t);localStorage.setItem('mtema',t);localStorage.setItem('instnao','1')}catch(e){}},tema);await p.reload();await p.waitForTimeout(5200);
   await shot('1-pagina');
-  await p.click('#info .btn.big');await p.waitForTimeout(900);if(await p.locator('.cats .cat:visible').count()){await shot('2-grupos');await p.locator('.cats .cat:visible').first().click();await p.waitForTimeout(700)}
+  if(await p.isVisible('#info .btn.big'))await p.click('#info .btn.big');else await p.click('nav.tabs [data-v=marcar]');await p.waitForTimeout(900);if(await p.locator('.cats .cat:visible').count()){await shot('2-grupos');await p.locator('.cats .cat:visible').first().click();await p.waitForTimeout(700)}
   await shot('3-tratamentos');
   await p.locator('#lista .sv:visible').first().click();await p.waitForTimeout(1500);await shot('4-dia-e-hora');
   await p.goto('https://'+host+'/salao/caixa');await p.waitForTimeout(900);await p.fill('#k',code);await p.click('form button');await p.waitForURL('**/salao/caixa',{waitUntil:'load'});await p.waitForTimeout(5200);
