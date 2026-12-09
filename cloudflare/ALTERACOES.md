@@ -4,7 +4,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 09.12.2026 — Escritório: Face ID no telemóvel, palavra-passe no computador
 - Pedido do Carlos: no telemóvel só Face ID; no computador só uma palavra-passe, sem e-mail. A página /entrar mostra «Entrar com Face ID» (se o aparelho tiver) e o campo da palavra-passe; o código por e-mail sai da página.
-- Palavra-passe (antes «código fixo»): 8 a 64 caracteres, guardada só em PBKDF2; entra-se sem e-mail (procura-se em cada ALLOWED_EMAILS). Máx. 10 tentativas por IP e 30 no total em 15 minutos.
+- Palavra-passe (antes «código fixo»): 6 a 64 caracteres (pedido do Carlos: 6 chega), guardada só em PBKDF2; entra-se sem e-mail (procura-se em cada ALLOWED_EMAILS). Máx. 10 tentativas por IP e 30 no total em 15 minutos.
 - Volta a ser preciso entrar: sem sessão do Access nem da entrada própria, o Escritório leva a /entrar (a 07.12 entrava sem nada e só o Access protegia). Enquanto o Access estiver ligado, nada muda para o Carlos.
 - Ativa-se com a sessão do Access (em /entrar: «Ativar Face ID» e «Criar ou mudar a palavra-passe»); depois apaga-se a aplicação do Access.
 - Teste: `testes/entrada/e2e.cjs`.
