@@ -2,6 +2,11 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Marisa: abertura sempre (também ao atualizar no computador)
+- Pedido do Carlos: a abertura das pétalas (#ab) aparece sempre que a app abre e a cada atualização da página (antes só 1× por sessão). Mesmas regras da Flávia: volta ao regressar à app depois de 15 s fora, espera se o separador abriu em segundo plano, não repete ao passar da página para a caixa.
+- Flávia: atualizar a página depois de vir da caixa também mostra a abertura.
+- Teste: `node testes/salao/abertura.mjs`.
+
 ## 09.12.2026 — Flávia: abertura também no computador
 
 - Separador aberto em segundo plano: a abertura espera até a página estar à vista (antes corria escondida e acabava antes de se ver).
