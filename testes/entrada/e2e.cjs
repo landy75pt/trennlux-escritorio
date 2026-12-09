@@ -22,12 +22,12 @@ async function faceId(ctx,page){const c=await ctx.newCDPSession(page);await c.se
  await p.goto(B+'/entrar');await p.waitForSelector('#dentro',{state:'visible'});
  await p.click('#ativar');await p.waitForSelector('#msg:has-text("Face ID ativado")');ok(true,'Face ID ativado com a sessão do Access');
  await p.click('#criafixo');
- await p.fill('#n1','12345678');await p.fill('#n2','12345678');await p.click('#b4');await p.waitForSelector('#msg.err');ok(/fácil/.test(await p.textContent('#msg')),'palavra-passe fácil recusada');
- await p.fill('#n1','Wetzikon#2026');await p.fill('#n2','Wetzikon#2027');await p.click('#b4');await p.waitForSelector('#msg.err:has-text("não são iguais")');ok(true,'palavras-passe diferentes recusadas');
- await p.fill('#n2','Wetzikon#2026');await p.click('#b4');await p.waitForSelector('#msg:has-text("Palavra-passe guardada")');ok(true,'palavra-passe guardada');
+ await p.fill('#n1','123456');await p.fill('#n2','123456');await p.click('#b4');await p.waitForSelector('#msg.err');ok(/fácil/.test(await p.textContent('#msg')),'palavra-passe fácil recusada');
+ await p.fill('#n1','482915');await p.fill('#n2','482916');await p.click('#b4');await p.waitForSelector('#msg.err:has-text("não são iguais")');ok(true,'palavras-passe diferentes recusadas');
+ await p.fill('#n2','482915');await p.click('#b4');await p.waitForSelector('#msg:has-text("Palavra-passe guardada")');ok(true,'palavra-passe guardada');
  await p.screenshot({path:SH+'/entrada-ativar.png'});
  const keys=await (await fetch(I+'__keys')).json();const fk=keys.find(k=>k.startsWith('_entrada/fixo/'));
- ok(fk&&!(await (await fetch(I+encodeURIComponent(fk))).text()).includes('Wetzikon'),'a palavra-passe não fica guardada em claro');
+ ok(fk&&!(await (await fetch(I+encodeURIComponent(fk))).text()).includes('482915'),'a palavra-passe não fica guardada em claro');
  // 3) «Access apagado»: telemóvel entra só com Face ID
  await cx.clearCookies();
  await p.goto(B+'/escritorio');ok(p.url().startsWith(B+'/entrar'),'sem Access nem sessão: volta à entrada');
@@ -39,10 +39,10 @@ async function faceId(ctx,page){const c=await ctx.newCDPSession(page);await c.se
  ok(!(await q.isVisible('#email'))&&!(await q.isVisible('#fid')),'computador sem Face ID: só a palavra-passe, sem e-mail');
  await q.screenshot({path:SH+'/entrada-computador.png'});
  await q.fill('#fixo','errada-123');await q.click('#b3');await q.waitForSelector('#msg.err');ok(/errada/.test(await q.textContent('#msg')),'palavra-passe errada recusada');
- await q.fill('#fixo','Wetzikon#2026');await q.click('#b3');await q.waitForURL(B+'/escritorio',{timeout:8000});ok(true,'computador entra com a palavra-passe');
+ await q.fill('#fixo','482915');await q.click('#b3');await q.waitForURL(B+'/escritorio',{timeout:8000});ok(true,'computador entra com a palavra-passe');
  const ck=(await pc.cookies()).find(c=>c.name==='__Host-tl_sessao');ok(ck&&ck.httpOnly&&ck.secure,'sessão segura');
  for(let i=0;i<10;i++)await q.evaluate(()=>fetch('/entrar/fixo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({code:'nao-e-esta'})}));
- ok(await q.evaluate(()=>fetch('/entrar/fixo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({code:'Wetzikon#2026'})}).then(r=>r.status))===429,'depois de 10 tentativas bloqueia 15 minutos');
+ ok(await q.evaluate(()=>fetch('/entrar/fixo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({code:'482915'})}).then(r=>r.status))===429,'depois de 10 tentativas bloqueia 15 minutos');
  await pc.close();
  // 5) Pedido de outro site recusado
  const r=await fetch(B+'/entrar/fixo',{method:'POST',headers:{'Content-Type':'application/json','X-RAV-Write':'1',Origin:'https://mau.example'},body:'{"code":"x"}'});ok(r.status===403,'pedido de outro site recusado');
