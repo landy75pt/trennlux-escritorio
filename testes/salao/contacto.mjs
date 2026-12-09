@@ -24,6 +24,9 @@ try{
     ok(n===2,nome+' '+tema+': dois botões por baixo do logótipo');
     ok(await p.getAttribute('.hct a[href^="tel:"]','href')==='tel:+41765702303'&&await p.getAttribute('.hct a.w','href')==='https://wa.me/41765702303',nome+': números certos');
     const lb=await p.locator('header>svg').boundingBox(),bb=await p.locator('.hct').boundingBox();ok(bb.y>lb.y+lb.height-2,nome+': botões debaixo do logótipo');
+    const al=await p.evaluate(()=>{const r=e=>{const b=e.getBoundingClientRect(),c=getComputedStyle(e);return {x:Math.round(b.x),w:Math.round(b.width),h:Math.round(b.height),r:c.borderRadius,f:c.fontSize+' '+c.fontWeight}};return {h:[...document.querySelectorAll('.hct a')].map(r),t:[...document.querySelectorAll('.tabs [data-v]')].filter(e=>e.offsetParent).map(r)}});
+    console.log('    medidas',JSON.stringify(al));
+    ok(al.h.length===2&&al.t.length===2&&al.h.every((h,i)=>Math.abs(h.x-al.t[i].x)<=1&&Math.abs(h.w-al.t[i].w)<=1&&Math.abs(h.h-al.t[i].h)<=1&&h.r===al.t[i].r&&h.f===al.t[i].f),nome+' '+tema+': Ligar/WhatsApp alinhados e iguais a Início/Marcar');
     await p.screenshot({path:SH+'/'+nome+'-'+tema+'.png'});
     if(tema==='escuro'){await p.click('text=DE').catch(()=>{});await p.waitForTimeout(500);ok(await p.textContent('.hct a[href^="tel:"]')==='Anrufen'||(await p.textContent('.hct a[href^="tel:"]')).includes('Anrufen'),nome+': em alemão «Anrufen»');await p.screenshot({path:SH+'/'+nome+'-de.png'})}
    }else ok(n===0,nome+' '+tema+': sem mudança na Flávia');
