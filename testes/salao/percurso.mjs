@@ -19,6 +19,14 @@ try{
  const code=(await rc.json()).code;ok(/^[A-Z0-9-]{6,19}$/.test(code||''),'código de teste da Flávia criado');
  const {chromium,devices}=await import(execSync('npm root -g').toString().trim()+'/playwright/index.mjs');
  const br=await chromium.launch();
+ // Computador (08.12.2026: o Carlos não viu a abertura no computador): normal, separador em segundo plano e ecrã largo.
+ for(const dev of ['Desktop Chrome','Desktop Edge']){const c=await br.newContext({...devices[dev]});
+  await c.route('https://'+FH+'/**',async rt=>{const q=rt.request(),u=new URL(q.url()),path=u.pathname+u.search,m=q.method();const res=await fetch(B+path,{method:m,redirect:'manual',headers:{...q.headers(),...await sign(m,FH,path)}});await rt.fulfill({status:res.status,headers:Object.fromEntries([...res.headers]),body:Buffer.from(await res.arrayBuffer())})});
+  const p=await c.newPage(),tg=dev.replace('Desktop ','pc-').toLowerCase();await p.goto('https://'+FH+'/salao');await p.waitForTimeout(1100);ok(await p.isVisible('#abre.on'),tg+': abertura aparece ao abrir o endereço no computador');await p.screenshot({path:SH+'/'+tg+'-1-abertura.png'});
+  await p.waitForTimeout(4000);ok(await p.isHidden('#abre'),tg+': abertura sai sozinha');await p.screenshot({path:SH+'/'+tg+'-2-pagina.png'});
+  const q=await c.newPage();await q.addInitScript(()=>{window.__h=true;Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__h})});await q.goto('https://'+FH+'/salao');await q.waitForTimeout(4500);
+  await q.evaluate(()=>{window.__h=false;document.dispatchEvent(new Event('visibilitychange'))});await q.waitForTimeout(500);ok(await q.isVisible('#abre.on'),tg+': separador aberto em segundo plano mostra a abertura quando se vê');
+  await c.close()}
  for(const tema of ['claro','escuro'])for(const L of ['pt','de']){
   const tag=tema+'-'+L,shot=n=>p.screenshot({path:SH+'/'+tag+'-'+n+'.png'});
   // Telemóvel limpo: sem cookies nem localStorage; a língua vem do iPhone.

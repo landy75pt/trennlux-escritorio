@@ -2,6 +2,12 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Flávia: abertura também no computador
+
+- Separador aberto em segundo plano: a abertura espera até a página estar à vista (antes corria escondida e acabava antes de se ver).
+- Voltar à página com «Atrás» (página reposta da memória do browser): a abertura corre outra vez.
+- `testes/salao/percurso.mjs` testa também Chrome e Edge no computador.
+
 ## 08.12.2026 — Flávia: revisão completa antes da apresentação
 
 - Tirada a caixa de diagnóstico (já não aparece com 5 toques no logótipo nem com `?diag`); a abertura deixa de guardar o registo `diaglog`.
