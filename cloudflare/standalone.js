@@ -4434,10 +4434,22 @@ async function salonSeedRename(env,first){
 }
 // Flávia Pereira (FP Aesthetic, Wetzikon), pedido do Carlos a 07.12.2026: empresa criada e ligada a flaviapereira.taskio.ch, código de 6 números (só o SHA-256).
 const salonSeedFlavia={mark:'flavia-2026-12-07',name:'Flávia Pereira Aesthetic',street:'',postcode:'',town:'Wetzikon',host:'flaviapereira.taskio.ch',code:'52685bf57e88f575ba38d9bdc740e9beb37a1efa5fc161ee724ac0202cde3b1c'};
+// Códigos de acesso dados pelo Carlos fora do Escritório (09.12.2026: código da Flávia na apresentação). Só o hash fica aqui.
+const salonSeedCodes=[{mark:'flavia-codigo-2026-12-09',host:'flaviapereira.taskio.ch',h:'50c326861fa307bc6be2db93908c53bb8a9fbfc3ec7c065d08488b4c99075051'}];
+async function salonSeedCode(env,S){
+ const bucket=env.BUCKET,p=salonPrefix(env);
+ for(let i=0;i<5;i++){
+  const {cfg,rev}=await salonConfig(bucket,p);cfg.seeded||=[];if(cfg.seeded.includes(S.mark))return;
+  const v=Object.values(cfg.salons||{}).find(x=>x.host===S.host);if(!v)return;
+  v.codes=[...(v.codes||[]).filter(c=>c.h!==S.h),{h:S.h,at:new Date().toISOString()}].slice(-5);cfg.seeded.push(S.mark);
+  if(await bucket.put(salonConfigKey(p),JSON.stringify(cfg),{onlyIf:rev?{etagMatches:rev}:{etagDoesNotMatch:'*'}}))return;
+ }
+}
 async function salonSeed(env){
  if(env.SALON_SEED==='off')return;
  await salonSeedOne(env,salonSeedMarisa,true);
  await salonSeedOne(env,salonSeedFlavia,false);
+ for(const S of salonSeedCodes)await salonSeedCode(env,S);
 }
 async function salonSeedOne(env,S,rename){
  const bucket=env.BUCKET,p=salonPrefix(env);
