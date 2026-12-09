@@ -48,7 +48,7 @@ try{
   ok(L==='de'?/Termin|Behandlungen/.test(txt)&&!/Marcar tratamento|Tratamentos de rosto/.test(txt):/Marcar/.test(txt),tag+': página na língua do telemóvel');
   await shot('02-pagina');
   // 3. marcar
-  await p.click('#info .btn.big');await p.waitForTimeout(900);
+  await p.click('.tabs [data-v=marcar]');await p.waitForTimeout(900);
   if(await p.isVisible('.cats .cat >> nth=0')){await p.click('.cats .cat >> nth=0');await p.waitForTimeout(600)}
   await shot('03-tratamentos');
   await p.click('#lista .sv >> nth=0');await p.waitForTimeout(1500);await shot('04-dia');
