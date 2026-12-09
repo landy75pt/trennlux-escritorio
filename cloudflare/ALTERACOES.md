@@ -4,8 +4,13 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 09.12.2026 — Marisa: abertura sempre (também ao atualizar no computador)
 - Pedido do Carlos: a abertura das pétalas (#ab) aparece sempre que a app abre e a cada atualização da página (antes só 1× por sessão). Mesmas regras da Flávia: volta ao regressar à app depois de 15 s fora, espera se o separador abriu em segundo plano, não repete ao passar da página para a caixa.
-- Flávia: atualizar a página depois de vir da caixa também mostra a abertura.
 - Teste: `node testes/salao/abertura.mjs`.
+
+## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
+
+- A app da Flávia abre sempre em claro (página, entrada e caixa), mesmo com o telemóvel em escuro; o escuro só se ela o escolher no ☀ (fica guardado). Campo `temaDef` na ficha; a Marisa não muda.
+- Recarregar a página mostra sempre a abertura, também quando se veio de outra página dela.
+- `/salao/privacidade`: política de privacidade em DE/PT para a App Store, com ligação no rodapé.
 
 ## 09.12.2026 — Flávia: abertura também no computador
 
