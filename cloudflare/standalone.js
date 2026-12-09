@@ -4584,7 +4584,7 @@ function salonAppLogin(b,host,err,face){
  '.fid{margin:0 0 6px}.ou{color:var(--mut);font-size:15px;margin:10px 0 14px}.e{color:var(--erro);min-height:1.4em;margin:12px 0 0;font-size:15px;text-align:center}'+
  '.bar{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.bar a{color:var(--ink);font-size:15px;text-decoration:none;border-bottom:1px solid var(--line);padding:6px 0}'+
  '.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.lang button{width:auto;margin:0;min-height:36px;padding:6px 14px;border-radius:0;background:none;color:var(--ink);font-size:14px}.lang button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}</style></head>\n'+
- '<body><main class="c"><div class="mono">'+b.logo+'</div><h1 data-t="t"><h1 data-t="t">'+T.pt.t+'</h1>\n'+
+ '<body><main class="c"><div class="mono">'+b.logo+'</div><h1 data-t="t">'+T.pt.t+'</h1>\n'+
  (face?'<div id="fidw" hidden><button type="button" id="fid" class="fid" data-t="f">'+T.pt.f+'</button><p class="ou" data-t="o">'+T.pt.o+'</p></div>\n':'')+
  '<form method="post" action="/salao/entrar"><label for="k" data-t="l">'+T.pt.l+'</label><input id="k" name="k" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" placeholder="'+T.pt.ph+'" maxlength="19" required><button data-t="e">'+T.pt.e+'</button><p class="e" id="err">'+esc(err)+'</p></form>\n'+
  '<div class="bar"><a href="/salao" data-t="v">← '+T.pt.v+'</a><div class="lang" role="group" aria-label="Língua / Sprache"><button type="button" data-l="pt" aria-pressed="true">PT</button><button type="button" data-l="de" aria-pressed="false">DE</button></div></div></main>\n'+
