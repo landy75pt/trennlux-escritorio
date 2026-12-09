@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FP Aesthetic</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#ecdac7;font-family:-apple-system,system-ui,sans-serif;color:#1c1915;text-align:center}
+main{padding:32px;max-width:340px}img{width:180px;border-radius:40px;margin-bottom:28px}h1{font-size:20px;font-weight:500;margin:0 0 10px}p{font-size:15px;opacity:.8;line-height:1.45;margin:0 0 26px}
+button{background:#3a2f22;color:#fbf6ee;border:0;border-radius:999px;font-size:16px;padding:13px 26px}
+</style></head>
+<body><main><img src="logo.png" alt="FP Aesthetic"><h1 id="t">Sem ligação à Internet</h1><p id="p">Verifique a ligação e tente outra vez.</p><button id="b" onclick="location.replace('https://flaviapereira.taskio.ch/salao?app=ios')">Tentar outra vez</button></main>
+<script>
+if((navigator.language||"").toLowerCase().startsWith("de")){t.textContent="Keine Internetverbindung";p.textContent="Bitte Verbindung prüfen und erneut versuchen.";b.textContent="Erneut versuchen"}
+addEventListener("online",()=>b.click());
+</script></body></html>
