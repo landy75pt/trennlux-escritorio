@@ -2,6 +2,12 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
+
+- A app da Flávia abre sempre em claro (página, entrada e caixa), mesmo com o telemóvel em escuro; o escuro só se ela o escolher no ☀ (fica guardado). Campo `temaDef` na ficha; a Marisa não muda.
+- Recarregar a página mostra sempre a abertura, também quando se veio de outra página dela.
+- `/salao/privacidade`: política de privacidade em DE/PT para a App Store, com ligação no rodapé.
+
 ## 09.12.2026 — Flávia: abertura também no computador
 
 - Separador aberto em segundo plano: a abertura espera até a página estar à vista (antes corria escondida e acabava antes de se ver).
