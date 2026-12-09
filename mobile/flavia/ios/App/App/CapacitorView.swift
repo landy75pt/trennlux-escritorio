@@ -29,6 +29,7 @@ public class SalaoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "biometry", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearBadge", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setBadge", returnType: CAPPluginReturnPromise),
     ]
 
     /// { available: Bool, kind: "faceId" | "touchId" | "none" }
@@ -61,6 +62,19 @@ public class SalaoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 UNUserNotificationCenter.current().setBadgeCount(0)
             } else {
                 UIApplication.shared.applicationIconBadgeNumber = 0
+            }
+            call.resolve()
+        }
+    }
+
+    /// { n: Int } — número na bolinha do ícone (pedidos de marcação por responder); 0 apaga.
+    @objc func setBadge(_ call: CAPPluginCall) {
+        let n = max(0, call.getInt("n") ?? 0)
+        DispatchQueue.main.async {
+            if #available(iOS 16.0, *) {
+                UNUserNotificationCenter.current().setBadgeCount(n)
+            } else {
+                UIApplication.shared.applicationIconBadgeNumber = n
             }
             call.resolve()
         }
