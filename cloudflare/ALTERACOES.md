@@ -2,6 +2,19 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Apps de iPhone da Marisa e da Flávia (App Store)
+- Projetos Capacitor em `mobile/marisa` (`ch.taskio.marisa`) e `mobile/flavia` (`ch.taskio.flavia`), a partir da My Sauberlux; GitHub Action «Apps de iPhone dos salões» (compila sem assinatura em cada alteração; TestFlight à mão). Dossier: `docs/APP_STORE_SALOES.md`.
+- Dentro da app (`salonNativeUI`): Face ID nativo a cada abertura da caixa, avisos nativos da Apple sem botões (token em `/salao/avisos` como `apns:<bundle>:<token>`), bolinha apagada; sem «Instale a app» na página pública.
+- Envio APNs pelo Worker (`salonApnsSend`), com os segredos APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID (sem eles, só seguem os avisos Web).
+- `/salao/privacidade` (PT, `?l=de` DE) com os dados de cada marca; link no rodapé da página pública.
+- Conta da revisão da Apple: segredo SALAO_REVISAO_CODIGO abre a caixa de demonstração `revisao-<nome>` (dados fictícios, sem contabilidade).
+- Testes: `testes/salao/avisos.mjs` (também APNs e privacidade) e `testes/salao/loja.mjs` (capturas 1320×2868 e parte nativa simulada).
+
+## 09.12.2026 — Marisa: abertura sempre (também ao atualizar no computador)
+- Pedido do Carlos: a abertura das pétalas (#ab) aparece sempre que a app abre e a cada atualização da página (antes só 1× por sessão). Mesmas regras da Flávia: volta ao regressar à app depois de 15 s fora, espera se o separador abriu em segundo plano, não repete ao passar da página para a caixa.
+- Flávia: atualizar a página depois de vir da caixa também mostra a abertura.
+- Teste: `node testes/salao/abertura.mjs`.
+
 ## 09.12.2026 — Avisos de marcações novas (Marisa e Flávia)
 - Pedido do Carlos: quando uma cliente marca online, a dona recebe um aviso no telemóvel («Nova marcação», nome, tratamento, dia e hora). Tocar abre /salao/caixa.
 - Sempre ligados, sem botão: na caixa, o primeiro toque pede a licença ao iPhone/Android (obrigatório, só uma vez); depois a inscrição renova-se sozinha.

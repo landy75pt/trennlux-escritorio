@@ -49,5 +49,20 @@ try{
   ok(msg.title==='Nova marcação'&&msg.body.includes('Ana Teste')&&msg.body.includes(sv[0])&&msg.body.includes(horas[0])&&msg.url==='/salao/caixa',host+': texto do aviso certo');
   const subs=await (await fetch('http://127.0.0.1:'+(PORT+1)+encodeURIComponent('trennlux/salao/avisos/'+cid+'.json').replace(/^/,'/'))).json();
   ok(subs.subs.length===1&&subs.subs[0].endpoint===sub.endpoint,host+': telemóvel desaparecido (410) saiu da lista');
+  // App de iPhone (App Store): token nativo da Apple (APNs)
+  const topic=host.startsWith('marisa')?'ch.taskio.marisa':'ch.taskio.flavia',tok='ab'.repeat(32);
+  ok((await req('POST','/salao/avisos',JSON.stringify({apns:'zz'}),ck)).status===400,host+': token nativo inválido recusado');
+  ok((await (await req('POST','/salao/avisos',JSON.stringify({apns:tok}),ck)).json()).ok,host+': iPhone (app nativa) inscrito');
+  const n1=fs.readFileSync(PF,'utf8').trim().split('\n').length;
+  const h2=(await (await req('GET','/salao/marcar/api?dia='+dia+'&servico='+encodeURIComponent(sv[0]))).json()).horas;
+  ok((await (await req('POST','/salao/marcar/api',JSON.stringify({servico:sv[0],data:dia,hora:h2[0],nome:'Bea Teste',tel:'079 123 45 68',lingua:'de',consent:true}))).json()).ok,host+': segunda marcação');
+  const sent2=fs.readFileSync(PF,'utf8').trim().split('\n').slice(n1).map(JSON.parse),ap=sent2.find(x=>x.url.startsWith('https://api.push.apple.com/'));
+  ok(sent2.length===2&&ap&&ap.url.endsWith('/3/device/'+tok),host+': aviso para a web e para a app nativa');
+  const apb=JSON.parse(Buffer.from(ap.body,'base64').toString()),aj=JSON.parse(Buffer.from(ap.headers.authorization.split(' ')[1].split('.')[0],'base64url'));
+  ok(ap.headers['apns-topic']===topic&&ap.headers['apns-push-type']==='alert'&&aj.kid==='ABC123DEFG'&&apb.aps.alert.title==='Nova marcação'&&apb.aps.alert.body.includes('Bea Teste')&&apb.aps.badge===1&&apb.url==='/salao/caixa',host+': aviso nativo certo ('+topic+')');
+  // Política de privacidade (App Store)
+  const pv=await req('GET','/salao/privacidade'),pt=await pv.text(),de=await (await req('GET','/salao/privacidade?l=de')).text();
+  ok(pv.status===200&&pt.includes('Política de privacidade')&&pt.includes(host.startsWith('marisa')?'Marisa':'Flávia')&&de.includes('Datenschutzerklärung'),host+': política de privacidade PT e DE');
+  ok((await (await req('GET','/salao')).text()).includes('/salao/privacidade'),host+': link da privacidade na página pública');
  }
 }finally{srv.kill()}
