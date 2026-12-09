@@ -250,3 +250,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 09.12.2026 — Marisa abre sempre no escuro
 - A app e a página da Marisa abrem no modo escuro, mesmo com o telemóvel em claro; o claro só se ela o escolher no ☀ (pedido do Carlos). temaDef:'escuro' também nas marcas próprias (salonTemaDefPropria). Endereços com versão nova (marisa-app3).
+- Marisa: contactos iguais aos da Flávia — telemóvel +41 76 570 23 03 com os ícones de ligar e WhatsApp, e Instagram @marisaferreira_kosmetikerin (marisa-app5).
