@@ -2,6 +2,13 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Avisos de marcações novas (Marisa e Flávia)
+- Pedido do Carlos: quando uma cliente marca online, a dona recebe um aviso no telemóvel («Nova marcação», nome, tratamento, dia e hora). Tocar abre /salao/caixa.
+- Sempre ligados, sem botão: na caixa, o primeiro toque pede a licença ao iPhone/Android (obrigatório, só uma vez); depois a inscrição renova-se sozinha.
+- Web Push padrão (cifra aes128gcm + VAPID) só com WebCrypto. O par de chaves VAPID é criado pelo Worker e guardado no R2 (`salao/vapid.json`): nada para pôr nas definições. Inscrições em `salao/avisos/<empresa>.json` (máx. 10 aparelhos; os que a Apple/Google dizem 404/410 saem).
+- Rotas pela ponte: `/salao/sw.js` (público), `/salao/avisos` (GET chave, POST inscrição; só com sessão da dona).
+- Teste: `node testes/salao/avisos.mjs` (decifra o aviso como o telemóvel e verifica a assinatura).
+
 ## 08.12.2026 — Flávia: revisão completa antes da apresentação
 
 - Tirada a caixa de diagnóstico (já não aparece com 5 toques no logótipo nem com `?diag`); a abertura deixa de guardar o registo `diaglog`.

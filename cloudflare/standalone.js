@@ -4239,7 +4239,81 @@ async function salonReviewRoute(req,env,url,host,noStore,brand,key){
  await bucket.put(lk,JSON.stringify(now-lim.t<3600000?{n:lim.n+1,t:lim.t}:{n:1,t:now}));
  return Response.json({ok:true},{headers:noStore});
 }
-async function salonBookRoute(req,env,url,host,noStore){
+// Avisos de marcações novas (09.12.2026, pedido do Carlos): Web Push para o telemóvel da dona (Marisa, Flávia).
+// Sem chaves para pôr à mão: o par VAPID é criado pelo próprio Worker na primeira vez e fica no R2.
+// Cifra aes128gcm (RFC 8291) e assinatura VAPID (RFC 8292) só com WebCrypto.
+const salonPushB64={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((String(s).length+3)%4)),c=>c.charCodeAt(0))};
+const salonPushSubKey=(p,company)=>p+'salao/avisos/'+company+'.json';
+async function salonPushVapid(env){
+ const k=salonPrefix(env)+'salao/vapid.json';let o=await env.BUCKET.get(k);
+ if(!o){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const v={jwk:await crypto.subtle.exportKey('jwk',kp.privateKey),pub:salonPushB64.enc(await crypto.subtle.exportKey('raw',kp.publicKey))};
+  await env.BUCKET.put(k,JSON.stringify(v),{onlyIf:{etagDoesNotMatch:'*'}});o=await env.BUCKET.get(k)}
+ return o.json();
+}
+const salonPushCat=(...a)=>{const n=a.reduce((s,x)=>s+x.length,0),r=new Uint8Array(n);let i=0;for(const x of a){r.set(x,i);i+=x.length}return r};
+async function salonPushHmac(key,data){const k=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',k,data))}
+async function salonPushEncrypt(sub,text){
+ const te=new TextEncoder(),ua=salonPushB64.dec(sub.p256dh),auth=salonPushB64.dec(sub.auth);
+ const eph=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+ const as=new Uint8Array(await crypto.subtle.exportKey('raw',eph.publicKey));
+ const uaKey=await crypto.subtle.importKey('raw',ua,{name:'ECDH',namedCurve:'P-256'},false,[]);
+ const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:uaKey},eph.privateKey,256));
+ const ikm=await salonPushHmac(await salonPushHmac(auth,shared),salonPushCat(te.encode('WebPush: info\0'),ua,as,new Uint8Array([1])));
+ const salt=crypto.getRandomValues(new Uint8Array(16)),prk=await salonPushHmac(salt,ikm);
+ const cek=(await salonPushHmac(prk,salonPushCat(te.encode('Content-Encoding: aes128gcm\0'),new Uint8Array([1])))).slice(0,16);
+ const nonce=(await salonPushHmac(prk,salonPushCat(te.encode('Content-Encoding: nonce\0'),new Uint8Array([1])))).slice(0,12);
+ const ck=await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['encrypt']);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},ck,salonPushCat(te.encode(text),new Uint8Array([2]))));
+ return salonPushCat(salt,new Uint8Array([0,0,16,0,65]),as,ct);
+}
+async function salonPushJwt(v,endpoint){
+ const te=new TextEncoder(),h=salonPushB64.enc(te.encode(JSON.stringify({typ:'JWT',alg:'ES256'}))),c=salonPushB64.enc(te.encode(JSON.stringify({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+43200,sub:'https://taskio.ch'})));
+ const key=await crypto.subtle.importKey('jwk',v.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ return h+'.'+c+'.'+salonPushB64.enc(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,te.encode(h+'.'+c)));
+}
+// Envia a todos os aparelhos da dona; os que a loja de avisos já não reconhece (404/410) saem da lista.
+async function salonPushSend(env,company,msg){
+ const p=salonPrefix(env),k=salonPushSubKey(p,company),o=await env.BUCKET.get(k);if(!o)return 0;
+ const subs=(await o.json()).subs||[];if(!subs.length)return 0;
+ const v=await salonPushVapid(env),text=JSON.stringify(msg),gone=new Set();let n=0;
+ await Promise.all(subs.map(async s=>{try{
+  const r=await fetch(s.endpoint,{method:'POST',headers:{'Content-Type':'application/octet-stream','Content-Encoding':'aes128gcm',TTL:'86400',Urgency:'high',Authorization:'vapid t='+await salonPushJwt(v,s.endpoint)+', k='+v.pub},body:await salonPushEncrypt(s,text)});
+  if(r.status===404||r.status===410)gone.add(s.endpoint);else if(r.ok)n++;
+ }catch(e){}}));
+ if(gone.size){const cur=await env.BUCKET.get(k);if(cur){const d=await cur.json();d.subs=(d.subs||[]).filter(s=>!gone.has(s.endpoint));await env.BUCKET.put(k,JSON.stringify(d))}}
+ return n;
+}
+const salonPushOkEndpoint=u=>{try{const x=new URL(u);return x.protocol==='https:'&&/(^|\.)(push\.apple\.com|fcm\.googleapis\.com|googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/.test(x.hostname)}catch{return false}};
+async function salonPushRoute(req,env,url,noStore,company){
+ if(req.method==='GET')return Response.json({chave:(await salonPushVapid(env)).pub},{headers:noStore});
+ if(req.method!=='POST'||req.headers.get('Origin')!==url.origin)return Response.json({},{status:403,headers:noStore});
+ let b;try{b=JSON.parse(new TextDecoder().decode(await payrollBytes(req,4096)))}catch{return Response.json({error:'Pedido inválido.'},{status:400,headers:noStore})}
+ const s={endpoint:String(b?.endpoint||''),p256dh:String(b?.keys?.p256dh||''),auth:String(b?.keys?.auth||'')};
+ if(!salonPushOkEndpoint(s.endpoint)||!/^[A-Za-z0-9_-]{80,100}$/.test(s.p256dh)||!/^[A-Za-z0-9_-]{16,32}$/.test(s.auth))return Response.json({error:'Pedido inválido.'},{status:400,headers:noStore});
+ const k=salonPushSubKey(salonPrefix(env),company);
+ for(let i=0;;i++){const o=await env.BUCKET.get(k),d=o?await o.json():{subs:[]};
+  d.subs=[{...s,at:new Date().toISOString()},...(d.subs||[]).filter(x=>x.endpoint!==s.endpoint)].slice(0,10);
+  if(await env.BUCKET.put(k,JSON.stringify(d),{onlyIf:o?{etagMatches:o.etag}:{etagDoesNotMatch:'*'}}))break;
+  if(i>=4)return Response.json({error:'Tente de novo.'},{status:409,headers:noStore})}
+ return Response.json({ok:true},{headers:noStore});
+}
+const salonPushSW=`self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
+self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){d={title:"Nova marcação",body:e.data?e.data.text():""}}
+ e.waitUntil(Promise.all([self.registration.showNotification(d.title||"Nova marcação",{body:d.body||"",tag:d.tag||"marcacao",icon:"/salao/icon-180.png",badge:"/salao/icon-180.png",data:{url:d.url||"/salao/caixa"}}),
+  self.navigator&&self.navigator.setAppBadge?self.navigator.setAppBadge(1).catch(()=>{}):0]))});
+self.addEventListener("notificationclick",e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||"/salao/caixa",self.location.origin).href;
+ e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{for(const c of l)if(c.url.includes("/salao")&&"focus" in c){c.navigate&&c.navigate(u).catch(()=>{});return c.focus()}return self.clients.openWindow(u)}))});`;
+// Na caixa da dona: avisos sempre ligados, sem botão. O iPhone/Android só deixa pedir licença depois de um toque,
+// por isso o pedido vai no primeiro toque em qualquer sítio; depois disso a inscrição renova-se sozinha a cada abertura.
+const salonPushUI=`<script>{const sup="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+ const b64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");s+="===".slice((s.length+3)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+ const liga=async()=>{try{const reg=await navigator.serviceWorker.register("/salao/sw.js",{scope:"/salao/"});await navigator.serviceWorker.ready;
+  let s=await reg.pushManager.getSubscription();if(!s){const k=(await (await fetch("/salao/avisos",{cache:"no-store"})).json()).chave;s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)})}
+  await fetch("/salao/avisos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(s.toJSON())});if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}};
+ if(sup){if(Notification.permission==="granted")liga();
+  else if(Notification.permission==="default"){const t=async()=>{removeEventListener("click",t,true);try{if(await Notification.requestPermission()==="granted")liga()}catch(e){}};addEventListener("click",t,true)}}}</script>`;
+async function salonBookRoute(req,env,url,host,noStore,ctx){
  const bucket=env.BUCKET,p=salonPrefix(env),{cfg:sc}=await salonConfig(bucket,p);
  const company=Object.entries(sc.salons||{}).find(([,v])=>v.host===host)?.[0];
  if(!company)return new Response('',{status:404,headers:noStore});
@@ -4275,6 +4349,9 @@ async function salonBookRoute(req,env,url,host,noStore){
   if(i>=4)return Response.json({error:'Tente de novo.'},{status:409,headers:noStore});
  }
  await bucket.put(lk,JSON.stringify(now-lim.t<3600000?{n:lim.n+1,t:lim.t}:{n:1,t:now}));
+ {const [,m,d]=b.data.split('-'),dw=['dom','seg','ter','qua','qui','sex','sáb'][new Date(b.data+'T12:00:00Z').getUTCDay()];
+  const aviso=salonPushSend(env,company,{title:'Nova marcação',body:nome+' · '+sv[0]+'\n'+dw+' '+d+'.'+m+' às '+b.hora,tag:'m'+b.data+b.hora,url:'/salao/caixa'}).catch(()=>{});
+  if(ctx?.waitUntil)ctx.waitUntil(aviso);else await aviso}
  return Response.json({ok:true},{headers:noStore});
 }
 // Endereços das apps de clientes: <nome>.taskio.ch (um só registo *.taskio.ch na Hostpoint para o Render).
@@ -4518,7 +4595,8 @@ async function salonBridgeRoute(req,env,ctx,headers){
  const noStore={'Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'};
  const path=url.pathname;
  if(req.method==='GET'&&(path==='/salao/manifest.webmanifest'||path==='/salao/icon.svg'||path==='/salao/icon-512.png'||path==='/salao/icon-180.png'))return salonRoute(new Request(req,{headers}),env,ctx,url,'',false,'');
- if(path==='/salao/marcar'||path==='/salao/marcar/api'||path==='/salao/marcar/avaliar'||path==='/salao/marcar/fotos')return salonBookRoute(req,env,url,host,noStore);
+ if(path==='/salao/marcar'||path==='/salao/marcar/api'||path==='/salao/marcar/avaliar'||path==='/salao/marcar/fotos')return salonBookRoute(req,env,url,host,noStore,ctx);
+ if(req.method==='GET'&&path==='/salao/sw.js')return new Response(salonPushSW,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
  {const m=path.match(/^\/salao\/fotos\/(t\d{4}|f[a-z0-9]{10})\.jpg$/),fb=salonBrandFor(host);
   if(m&&req.method==='GET'&&m[1][0]==='t'&&fb?.fotos?.some(f=>f[0]===m[1])&&salonFotos[m[1]])return new Response(Uint8Array.from(atob(salonFotos[m[1]]),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000','X-Content-Type-Options':'nosniff'}});
   if(m&&req.method==='GET'&&m[1][0]==='f'){const p=salonPrefix(env),{cfg}=await salonConfig(env.BUCKET,p),cid=Object.entries(cfg.salons||{}).find(([,v])=>v.host===host)?.[0];
@@ -4559,6 +4637,7 @@ async function salonBridgeRoute(req,env,ctx,headers){
   if(req.method==='GET'&&path==='/salao')return new Response(salonPageFor(salonBrandFor(host),true).replace('__ERR__',''),{headers:{'Content-Type':'text/html;charset=utf-8',...noStore}});
   return Response.json({error:'Sessão terminada. Volte a abrir a app.'},{status:401,headers:noStore});
  }
+ if(app&&path==='/salao/avisos')return salonPushRoute(req,env,url,noStore,company);
  // A cliente pode trocar o código de 6 números (pede o atual e o novo). Os outros aparelhos voltam a pedir o código.
  if(path==='/salao/codigo'){
   if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('X-RAV-Write')!=='1')return Response.json({},{status:403,headers:noStore});
@@ -4579,7 +4658,7 @@ async function salonBridgeRoute(req,env,ctx,headers){
  const h=new Headers(headers);h.delete('Cookie');h.set('Origin',req.headers.get('Origin')||'');
  const u2=new URL(url);if(app&&path==='/salao/caixa')u2.pathname='/salao';
  const res=await salonRoute(new Request(req,{headers:h}),env,ctx,u2,'',false,company);
- if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI.replace('"__PRIMEIRO__"',JSON.stringify(String(brand.dona||'').split(' ')[0])):'')),{status:200,headers:res.headers})}
+ if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI.replace('"__PRIMEIRO__"',JSON.stringify(String(brand.dona||'').split(' ')[0]))+salonPushUI:'')),{status:200,headers:res.headers})}
  return res;
 }
 // Passa todos os registos de um ano para a Express. Refaz as linhas da app a partir dos registos

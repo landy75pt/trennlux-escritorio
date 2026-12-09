@@ -26,6 +26,7 @@ const jwk={...publicKey.export({format:'jwk'}),kid:'k1',alg:'RS256',use:'sig'};
 const team='trennlux',aud='aud123';
 const realFetch=globalThis.fetch;
 globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
+ if(process.env.PUSH_SIMULADO&&/^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com)\//.test(s)){fs.appendFileSync(process.env.PUSH_SIMULADO,JSON.stringify({url:s,headers:o.headers,body:Buffer.from(o.body).toString('base64')})+'\n');return new Response('',{status:s.includes('/gone')?410:201})}
  if(process.env.RESEND_SIMULADO&&s==='https://api.resend.com/emails'){const m=JSON.parse(o.body);fs.appendFileSync(process.env.RESEND_SIMULADO,JSON.stringify(m)+'\n');return Response.json({id:'sim-'+Date.now()})}
 throw Error('Pedido externo bloqueado no teste: '+s)};
 const b64=x=>Buffer.from(x).toString('base64url');
