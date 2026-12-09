@@ -1,4 +1,4 @@
-// Pré-visualização do link da Flávia (09.12.2026): og:title/og:image na página pública e a imagem acessível sem entrar.
+// Pré-visualização do link da Flávia e da Marisa (09.12.2026): og:title/og:image na página pública e a imagem acessível sem entrar.
 import {spawn} from 'node:child_process';
 const ok=(c,m)=>{console.log((c?'ok  ':'FALHOU: ')+m);if(!c)process.exitCode=1};
 const PORT=8887,B='http://127.0.0.1:'+PORT;
@@ -13,6 +13,6 @@ try{
  for(const path of ['/salao','/salao/marcar']){const r=await get(F,path),t=await r.text();
   ok(r.status===200&&t.includes('og:title" content="Flávia Pereira Aesthetics"')&&/og:image" content="https:\/\/flaviapereira\.taskio\.ch\/salao\/og\.jpg\?v=/.test(t)&&t.includes('summary_large_image'),'Flávia '+path+': tem título e imagem para a pré-visualização')}
  const im=await get(F,'/salao/og.jpg');const buf=Buffer.from(await im.arrayBuffer());ok(im.status===200&&im.headers.get('content-type')==='image/jpeg'&&buf[0]===0xff&&buf[1]===0xd8&&buf.length>20000,'imagem og.jpg servida sem entrar ('+buf.length+' bytes)');
- const m=await (await get('marisa.taskio.ch','/salao')).text();ok(!m.includes('og:image'),'Marisa não muda');
- const mi=await get('marisa.taskio.ch','/salao/og.jpg');ok(mi.status!==200||!(mi.headers.get('content-type')||'').includes('jpeg'),'Marisa sem imagem de link');
+ const m=await (await get('marisa.taskio.ch','/salao')).text();ok(m.includes('og:title" content="Kosmetik by Marisa"')&&m.includes('https://marisa.taskio.ch/salao/og.jpg?v='),'Marisa: título e imagem próprios');
+ const mi=await get('marisa.taskio.ch','/salao/og.jpg');const mb=Buffer.from(await mi.arrayBuffer());ok(mi.status===200&&mb.length>20000&&!mb.equals(buf),'Marisa: imagem dela, diferente da Flávia');
 }finally{srv.kill()}
