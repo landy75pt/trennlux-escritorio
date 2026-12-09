@@ -4572,8 +4572,8 @@ function salonAppLogin(b,host,err,face){
  '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">\n'+
  '<script>{let t=null;try{t='+(b.temaDef?'sessionStorage.getItem("tema-'+b.temaDef+'")':'localStorage.getItem("tema")')+'}catch(e){}if(t!=="claro"&&t!=="escuro")t='+(b.temaDef?JSON.stringify(b.temaDef):'matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro"')+';document.documentElement.dataset.tema=t;'+
  'document.querySelector("meta[name=theme-color]").content=t==="claro"?"'+b.tema.claro+'":"'+b.tema.escuro+'"}</script>\n'+
- '<style>*{box-sizing:border-box}html{--bg:#ecdac7;--ink:#040301;--mut:#5f5548;--card:rgba(255,255,255,.45);--line:rgba(4,3,1,.18);--btn:#040301;--btnt:#ecdac7;--fld:rgba(255,255,255,.75);--erro:#9b2c1f;background:var(--bg)}'+
- 'html[data-tema=escuro]{--bg:#040301;--ink:#ecdac7;--mut:#b5a894;--card:rgba(236,218,199,.06);--line:rgba(236,218,199,.2);--btn:#ecdac7;--btnt:#040301;--fld:rgba(0,0,0,.35);--erro:#ffb4a8}'+
+ '<style>*{box-sizing:border-box}html{--bg:#ecdac7;--ink:#040301;--mut:#5f5548;--card:rgba(255,255,255,.45);--line:rgba(4,3,1,.18);--btn:linear-gradient(180deg,#9c846f,#7d6755);--btnt:#fbf6ee;--fld:rgba(255,255,255,.75);--erro:#9b2c1f;background:var(--bg)}'+
+ 'html[data-tema=escuro]{--bg:#040301;--ink:#ecdac7;--mut:#b5a894;--card:rgba(236,218,199,.06);--line:rgba(236,218,199,.2);--btn:#ecdac7;--btnt:#14120f;--fld:rgba(0,0,0,.35);--erro:#ffb4a8}'+
  'body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;font:17px/1.45 Jost,-apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg);padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom))}'+
  '.c{width:100%;max-width:380px;text-align:center}.mono svg{display:block;margin:0 auto 18px;width:190px;height:auto}.mono text,.mono rect{fill:var(--ink)}'+
  'h1{font:400 26px/1.2 "Bodoni Moda",Didot,serif;margin:0 0 22px}'+
@@ -4583,7 +4583,7 @@ function salonAppLogin(b,host,err,face){
  'button{width:100%;margin-top:14px;font:600 17px Jost,sans-serif;letter-spacing:.04em;padding:15px;border:0;border-radius:999px;background:var(--btn);color:var(--btnt);cursor:pointer;min-height:52px}'+
  '.fid{margin:0 0 6px}.ou{color:var(--mut);font-size:15px;margin:10px 0 14px}.e{color:var(--erro);min-height:1.4em;margin:12px 0 0;font-size:15px;text-align:center}'+
  '.bar{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.bar a{color:var(--ink);font-size:15px;text-decoration:none;border-bottom:1px solid var(--line);padding:6px 0}'+
- '.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.lang button{width:auto;margin:0;min-height:36px;padding:6px 14px;border-radius:0;background:none;color:var(--ink);font-size:14px}.lang button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}</style></head>\n'+
+ '.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.lang button{width:auto;margin:0;min-height:36px;padding:6px 14px;border-radius:0;background:none;color:var(--mut);font-size:14px}.lang button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}</style></head>\n'+
  '<body><main class="c"><div class="mono">'+b.logo+'</div><h1 data-t="t">'+T.pt.t+'</h1>\n'+
  (face?'<div id="fidw" hidden><button type="button" id="fid" class="fid" data-t="f">'+T.pt.f+'</button><p class="ou" data-t="o">'+T.pt.o+'</p></div>\n':'')+
  '<form method="post" action="/salao/entrar"><label for="k" data-t="l">'+T.pt.l+'</label><input id="k" name="k" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" placeholder="'+T.pt.ph+'" maxlength="19" required><button data-t="e">'+T.pt.e+'</button><p class="e" id="err">'+esc(err)+'</p></form>\n'+
@@ -5094,7 +5094,9 @@ function salonBrandPairs(b,login){
  const m=salonBrandMorada(b),ml=[b.rua,[b.cp,b.terra].filter(Boolean).join(' ')].filter(Boolean).join(' · '),q=s=>JSON.stringify(s).slice(1,-1);
  const comum=[['<title>Marisa Kosmetikerin</title>','<title>'+b.nome+'</title>'],['?v=icone6','?v='+b.v],['content="Marisa"','content="'+b.curto+'"']];
  if(login)return [...comum,['<p class="s">Marisa Kosmetikerin</p>','<p class="s">'+b.nome+'</p>']];
- return [...comum,...(b.avaliacoes?salonBrandReviews(b):[]),
+ // App própria (Flávia): a caixa abre logo, sem o ecrã de arranque Taskio de ~2 s (Carlos, 09.12.2026: «a roda dentada está muito lenta»).
+ const T0=salonHTML,i0=T0.indexOf('<div id="tk"'),j0=T0.indexOf('</script>',i0)+9;
+ return [...comum,...(b.app?[[T0.slice(i0,j0),'<script>window.__abStart&&window.__abStart()</script>']]:[]),...(b.avaliacoes?salonBrandReviews(b):[]),
   ['aria-label="Taskio, Marisa Kosmetikerin, a abrir"','aria-label="Taskio, '+b.nome+', a abrir"'],['<div class="tks">Marisa Kosmetikerin</div>','<div class="tks">'+b.nome+'</div>'],
   [salonHTML.slice(salonHTML.indexOf('<div class="logo">')+18,salonHTML.indexOf('</svg></div>',salonHTML.indexOf('<div class="logo">'))+6),b.logo],
   ['Marisa Ferreira · Kosmetik und Behandlungen · Kalkbreitestrasse 42, 8003 Zürich',[b.dona,b.ramo,m].filter(Boolean).join(' · ')],
