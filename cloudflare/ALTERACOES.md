@@ -245,4 +245,5 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 09.12.2026 — Marisa: botões Ligar e WhatsApp por baixo do logótipo
 - Telefone da Marisa (+41 76 570 23 03) em `site.tel`: aparecem os botões e a secção Contactos.
 - Novo campo `botoesContacto` na marca (só a Marisa por agora; a Flávia fica igual). PT «Ligar», DE «Anrufen».
+- Os quatro botões (Ligar, WhatsApp, Início, Marcar) iguais: contorno dourado, sem fundo; a página onde se está fica sublinhada.
 - Teste: `testes/salao/contacto.mjs`.
