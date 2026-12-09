@@ -241,3 +241,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Botão fixo «Marcar tratamento»: pílula flutuante centrada acima da barra do iPhone, só aparece depois de passar o botão grande.
 - Recibos da Flávia: no cabeçalho só «Wetzikon – 079 817 99 53» (sem a morada do ateliê, pedido do Carlos).
 - Diagnóstico: além de `?diag`, 5 toques seguidos no logótipo mostram a caixa (serve na app instalada); guarda as últimas aberturas.
+
+## 09.12.2026 — Flávia e Marisa: só «Marcar» no topo, telefone com ícones
+- Página pública: o separador «Início» sai; fica só «Marcar» (largura toda). Tocar no logótipo volta ao Início (pedido do Carlos: o objetivo é marcarem online).
+- Contactos: o número numa linha, com dois quadradinhos de cantos redondos à frente, um para ligar e outro para o WhatsApp (em vez das duas linhas «☎ número» e «WhatsApp»). A Marisa ainda não tem número, por isso lá não aparece.
+- Teste `testes/salao/contactos.mjs` ok (Flávia claro/escuro, Marisa claro/escuro).
+- Flávia: abertura nova — um risco começa no canto de cima, à esquerda, do F e desenha o F e depois o P a velocidade constante, como uma caneta (contornos da Bodoni Moda 500); no fim o FP enche-se e aparecem o nome e «AESTHETICS» (~4,5 s). Pedido do Carlos.
