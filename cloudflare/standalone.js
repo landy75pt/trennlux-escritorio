@@ -5209,7 +5209,10 @@ function salonBookSite(b){
  const kv=l=>Object.entries(W[l]).map(([k,v])=>k+':'+JSON.stringify(v)).join(',')+',';
  const tel=S.tel.replace(/[^+\d]/g,''),h=b.horario||{};
  // Contactos: só os que a empresa tem (sem telefone, e-mail ou Instagram, a linha não aparece).
- const cts=[S.tel?'<a href="tel:'+tel+'">☎ '+e(S.tel)+'</a><a href="https://wa.me/'+tel.replace('+','')+'" target="_blank" rel="noopener">WhatsApp</a>':'',S.email?'<a href="mailto:'+e(S.email)+'">'+e(S.email)+'</a>':'',S.instagram?'<a href="https://www.instagram.com/'+e(S.instagram)+'/" target="_blank" rel="noopener">Instagram @'+e(S.instagram)+'</a>':''].join('');
+ // Telefone (09.12.2026, Carlos): o número com dois quadradinhos à frente, um para ligar e outro para o WhatsApp (em vez de duas linhas).
+ const icTel='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4-1.9 1.4a11.5 11.5 0 0 0 6.4 6.4l1.4-1.9 4 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg>';
+ const icWa='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.3 20.7l4.4-1.1A8.8 8.8 0 1 0 12 3.2z"/><path class="wf" d="M9.1 7.6c.3 0 .5 0 .7.5l.8 1.9c.1.3 0 .5-.1.6l-.6.7c-.1.2-.1.3 0 .5a7 7 0 0 0 3.3 2.9c.2.1.4.1.5-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.3.1.4.3.3.6-.1.9-.9 1.7-1.9 1.8-.8.1-2.2-.1-4.1-1.3a10 10 0 0 1-3.3-3.6c-.6-1.1-.6-2.3.1-3.1.3-.3.6-.4.9-.4z"/></svg>';
+ const cts=[S.tel?'<div class="ctel"><a href="tel:'+tel+'">'+e(S.tel)+'</a><a class="ti" href="tel:'+tel+'" aria-label="'+e(W.pt.ligar)+'" data-ta="ligar">'+icTel+'</a><a class="ti" href="https://wa.me/'+tel.replace('+','')+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+icWa+'</a></div>':'',S.email?'<a href="mailto:'+e(S.email)+'">'+e(S.email)+'</a>':'',S.instagram?'<a href="https://www.instagram.com/'+e(S.instagram)+'/" target="_blank" rel="noopener">Instagram @'+e(S.instagram)+'</a>':''].join('');
  const ct=cts?'<h3 data-t="contactos">Contactos</h3><div class="ct">'+cts+'</div>':'';
  const horas=[1,2,3,4,5,6,0].map(d=>'<div class="hrow"><span>'+tr('d'+d,dias.pt[d])+'</span><span>'+((h[d]||[]).length?h[d].map(x=>x[0]+' – '+x[1]).join(', '):tr('fech','Fechado'))+'</span></div>').join('');
  const cats=b.servicos.map((g,i)=>'<button type="button" class="cat" data-go="marcar" data-g="'+i+'">'+(b.de?tr('g'+i,g[0]):e(g[0]))+'</button>').join('');
@@ -5224,7 +5227,7 @@ function salonBookSite(b){
  const lb=b.fotos?'<div class="lbx" id="lbx" hidden role="dialog" aria-modal="true"><img alt=""><p></p><button type="button" aria-label="Fechar">✕</button></div>\n':'';
  const bar=lb+'<div class="mbar"><button type="button" class="btn" data-go="marcar" data-t="marcarbtn">Marcar tratamento</button></div>\n';
  const js=`<script>
-{const B=document.body,go=(v,g)=>{const m=v==="marcar";B.classList.toggle("mm",m);B.classList.toggle("mi",!m);document.querySelectorAll(".tabs [data-v]").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===v));
+{const B=document.body,go=(v,g)=>{const m=v==="marcar";B.classList.toggle("mm",m);B.classList.toggle("mi",!m);document.querySelectorAll(".tabs [data-v]").forEach(t=>t.setAttribute("aria-selected",t.dataset.v==="marcar"));
  if(m&&history.replaceState)history.replaceState(null,"","#marcar");else if(!m&&location.hash==="#marcar"&&history.replaceState)history.replaceState(null,"",location.pathname);
  const gs=document.querySelectorAll("#lista .g");if(m&&g!=null&&gs[g])setTimeout(()=>gs[g].scrollIntoView({behavior:"smooth",block:"start"}),60);else scrollTo(0,0)};
  document.addEventListener("click",e=>{const f=e.target.closest(".gf");if(f){const x=document.getElementById("lbx");x.querySelector("img").src=f.querySelector("img").src;x.hidden=false;return}
@@ -5238,7 +5241,13 @@ function salonBookSite(b){
 `;
  const svde=b.de?[['function lista(){','const SVDE='+JSON.stringify(b.de)+',nm=x=>L==="de"&&SVDE[x]||x;\nfunction lista(){'],['<div class="g">${esc(g)}</div>','<div class="g">${esc(nm(g))}</div>'],
   ['<span class="n">${esc(n)}</span>','<span class="n">${esc(nm(n))}</span>'],['function resumo(){const [n,p,d]=sel.sv;','function resumo(){const [n0,p,d]=sel.sv,n=nm(n0);'],['$("#s4t").textContent=sel.sv[0]+','$("#s4t").textContent=nm(sel.sv[0])+']]:[];
- return [...svde,['</header>\n','</header>\n'+info],['<footer>',bar+'<footer>'],['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+'</body>']];
+ // Só «Marcar» no topo (09.12.2026, Carlos): o «Início» sai (fica escondido, para o resto do código); tocar no logótipo volta ao Início.
+ const so1='<style>.tabs{grid-template-columns:1fr!important}.tabs [data-v=info]{display:none!important}header>svg{cursor:pointer}'+
+  '.ct .ctel{display:flex;gap:8px}.ct .ctel>a:first-child{flex:1;min-width:0}.ct .ctel .ti{flex:none;width:48px;padding:0;display:grid;place-items:center;color:var(--acc)}'+
+  '.ct .ctel svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.ct .ctel svg .wf{fill:currentColor;stroke:none}</style>\n';
+ const so1js='<script>{const al=()=>document.querySelectorAll(".ctel [data-ta]").forEach(a=>a.setAttribute("aria-label",document.documentElement.lang==="de"?'+JSON.stringify(W.de.ligar)+':'+JSON.stringify(W.pt.ligar)+'));al();'+
+  'document.addEventListener("click",e=>{if(e.target.closest(".lang button"))setTimeout(al,0);if(!e.target.closest("header>svg"))return;const t=document.querySelector(".tabs [data-v=info]");if(t&&!document.body.classList.contains("mi"))t.click()})}</script>\n';
+ return [...svde,['</head>',so1+'</head>'],['</header>\n','</header>\n'+info],['<footer>',bar+'<footer>'],['titulo:"Marcar tratamento",','titulo:"Marcar tratamento",'+kv('pt')],['titulo:"Termin buchen",','titulo:"Termin buchen",'+kv('de')],['</body>',js+so1js+'</body>']];
 }
 // App única (08.12.2026, pedido do Carlos): a página pública é a app. Instala-se no telemóvel (convite discreto) e a dona entra
 // pela roda dentada no canto: Face ID, ou a página do código se o Face ID ainda não estiver ativo.
