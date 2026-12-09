@@ -5084,8 +5084,11 @@ function salonBookApp(b){
   ' const play=()=>{window.__ab=(window.__ab||0)+1;if(teste==="sem")return;clearTimeout(t);a.classList.remove("on","fim");a.hidden=false;void a.offsetWidth;\n'+
   '  const go=()=>{a.classList.add("on");t=setTimeout(fim,3500)};(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,700))]):Promise.resolve()).then(go)};\n'+
   ' let interno=false;try{const r=document.referrer?new URL(document.referrer):null;interno=!!r&&r.origin===location.origin&&r.pathname!==location.pathname}catch(e){}\n'+
-  ' if(!interno)play();\n'+
-  ' document.addEventListener("visibilitychange",()=>{if(document.hidden)saiu=Date.now();else if(saiu&&Date.now()-saiu>15000){saiu=0;play()}})}</script>\n';
+  // Separador aberto em segundo plano (computador): a abertura espera até a página estar à vista.
+  ' let espera=false;if(!interno){if(document.hidden)espera=true;else play()}\n'+
+  ' document.addEventListener("visibilitychange",()=>{if(document.hidden){if(!espera)saiu=Date.now()}else if(espera){espera=false;play()}else if(saiu&&Date.now()-saiu>15000){saiu=0;play()}});\n'+
+  // Voltar à página com «Atrás» (o browser repõe a página da memória sem a carregar): abre outra vez.
+  ' addEventListener("pageshow",e=>{if(e.persisted&&!document.hidden)play()})}</script>\n';
  // Botão fixo «Marcar tratamento» (08.12.2026, pedido do Carlos): pílula flutuante centrada acima da barra do iPhone,
  // só aparece depois de passar o botão grande do topo.
  const pilula='<style>.mbar{left:50%;right:auto;width:min(72vw,280px);padding:0;bottom:calc(16px + env(safe-area-inset-bottom));background:none!important;opacity:0;pointer-events:none;'+
