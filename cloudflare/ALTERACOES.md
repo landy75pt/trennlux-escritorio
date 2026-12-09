@@ -2,6 +2,10 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Marisa: sem os separadores «Início | Marcar»
+- Pedido do Carlos: os separadores do topo repetiam o botão «Marcar tratamento». Na página da Marisa (`semTabs` na ficha) desaparecem; marca-se pelo botão grande ou pelo flutuante, e dentro da marcação aparece «‹ Início» («‹ Start» em alemão) para voltar. A Flávia não muda.
+- Teste: `node testes/salao/semtabs.mjs`.
+
 ## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
 
 - A app da Flávia abre sempre em claro (página, entrada e caixa), mesmo com o telemóvel em escuro; o escuro só se ela o escolher no ☀ (fica guardado). Campo `temaDef` na ficha; a Marisa não muda.
