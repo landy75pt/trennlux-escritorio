@@ -4282,6 +4282,7 @@ async function salonPushJwt(v,endpoint){
  const key=await crypto.subtle.importKey('jwk',v.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
  return h+'.'+c+'.'+salonPushB64.enc(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,te.encode(h+'.'+c)));
 }
+async function salonPendentes(env,company){const o=await env.BUCKET.get(salonStateKey(salonPrefix(env),company));if(!o)return 0;const st=await o.json();return Object.values(st.agenda||{}).filter(a=>a&&a.estado==='pedido').length}
 // Envia a todos os aparelhos da dona; os que a loja de avisos já não reconhece (404/410) saem da lista.
 async function salonPushSend(env,company,msg){
  const p=salonPrefix(env),k=salonPushSubKey(p,company),o=await env.BUCKET.get(k);if(!o)return 0;
@@ -4312,7 +4313,7 @@ async function salonApnsSend(env,endpoint,msg){
  const m=salonApnsRe.exec(endpoint);if(!m)return 410;
  if(!env.APNS_KEY||!env.APNS_KEY_ID||!env.APNS_TEAM_ID)return 0;
  const r=await fetch('https://'+(env.APNS_HOST||'api.push.apple.com')+'/3/device/'+m[2],{method:'POST',headers:{authorization:'bearer '+await salonApnsJwt(env),'apns-topic':m[1],'apns-push-type':'alert','apns-priority':'10','content-type':'application/json'},
-  body:JSON.stringify({aps:{alert:{title:msg.title,body:msg.body},sound:'default',badge:1,'thread-id':'marcacoes'},url:msg.url||'/salao/caixa'})});
+  body:JSON.stringify({aps:{alert:{title:msg.title,body:msg.body},sound:'default',badge:msg.badge||1,'thread-id':'marcacoes'},url:msg.url||'/salao/caixa'})});
  if(r.status===400){const j=await r.json().catch(()=>({}));if(j.reason==='BadDeviceToken'||j.reason==='DeviceTokenNotForTopic')return 410}
  return r.status;
 }
@@ -4335,7 +4336,7 @@ async function salonPushRoute(req,env,url,noStore,company,brand){
 const salonPushSW=`self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){d={title:"Nova marcação",body:e.data?e.data.text():""}}
  e.waitUntil(Promise.all([self.registration.showNotification(d.title||"Nova marcação",{body:d.body||"",tag:d.tag||"marcacao",icon:"/salao/icon-180.png",badge:"/salao/icon-180.png",data:{url:d.url||"/salao/caixa"}}),
-  self.navigator&&self.navigator.setAppBadge?self.navigator.setAppBadge(1).catch(()=>{}):0]))});
+  self.navigator&&self.navigator.setAppBadge?self.navigator.setAppBadge(d.badge||1).catch(()=>{}):0]))});
 self.addEventListener("notificationclick",e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||"/salao/caixa",self.location.origin).href;
  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{for(const c of l)if(c.url.includes("/salao")&&"focus" in c){c.navigate&&c.navigate(u).catch(()=>{});return c.focus()}return self.clients.openWindow(u)}))});`;
 // Dentro da app de iPhone (Capacitor, pastas mobile/marisa e mobile/flavia): avisos nativos da Apple, Face ID nativo
@@ -4355,6 +4356,12 @@ const salonNativeUI=`<div id="nlock" hidden><div><b>Caixa protegida</b><span>Toq
 }}</script>`;
 // Na caixa da dona: avisos sempre ligados, sem botão. O iPhone/Android só deixa pedir licença depois de um toque,
 // por isso o pedido vai no primeiro toque em qualquer sítio; depois disso a inscrição renova-se sozinha a cada abertura.
+// Caixa da Flávia (09.12.2026, pedido do Carlos): este telemóvel fica marcado como o da dona; a bolinha do ícone mostra
+// os pedidos por responder e baixa quando ela confirma ou recusa; depois de entrar, volta ao sítio pedido (ex.: #marcacoes do aviso).
+const salonDonaJS=`<script>{try{localStorage.setItem("dona","1");const d=sessionStorage.getItem("depois");if(d){sessionStorage.removeItem("depois");if(location.hash!==d)location.hash=d}}catch(e){}
+ const n=document.getElementById("pedn"),w=document.getElementById("ped");
+ const sync=()=>{const k=w&&!w.hidden?parseInt(n.textContent,10)||0:0;try{if(k&&navigator.setAppBadge)navigator.setAppBadge(k).catch(()=>{});else if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}};
+ if(n&&w){new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:["hidden"],subtree:true,childList:true,characterData:true});[800,2500,5000].forEach(t=>setTimeout(sync,t))}}</script>`;
 const salonPushUI=`<script>{const sup="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
  const b64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");s+="===".slice((s.length+3)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
  const liga=async()=>{try{const reg=await navigator.serviceWorker.register("/salao/sw.js",{scope:"/salao/"});await navigator.serviceWorker.ready;
@@ -4399,7 +4406,8 @@ async function salonBookRoute(req,env,url,host,noStore,ctx){
  }
  await bucket.put(lk,JSON.stringify(now-lim.t<3600000?{n:lim.n+1,t:lim.t}:{n:1,t:now}));
  {const [,m,d]=b.data.split('-'),dw=['dom','seg','ter','qua','qui','sex','sáb'][new Date(b.data+'T12:00:00Z').getUTCDay()];
-  const aviso=salonPushSend(env,company,{title:'Nova marcação',body:nome+' · '+sv[0]+'\n'+dw+' '+d+'.'+m+' às '+b.hora,tag:'m'+b.data+b.hora,url:'/salao/caixa'}).catch(()=>{});
+  const fl=brand&&!brand.propria,pend=fl?await salonPendentes(env,company):0;
+  const aviso=salonPushSend(env,company,{title:'Nova marcação',body:nome+' · '+sv[0]+'\n'+dw+' '+d+'.'+m+' às '+b.hora,tag:'m'+b.data+b.hora,url:fl?'/salao/caixa#marcacoes':'/salao/caixa',...(fl?{badge:pend}:{})}).catch(()=>{});
   if(ctx?.waitUntil)ctx.waitUntil(aviso);else await aviso}
  return Response.json({ok:true},{headers:noStore});
 }
@@ -4588,7 +4596,7 @@ function salonAppLogin(b,host,err,face){
  (face?'<div id="fidw" hidden><button type="button" id="fid" class="fid" data-t="f">'+T.pt.f+'</button><p class="ou" data-t="o">'+T.pt.o+'</p></div>\n':'')+
  '<form method="post" action="/salao/entrar"><label for="k" data-t="l">'+T.pt.l+'</label><input id="k" name="k" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" placeholder="'+T.pt.ph+'" maxlength="19" required><button data-t="e">'+T.pt.e+'</button><p class="e" id="err">'+esc(err)+'</p></form>\n'+
  '<div class="bar"><a href="/salao" data-t="v">← '+T.pt.v+'</a><div class="lang" role="group" aria-label="Língua / Sprache"><button type="button" data-l="pt" aria-pressed="true">PT</button><button type="button" data-l="de" aria-pressed="false">DE</button></div></div></main>\n'+
- '<script>'+(face?salonFaceJS:'')+'\n{const T='+JSON.stringify(T)+',ERR='+JSON.stringify(ERR)+',e=document.getElementById("err"),e0=e.textContent;let L="pt";'+
+ '<script>'+(face?salonFaceJS:'')+'\n{try{if(location.hash)sessionStorage.setItem("depois",location.hash)}catch(x){}const T='+JSON.stringify(T)+',ERR='+JSON.stringify(ERR)+',e=document.getElementById("err"),e0=e.textContent;let L="pt";'+
  'const lang=l=>{L=l;document.documentElement.lang=l;document.querySelectorAll("[data-t]").forEach(x=>x.textContent=(x.dataset.t==="v"?"← ":"")+T[l][x.dataset.t]);document.getElementById("k").placeholder=T[l].ph;'+
  'document.querySelectorAll(".lang button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.l===l));if(e.textContent===e0)e.textContent=l==="de"&&ERR[e0]||e0};'+
  'let s=null;try{s=localStorage.getItem("lingua")}catch(x){}lang(s==="de"||s==="pt"?s:/^de/i.test(navigator.language||"")?"de":"pt");'+
@@ -4736,6 +4744,8 @@ async function salonBridgeRoute(req,env,ctx,headers){
  if(app){
   // Com o Face ID ativo, o código guardado no aparelho já não chega: é preciso uma sessão (Face ID ou código escrito há pouco).
   const sess=await salonSession(env,req,host);
+  // Pedidos por responder (09.12.2026, Flávia): a app abre nas marcações quando há pedidos; só neste aparelho da dona (código ou sessão).
+  if(req.method==='GET'&&path==='/salao/pendentes'&&brand&&!brand.propria){const c=sess||company;if(!c)return Response.json({n:0},{status:401,headers:noStore});return Response.json({n:await salonPendentes(env,c)},{headers:noStore})}
   if(company&&!sess&&(await salonPasskeys(env,company)).length)company='';
   if(sess)company=sess;
   if(path.startsWith('/salao/chave/'))return salonPasskeyRoute(req,env,url,host,noStore,company);
@@ -4766,7 +4776,7 @@ async function salonBridgeRoute(req,env,ctx,headers){
  const h=new Headers(headers);h.delete('Cookie');h.set('Origin',req.headers.get('Origin')||'');
  const u2=new URL(url);if(app&&path==='/salao/caixa')u2.pathname='/salao';
  const res=await salonRoute(new Request(req,{headers:h}),env,ctx,u2,'',false,company);
- if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI.replace('"__PRIMEIRO__"',JSON.stringify(String(brand.dona||'').split(' ')[0]))+salonPushUI+salonNativeUI:'')),{status:200,headers:res.headers})}
+ if(req.method==='GET'&&u2.pathname==='/salao'&&res.status===200){const t=await res.text();return new Response(t.replace('</main>','</main>'+salonCodeUI+(app?salonCaixaUI.replace('"__PRIMEIRO__"',JSON.stringify(String(brand.dona||'').split(' ')[0]))+salonPushUI+salonNativeUI+(brand&&!brand.propria?salonDonaJS:''):'')),{status:200,headers:res.headers})}
  return res;
 }
 // Passa todos os registos de um ano para a Express. Refaz as linhas da app a partir dos registos
@@ -5288,6 +5298,9 @@ function salonBookApp(b){
   '<script>{const m=document.querySelector(".mbar"),g=document.querySelector("#info .btn.big");if(m&&g){const f=()=>m.classList.toggle("vis",g.getBoundingClientRect().bottom<0);addEventListener("scroll",f,{passive:true});addEventListener("resize",f);f()}}</script>\n'+
   // «Ver avaliações» vai sempre às avaliações (também depois de começar uma marcação).
   '<script>document.addEventListener("click",e=>{const a=e.target.closest("a.avtop");if(!a)return;e.preventDefault();const t=document.querySelector(".tabs [data-v=info]");if(t&&!document.body.classList.contains("mi"))t.click();setTimeout(()=>{const v=document.getElementById("avaliacoes");if(v)v.scrollIntoView({block:"start"})},80)})</script>\n'+
+  // Telemóvel da dona (09.12.2026): ao abrir a app com pedidos por responder, vai direto às marcações (uma vez por abertura).
+  '<script>{let r=null;try{r=document.referrer?new URL(document.referrer):null}catch(e){}const interno=!!r&&r.origin===location.origin;'+
+  'try{if(localStorage.getItem("dona")==="1"&&!interno&&!sessionStorage.getItem("abriu")){sessionStorage.setItem("abriu","1");fetch("/salao/pendentes",{cache:"no-store",credentials:"same-origin"}).then(x=>x.ok?x.json():{n:0}).then(j=>{if(j.n>0)location.replace("/salao/caixa#marcacoes")}).catch(()=>{})}}catch(e){}}</script>\n'+
   // A língua escolhida fica guardada neste telemóvel (a entrada da dona abre na mesma língua).
   '<script>{const g=document.querySelector(".lang");if(g){let s=null;try{s=localStorage.getItem("lingua")}catch(e){}if((s==="pt"||s==="de")&&document.documentElement.lang!==s){const x=g.querySelector(\'[data-l="\'+s+\'"]\');if(x)x.click()}g.addEventListener("click",e=>{const x=e.target.closest("button");if(x)try{localStorage.setItem("lingua",x.dataset.l)}catch(y){}})}}</script>\n';
  const acss='<style>#abre{position:fixed;inset:0;z-index:100;background:#ecdac7;color:#040301;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,transform .6s ease;cursor:pointer}#abre[hidden]{display:none}#abre.fim{opacity:0;transform:translateY(-14px);pointer-events:none}'+
@@ -5313,7 +5326,7 @@ function salonBookPairs(b){
   ...(b.tema?[[salonBookHTML.slice(salonBookHTML.indexOf('<style id="tcl"'),salonBookHTML.indexOf('<style id="tes"')),'<style id="tcl" media="not all">'+b.bookCssClaro+'</style>'],
    ['<style id="tes" media="not all"></style>','<style id="tes" media="not all">'+b.bookCssEscuro+'</style>'],['TC={"claro":"#f6f1e7","escuro":"#0d0d0f"}','TC='+JSON.stringify(b.tema)],...(b.temaDef?[['salonTema(t==="claro"||t==="escuro"?t:q.matches?"claro":"escuro");','salonTema(t==="claro"||t==="escuro"?t:'+JSON.stringify(b.temaDef)+');'],['if(!s)salonTema(q.matches?"claro":"escuro")','']]:[])]:[]),
   // Início sem repetições (09.12.2026, Carlos): título com o ramo e a terra, sem o botão grande «Marcar tratamento» (ficam o separador Marcar e a pílula que aparece ao descer).
-  ...(b.titulo?[['<h1 data-t="titulo">Marcar tratamento</h1>','<h1 data-t="titulo">'+b.titulo.pt+'</h1>'],['titulo:"Marcar tratamento",','titulo:'+JSON.stringify(b.titulo.pt)+','],['titulo:"Termin buchen",','titulo:'+JSON.stringify(b.titulo.de)+','],['</head>','<style>header .addr{display:none}#info .btn.big{display:none}header{justify-content:center;padding-top:64px}header h1,header .addr{display:none}header>svg{width:250px!important;max-width:66vw}</style>\n</head>'],['g=document.querySelector("#info .btn.big");','g=document.querySelector(".tabs");']]:[]),...salonSemBotao(b)];
+  ...(b.titulo?[['<h1 data-t="titulo">Marcar tratamento</h1>','<h1 data-t="titulo">'+b.titulo.pt+'</h1>'],['titulo:"Marcar tratamento",','titulo:'+JSON.stringify(b.titulo.pt)+','],['titulo:"Termin buchen",','titulo:'+JSON.stringify(b.titulo.de)+','],['<button type="button" class="btn big" data-go="marcar" data-t="marcarbtn">Marcar tratamento</button>','<button type="button" class="btn big" data-go="marcar" data-t="marcarbtn">Marcar tratamento</button>'+(b.site?.tel?'<div class="cta2"><a class="btn ghost" href="tel:'+b.site.tel.replace(/\s/g,'')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="ligar">Ligar</span></a>'+'<a class="btn ghost" href="https://wa.me/'+b.site.tel.replace(/\D/g,'')+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.9 12.6c-.2.6-1.2 1.1-1.7 1.2-.4 0-.9.1-2.9-.7-2.5-1-4-3.5-4.2-3.7-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.3.5-.3.6-.3h.5c.1 0 .3 0 .5.4l.7 1.7c.1.1.1.3 0 .4l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1 .9 1.9 1.2 2.2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.7.8c.3.1.4.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp</a></div>':'')],['</head>','<style>header .addr{display:none}#info .btn.big{display:none}.cta2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}.cta2 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:0;text-decoration:none;font-size:16px}.cta2 svg{width:19px;height:19px;fill:currentColor}header{justify-content:center;padding-top:64px}header h1,header .addr{display:none}header>svg{width:250px!important;max-width:66vw}</style>\n</head>'],['g=document.querySelector("#info .btn.big");','g=document.querySelector(".tabs");']]:[]),...salonSemBotao(b)];
 }
 // Marisa igual à Flávia (09.12.2026, Carlos): sem o botão grande «Marcar tratamento» no Início; ficam o separador «Marcar» e a pílula ao descer.
 // Logótipo grande ao centro, sem título nem morada (09.12.2026, Carlos: igual à Flávia).

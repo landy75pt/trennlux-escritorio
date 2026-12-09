@@ -2,6 +2,12 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Flávia: avisos só para a dona, bolinha com número, abrir nas marcações; botões Ligar/WhatsApp
+- Pedido do Carlos (só a Flávia; a Marisa fica igual): o aviso de marcação abre `/salao/caixa#marcacoes`; a bolinha do ícone mostra o número de pedidos por responder (Web Push `badge`, APNs `badge`) e baixa ao confirmar/recusar (`salonDonaJS` na caixa).
+- Rota `/salao/pendentes` (só com sessão da dona). Na página pública, só no aparelho onde a dona já entrou (`localStorage dona`), se houver pedidos a app abre logo nas marcações. As clientes nunca recebem pedido de avisos, bolinha nem service worker.
+- Início: botões «Ligar»/«Anrufen» (tel:) e «WhatsApp» (wa.me) lado a lado, por baixo da apresentação.
+- Testes: `node testes/salao/avisos-flavia.mjs` e `node testes/salao/avisos.mjs`.
+
 ## 09.12.2026 — Marisa: logótipo grande ao centro (igual à Flávia)
 - Pedido do Carlos: no topo da página pública da Marisa fica só o logótipo grande ao centro, sem o título «Marcar tratamento» nem a morada (a morada continua em «Onde estamos»). Campo `logoCentro` na ficha.
 

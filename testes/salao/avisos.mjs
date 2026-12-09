@@ -20,6 +20,7 @@ function decrypt(body,ecdh,auth){const salt=body.subarray(0,16),rs=body.readUInt
  ok(rs===4096&&pt[pt.length-1]===2,'registo único aes128gcm');return JSON.parse(pt.subarray(0,pt.length-1).toString())}
 try{
  for(const host of ['flaviapereira.taskio.ch','marisa.taskio.ch']){
+  const fl=host.startsWith('flavia'); // 09.12.2026: só a Flávia tem a bolinha com o número e abre nas marcações
   const req=async(m,path,body,ck='')=>fetch(B+path,{method:m,redirect:'manual',body,headers:{...await sign(m,host,path),Origin:'https://'+host,...(ck?{Cookie:ck}:{}),...(body&&typeof body==='string'&&body[0]==='{'?{'Content-Type':'application/json'}:{})}});
   await req('GET','/salao');
   const cfg=await (await fetch('http://127.0.0.1:'+(PORT+1)+'/trennlux/salao/config.json')).json(),cid=Object.keys(cfg.salons).find(k=>cfg.salons[k].host===host);
@@ -46,7 +47,7 @@ try{
   ok(nc.verify('sha256',Buffer.from(jh+'.'+jc),{key:vk,dsaEncoding:'ieee-p1363'},Buffer.from(js,'base64url'))&&JSON.parse(Buffer.from(jc,'base64url')).aud==='https://web.push.apple.com'&&k===chave,host+': assinatura VAPID válida');
   ok(mine.headers['Content-Encoding']==='aes128gcm'&&mine.headers.TTL,host+': cabeçalhos do aviso');
   const msg=decrypt(Buffer.from(mine.body,'base64'),ecdh,auth);console.log('    aviso:',JSON.stringify(msg));
-  ok(msg.title==='Nova marcação'&&msg.body.includes('Ana Teste')&&msg.body.includes(sv[0])&&msg.body.includes(horas[0])&&msg.url==='/salao/caixa',host+': texto do aviso certo');
+  ok(msg.title==='Nova marcação'&&msg.body.includes('Ana Teste')&&msg.body.includes(sv[0])&&msg.body.includes(horas[0])&&msg.url===(fl?'/salao/caixa#marcacoes':'/salao/caixa')&&msg.badge===(fl?1:undefined),host+': texto do aviso certo'+(fl?' (Flávia: abre nas marcações, bolinha 1)':''));
   const subs=await (await fetch('http://127.0.0.1:'+(PORT+1)+encodeURIComponent('trennlux/salao/avisos/'+cid+'.json').replace(/^/,'/'))).json();
   ok(subs.subs.length===1&&subs.subs[0].endpoint===sub.endpoint,host+': telemóvel desaparecido (410) saiu da lista');
   // App de iPhone (App Store): token nativo da Apple (APNs)
@@ -59,7 +60,7 @@ try{
   const sent2=fs.readFileSync(PF,'utf8').trim().split('\n').slice(n1).map(JSON.parse),ap=sent2.find(x=>x.url.startsWith('https://api.push.apple.com/'));
   ok(sent2.length===2&&ap&&ap.url.endsWith('/3/device/'+tok),host+': aviso para a web e para a app nativa');
   const apb=JSON.parse(Buffer.from(ap.body,'base64').toString()),aj=JSON.parse(Buffer.from(ap.headers.authorization.split(' ')[1].split('.')[0],'base64url'));
-  ok(ap.headers['apns-topic']===topic&&ap.headers['apns-push-type']==='alert'&&aj.kid==='ABC123DEFG'&&apb.aps.alert.title==='Nova marcação'&&apb.aps.alert.body.includes('Bea Teste')&&apb.aps.badge===1&&apb.url==='/salao/caixa',host+': aviso nativo certo ('+topic+')');
+  ok(ap.headers['apns-topic']===topic&&ap.headers['apns-push-type']==='alert'&&aj.kid==='ABC123DEFG'&&apb.aps.alert.title==='Nova marcação'&&apb.aps.alert.body.includes('Bea Teste')&&apb.aps.badge===(fl?2:1)&&apb.url===(fl?'/salao/caixa#marcacoes':'/salao/caixa'),host+': aviso nativo certo ('+topic+')'+(fl?' com 2 pedidos na bolinha':''));
   // Política de privacidade (App Store)
   const pv=await req('GET','/salao/privacidade'),pt=await pv.text(),de=await (await req('GET','/salao/privacidade?l=de')).text();
   ok(pv.status===200&&pt.includes('Política de privacidade')&&pt.includes(host.startsWith('marisa')?'Marisa':'Flávia')&&de.includes('Datenschutzerklärung'),host+': política de privacidade PT e DE');
