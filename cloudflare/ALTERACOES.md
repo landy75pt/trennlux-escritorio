@@ -2,6 +2,9 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Marisa: logótipo grande ao centro (igual à Flávia)
+- Pedido do Carlos: no topo da página pública da Marisa fica só o logótipo grande ao centro, sem o título «Marcar tratamento» nem a morada (a morada continua em «Onde estamos»). Campo `logoCentro` na ficha.
+
 ## 09.12.2026 — Apps de iPhone da Marisa e da Flávia (App Store)
 - Projetos Capacitor em `mobile/marisa` (`ch.taskio.marisa`) e `mobile/flavia` (`ch.taskio.flavia`), a partir da My Sauberlux; GitHub Action «Apps de iPhone dos salões» (compila sem assinatura em cada alteração; TestFlight à mão). Dossier: `docs/APP_STORE_SALOES.md`.
 - Dentro da app (`salonNativeUI`): Face ID nativo a cada abertura da caixa, avisos nativos da Apple sem botões (token em `/salao/avisos` como `apns:<bundle>:<token>`), bolinha apagada; sem «Instale a app» na página pública.
