@@ -1,0 +1,31 @@
+{
+  "appId": "ch.taskio.marisa",
+  "appName": "Kosmetik by Marisa",
+  "webDir": "www",
+  "server": {
+    "url": "https://marisa.taskio.ch/salao?app=ios",
+    "allowNavigation": [
+      "marisa.taskio.ch"
+    ],
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#050505",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#050505",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}
