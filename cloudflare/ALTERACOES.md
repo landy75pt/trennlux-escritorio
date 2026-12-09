@@ -247,3 +247,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Contactos: o número numa linha, com dois quadradinhos de cantos redondos à frente, um para ligar e outro para o WhatsApp (em vez das duas linhas «☎ número» e «WhatsApp»). A Marisa ainda não tem número, por isso lá não aparece.
 - Teste `testes/salao/contactos.mjs` ok (Flávia claro/escuro, Marisa claro/escuro).
 - Flávia: abertura nova — um risco começa no canto de cima, à esquerda, do F e desenha o F e depois o P a velocidade constante, como uma caneta (contornos da Bodoni Moda 500); no fim o FP enche-se e aparecem o nome e «AESTHETICS» (~4,5 s). Pedido do Carlos.
+
+## 09.12.2026 — Marisa abre sempre no escuro
+- A app e a página da Marisa abrem no modo escuro, mesmo com o telemóvel em claro; o claro só se ela o escolher no ☀ (pedido do Carlos). temaDef:'escuro' também nas marcas próprias (salonTemaDefPropria). Endereços com versão nova (marisa-app3).
+- Marisa: contactos iguais aos da Flávia — telemóvel +41 76 570 23 03 com os ícones de ligar e WhatsApp, e Instagram @marisaferreira_kosmetikerin (marisa-app5).
+- Marisa: títulos «Tratamentos», «Contactos», etc. na mesma letra da Flávia (Bodoni Moda 500, 22 px), em dourado (pedido do Carlos; marisa-app6).
