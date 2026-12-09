@@ -1,0 +1,31 @@
+{
+  "appId": "ch.taskio.flavia",
+  "appName": "FP Aesthetic",
+  "webDir": "www",
+  "server": {
+    "url": "https://flaviapereira.taskio.ch/salao?app=ios",
+    "allowNavigation": [
+      "flaviapereira.taskio.ch"
+    ],
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ecdac7",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#ecdac7",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

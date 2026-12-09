@@ -2,9 +2,32 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
+## 09.12.2026 — Apps de iPhone da Marisa e da Flávia (App Store)
+- Projetos Capacitor em `mobile/marisa` (`ch.taskio.marisa`) e `mobile/flavia` (`ch.taskio.flavia`), a partir da My Sauberlux; GitHub Action «Apps de iPhone dos salões» (compila sem assinatura em cada alteração; TestFlight à mão). Dossier: `docs/APP_STORE_SALOES.md`.
+- Dentro da app (`salonNativeUI`): Face ID nativo a cada abertura da caixa, avisos nativos da Apple sem botões (token em `/salao/avisos` como `apns:<bundle>:<token>`), bolinha apagada; sem «Instale a app» na página pública.
+- Envio APNs pelo Worker (`salonApnsSend`), com os segredos APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID (sem eles, só seguem os avisos Web).
+- `/salao/privacidade` da Marisa (PT, `?l=de` DE); a da Flávia é a que já existia (`salonPrivacidade`). Link no rodapé.
+- Conta da revisão da Apple: segredo SALAO_REVISAO_CODIGO abre a caixa de demonstração `revisao-<nome>` (dados fictícios, sem contabilidade).
+- Testes: `testes/salao/avisos.mjs` (também APNs e privacidade) e `testes/salao/loja.mjs` (capturas 1320×2868 e parte nativa simulada).
+
 ## 09.12.2026 — Marisa: abertura sempre (também ao atualizar no computador)
 - Pedido do Carlos: a abertura das pétalas (#ab) aparece sempre que a app abre e a cada atualização da página (antes só 1× por sessão). Mesmas regras da Flávia: volta ao regressar à app depois de 15 s fora, espera se o separador abriu em segundo plano, não repete ao passar da página para a caixa.
 - Teste: `node testes/salao/abertura.mjs`.
+
+## 09.12.2026 — Avisos de marcações novas (Marisa e Flávia)
+- Pedido do Carlos: quando uma cliente marca online, a dona recebe um aviso no telemóvel («Nova marcação», nome, tratamento, dia e hora). Tocar abre /salao/caixa.
+- Sempre ligados, sem botão: na caixa, o primeiro toque pede a licença ao iPhone/Android (obrigatório, só uma vez); depois a inscrição renova-se sozinha.
+- Web Push padrão (cifra aes128gcm + VAPID) só com WebCrypto. O par de chaves VAPID é criado pelo Worker e guardado no R2 (`salao/vapid.json`): nada para pôr nas definições. Inscrições em `salao/avisos/<empresa>.json` (máx. 10 aparelhos; os que a Apple/Google dizem 404/410 saem).
+- Rotas pela ponte: `/salao/sw.js` (público), `/salao/avisos` (GET chave, POST inscrição; só com sessão da dona).
+- Teste: `node testes/salao/avisos.mjs` (decifra o aviso como o telemóvel e verifica a assinatura).
+## 09.12.2026 — Marisa: Início sem o botão grande (igual à Flávia)
+- Pedido do Carlos: «Início | Marcar» ficam no topo; sai o botão grande «Marcar tratamento» do Início. A pílula «Marcar» aparece ao descer, depois dos separadores. Campo `semBotao` na ficha.
+- Teste: `node testes/salao/sembotao.mjs`.
+
+## 09.12.2026 — Flávia: topo só com o logótipo, textos novos
+
+- Topo da página pública: logótipo grande ao centro, sem título nem morada (escolha do Carlos); sem o botão grande «Marcar tratamento» no Início (ficam o separador «Marcar» e a pílula ao descer, que agora aparece depois dos separadores).
+- Apresentação nova em PT/DE (o que ela faz, onde, feito por ela). Campo `titulo` na ficha (fica no título da página para leitores de ecrã).
 
 ## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
 
