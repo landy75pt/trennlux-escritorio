@@ -241,3 +241,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Botão fixo «Marcar tratamento»: pílula flutuante centrada acima da barra do iPhone, só aparece depois de passar o botão grande.
 - Recibos da Flávia: no cabeçalho só «Wetzikon – 079 817 99 53» (sem a morada do ateliê, pedido do Carlos).
 - Diagnóstico: além de `?diag`, 5 toques seguidos no logótipo mostram a caixa (serve na app instalada); guarda as últimas aberturas.
+
+## 09.12.2026 — Marisa: botões Ligar e WhatsApp por baixo do logótipo
+- Telefone da Marisa (+41 76 570 23 03) em `site.tel`: aparecem os botões e a secção Contactos.
+- Novo campo `botoesContacto` na marca (só a Marisa por agora; a Flávia fica igual). PT «Ligar», DE «Anrufen».
+- Os quatro botões (Ligar, WhatsApp, Início, Marcar) iguais: contorno dourado, sem fundo; a página onde se está fica sublinhada.
+- Teste: `testes/salao/contacto.mjs`.

@@ -129,5 +129,5 @@ iPhone 6,9" (1320 × 2868), só com dados fictícios, em `docs/app-store/marisa/
 
 ## 7. Pendente
 
-- **Marisa:** telefone e e-mail do salão (a Apple pede um contacto na página de apoio e na política de privacidade). Ficam em `salonBrands['marisa.taskio.ch'].site`.
+- **Marisa:** telefone já posto (+41 76 570 23 03, 09.12.2026); falta o e-mail do salão (a Apple pede um contacto na página de apoio e na política de privacidade). Fica em `salonBrands['marisa.taskio.ch'].site`.
 - Compilar no Mac da GitHub só depois de haver conta Apple (o teste de compilação sem assinatura corre sozinho em cada alteração em `mobile/`).
