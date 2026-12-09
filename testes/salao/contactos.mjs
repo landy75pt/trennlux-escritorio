@@ -25,7 +25,7 @@ try{
   const n=await p.locator('.ctel .ti').count();
   if(host.startsWith('flavia')){ok(n===2,tag+': dois ícones à frente do número');ok(await p.getAttribute('.ctel .ti[href^="tel:"]','aria-label')==='Ligar',tag+': ícone «Ligar»');ok((await p.getAttribute('.ctel .ti[href*="wa.me"]','href')).includes('41798179953'),tag+': ícone WhatsApp');
    const ct=p.locator('.ct');await ct.scrollIntoViewIfNeeded();await p.evaluate(()=>scrollBy(0,-260));await p.waitForTimeout(500);await shot('2-contactos')}
-  else ok(n===0,tag+': sem telefone, sem ícones (ainda não há número)');
+  else ok(n===2,tag+': dois ícones à frente do número (Marisa)');
   await p.evaluate(()=>scrollTo(0,0));await p.click('nav.tabs [data-v=marcar]');await p.waitForTimeout(900);ok(await p.evaluate(()=>document.body.classList.contains('mm')),tag+': «Marcar» abre a marcação');await shot('3-marcar');
   await p.click('header>svg');await p.waitForTimeout(700);ok(await p.evaluate(()=>document.body.classList.contains('mi')),tag+': tocar no logótipo volta ao Início');
   ok(!errs.length,tag+': sem erros ('+errs.join('|')+')');await c.close();
