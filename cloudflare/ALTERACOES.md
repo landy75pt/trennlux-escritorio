@@ -8,6 +8,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Web Push padrão (cifra aes128gcm + VAPID) só com WebCrypto. O par de chaves VAPID é criado pelo Worker e guardado no R2 (`salao/vapid.json`): nada para pôr nas definições. Inscrições em `salao/avisos/<empresa>.json` (máx. 10 aparelhos; os que a Apple/Google dizem 404/410 saem).
 - Rotas pela ponte: `/salao/sw.js` (público), `/salao/avisos` (GET chave, POST inscrição; só com sessão da dona).
 - Teste: `node testes/salao/avisos.mjs` (decifra o aviso como o telemóvel e verifica a assinatura).
+## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
+
+- A app da Flávia abre sempre em claro (página, entrada e caixa), mesmo com o telemóvel em escuro; o escuro só se ela o escolher no ☀ (fica guardado). Campo `temaDef` na ficha; a Marisa não muda.
+- Recarregar a página mostra sempre a abertura, também quando se veio de outra página dela.
+- `/salao/privacidade`: política de privacidade em DE/PT para a App Store, com ligação no rodapé.
 
 ## 09.12.2026 — Flávia: abertura também no computador
 
