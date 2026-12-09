@@ -6,13 +6,12 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Projetos Capacitor em `mobile/marisa` (`ch.taskio.marisa`) e `mobile/flavia` (`ch.taskio.flavia`), a partir da My Sauberlux; GitHub Action «Apps de iPhone dos salões» (compila sem assinatura em cada alteração; TestFlight à mão). Dossier: `docs/APP_STORE_SALOES.md`.
 - Dentro da app (`salonNativeUI`): Face ID nativo a cada abertura da caixa, avisos nativos da Apple sem botões (token em `/salao/avisos` como `apns:<bundle>:<token>`), bolinha apagada; sem «Instale a app» na página pública.
 - Envio APNs pelo Worker (`salonApnsSend`), com os segredos APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID (sem eles, só seguem os avisos Web).
-- `/salao/privacidade` (PT, `?l=de` DE) com os dados de cada marca; link no rodapé da página pública.
+- `/salao/privacidade` da Marisa (PT, `?l=de` DE); a da Flávia é a que já existia (`salonPrivacidade`). Link no rodapé.
 - Conta da revisão da Apple: segredo SALAO_REVISAO_CODIGO abre a caixa de demonstração `revisao-<nome>` (dados fictícios, sem contabilidade).
 - Testes: `testes/salao/avisos.mjs` (também APNs e privacidade) e `testes/salao/loja.mjs` (capturas 1320×2868 e parte nativa simulada).
 
 ## 09.12.2026 — Marisa: abertura sempre (também ao atualizar no computador)
 - Pedido do Carlos: a abertura das pétalas (#ab) aparece sempre que a app abre e a cada atualização da página (antes só 1× por sessão). Mesmas regras da Flávia: volta ao regressar à app depois de 15 s fora, espera se o separador abriu em segundo plano, não repete ao passar da página para a caixa.
-- Flávia: atualizar a página depois de vir da caixa também mostra a abertura.
 - Teste: `node testes/salao/abertura.mjs`.
 
 ## 09.12.2026 — Avisos de marcações novas (Marisa e Flávia)
@@ -21,6 +20,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Web Push padrão (cifra aes128gcm + VAPID) só com WebCrypto. O par de chaves VAPID é criado pelo Worker e guardado no R2 (`salao/vapid.json`): nada para pôr nas definições. Inscrições em `salao/avisos/<empresa>.json` (máx. 10 aparelhos; os que a Apple/Google dizem 404/410 saem).
 - Rotas pela ponte: `/salao/sw.js` (público), `/salao/avisos` (GET chave, POST inscrição; só com sessão da dona).
 - Teste: `node testes/salao/avisos.mjs` (decifra o aviso como o telemóvel e verifica a assinatura).
+## 09.12.2026 — Flávia: claro por defeito, abertura ao recarregar, página de privacidade
+
+- A app da Flávia abre sempre em claro (página, entrada e caixa), mesmo com o telemóvel em escuro; o escuro só se ela o escolher no ☀ (fica guardado). Campo `temaDef` na ficha; a Marisa não muda.
+- Recarregar a página mostra sempre a abertura, também quando se veio de outra página dela.
+- `/salao/privacidade`: política de privacidade em DE/PT para a App Store, com ligação no rodapé.
 
 ## 09.12.2026 — Flávia: abertura também no computador
 
