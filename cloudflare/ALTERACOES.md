@@ -2,9 +2,10 @@
 
 Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versão de 09:30 UTC), lido diretamente da Cloudflare.
 
-## 09.12.2026 — Marisa: sem os separadores «Início | Marcar»
-- Pedido do Carlos: os separadores do topo repetiam o botão «Marcar tratamento». Na página da Marisa (`semTabs` na ficha) desaparecem; marca-se pelo botão grande ou pelo flutuante, e dentro da marcação aparece «‹ Início» («‹ Start» em alemão) para voltar. A Flávia não muda.
-- Teste: `node testes/salao/semtabs.mjs`.
+## 09.12.2026 — Marisa: Início sem o botão grande (igual à Flávia)
+- Pedido do Carlos: «Início | Marcar» ficam no topo; sai o botão grande «Marcar tratamento» do Início. A pílula «Marcar» aparece ao descer, depois dos separadores. Campo `semBotao` na ficha.
+- Teste: `node testes/salao/sembotao.mjs`.
+
 ## 09.12.2026 — Flávia: topo só com o logótipo, textos novos
 
 - Topo da página pública: logótipo grande ao centro, sem título nem morada (escolha do Carlos); sem o botão grande «Marcar tratamento» no Início (ficam o separador «Marcar» e a pílula ao descer, que agora aparece depois dos separadores).
