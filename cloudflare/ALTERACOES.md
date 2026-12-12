@@ -289,3 +289,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Scanner: ligação PRIVADA ao pCloud (OAuth, a pasta não fica pública). O Client ID da app pCloud fica na variável `PCLOUD_CLIENT_ID`; em Documentos, «Ligar ao pCloud» pede autorização e o token fica só no R2 privado (office/pcloud.json), nunca é mostrado. A app do pCloud só tem acesso à sua própria pasta (Applications/…, escolha do Carlos); o scanner grava lá. Essa pasta é lida de 5 em 5 minutos (cron `*/5 * * * *`); os ficheiros novos vão para o R2, são identificados e anexados. Os que já existem (mesmo conteúdo SHA-256) não se duplicam.
 - O mesmo horário vai analisando os documentos antigos por identificar (8 de cada vez). Em Documentos: «Identificar automaticamente» faz o mesmo na hora; estado do scanner e «Ir buscar ao scanner agora».
 - Teste: testes/documentos/identificar.cjs (pCloud e IA simulados no servidor de teste).
+
+## 12.12.2026 — RAV Assist: envio automático ligado
+- Horários ligados em `wrangler.toml` (autorizado pelo Carlos): procura e envio das candidaturas nos dias úteis (`0 7 * * 1-5`) e pacote do mês no último dia (`0 17 28-31 * *`). O scanner do pCloud (`*/5 * * * *`) continua igual.
