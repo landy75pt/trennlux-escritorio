@@ -25,7 +25,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: ponte
           command: deploy
-      # Tradingcenter: endereço próprio para o mesmo programa (tradingcenter/), também por service binding.
+      # Tradingcenter: aviso temporário (tradingcenter/), já não aponta para o escritório.
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
