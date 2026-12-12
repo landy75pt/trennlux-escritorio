@@ -23,5 +23,5 @@ binding = "AI"
 # Quando aprovados: [triggers] crons = ["0 7 * * 1-5", "0 17 28-31 * *"]
 [triggers]
 # Scanner do pCloud + identificação automática dos documentos, de 5 em 5 minutos (pedido do Carlos a 12.12.2026).
-# O link da pasta do scanner fica no segredo PCLOUD_SCANNER_LINK (posto pelo Carlos no painel da Cloudflare).
+# Ligação privada ao pCloud (OAuth): Client ID na variável PCLOUD_CLIENT_ID; o token fica no R2 privado, nunca em público.
 crons = ["*/5 * * * *"]
