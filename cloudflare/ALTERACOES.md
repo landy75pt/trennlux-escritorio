@@ -111,3 +111,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ver, imprimir, WhatsApp (partilha com o PDF no telemóvel; no computador descarrega e abre a conversa), e-mail pelo Resend (com o currículo junto à carta) e guardar na ficha: documentos do RAV Assist (para anexar às candidaturas) ou, sem ficha RAV, documentos do Escritório. Pessoa nova: cria o cliente no Escritório com o n.º seguinte.
 - Rascunho por cliente em `cv/<cliente>.json`.
 - Testado localmente com R2 simulado (`testes/curriculo`); o teste do salão continua a passar.
+
+## 12.12.2026 — RAV Assist: anúncio original para o conselheiro do RAV
+- Pedido do Carlos: no PDF, cada candidatura mostra o anúncio como no portal (empresa e logótipo, título, data de publicação, contrato, Pensum, local, salário, descrição completa), em vez de «Inserat original por confirmar».
+- Ao gravar uma candidatura com o link do anúncio, o Worker lê o anúncio no portal (dados JobPosting que jobs.ch, jobup.ch, LinkedIn, Indeed… publicam para o Google; Job-Room pelo registo oficial) e guarda-o em `files/` (`adCapture`, JSON com logótipo). Só preenche dados ainda vazios da candidatura (data de publicação, Pensum, e-mail). A procura diária também guarda os que faltarem.
+- Página do anúncio em PDF (`adInseratPdf`, pdf-lib): logótipo ou iniciais, empresa, título, «Veröffentlicht am», caixas Vertragsart/Pensum/Arbeitsort/Anstellung/Lohn…, Beschreibung com títulos e pontos; rodapé com portal, data em que foi guardado e link.
+- Usada no PDF da ficha (individual e por semana/mês) e no pacote do mês. Capturas carregadas em «Arquivar anúncio» continuam a valer quando não há anúncio lido.
+- Ficha → Candidaturas: botão «Anúncio para o RAV (PDF)»; se o portal não deixar ler (ex.: LinkedIn), aparece o aviso e o botão tenta outra vez.
+- Testado localmente com portais e R2 simulados (`testes/anuncio`).
