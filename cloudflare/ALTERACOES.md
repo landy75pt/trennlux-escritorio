@@ -303,3 +303,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Sem cargo, sem e-mail, sem morada/localidade, sem percentagem ou anúncio já terminado: a candidatura fica «posta de lado» (com o motivo na ficha) e o programa procura logo outro anúncio até à meta da semana. As postas de lado não contam para a meta.
 - Procura no Job-Room: só anúncios com e-mail para candidatura. Arquivo dos anúncios do Job-Room sem o limite de 14 dias (só os ainda publicados).
 - Envio único a 12.12.2026 às 20:15 (Zurique) com as que ficam prontas; depois disso, dias úteis às 8:00.
+- Horário único de 12.12 (20:15) retirado depois de correr.

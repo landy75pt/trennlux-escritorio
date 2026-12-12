@@ -6316,9 +6316,7 @@ const entradaAvePng="iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAADdz0lEQVR4Xuz
 export default {async scheduled(event,env,ctx){
  // Scanner do pCloud e identificação automática dos documentos (pedido do Carlos a 12.12.2026).
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
-   // Envio único a pedido do Carlos (12.12.2026): corre logo a procura/envio e manda ao escritório o resumo do que saiu.
- if(event.cron==='15 19 12 12 *')return ctx.waitUntil((async()=>{const log=await ravDailyRun(env);try{await ravRunSummary(env,log)}catch{}})());
- // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
+   // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
 },async fetch(req,env,ctx){
