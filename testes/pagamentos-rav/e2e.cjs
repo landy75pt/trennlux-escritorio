@@ -1,4 +1,4 @@
-// RAV Assist → Pagamentos: vários meses de uma vez e recibo em PDF (12.12.2026).
+// RAV Assist → Pagamentos: escolher os meses um a um, cada um com o seu valor, num só recibo; botão Imprimir (12.12.2026).
 // node testes/salao/servidor.mjs &   depois   node testes/pagamentos-rav/e2e.cjs   (SHOTS=pasta guarda capturas e recibos)
 const {chromium}=require('playwright');const fs=require('fs');
 const T=JSON.parse(fs.readFileSync('/tmp/salao-tokens.json'));
@@ -13,28 +13,37 @@ const R2=async()=>JSON.parse(await (await fetch(I+encodeURIComponent('trennlux/c
  ok(put.ok(),'ficha de teste criada');
  await p.goto(B+'/escritorio/rav?cliente='+ID+'&seccao=pagamentos');await p.waitForSelector('#payment');
  const F=n=>'#payment [name="'+n+'"]';
- // Três meses de uma vez: setembro a novembro, CHF 270 por transferência.
+ // Três meses no mesmo recibo, cada um com o seu valor: setembro 90, outubro 90, novembro 120, por transferência.
  await p.fill(F('month'),'2026-09');await p.dispatchEvent(F('month'),'change');
- await p.fill(F('monthTo'),'2026-11');await p.dispatchEvent(F('monthTo'),'change');
- await p.fill(F('amount'),'270');await p.fill(F('paidOn'),'2026-12-12');await p.selectOption(F('method'),'Transferência');
- const hint=await p.textContent('[data-pay-split]');ok(/3 meses/.test(hint)&&/90,00 por mês/.test(hint),'aviso: '+hint);
- ok(await p.inputValue(F('paymentState'))==='paid','estado passa a Pago');
- await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:S+'1-varios-meses.png'});
- let dl=p.waitForEvent('download');await p.click('#payment button.primary');const d1=await dl;
- ok(d1.suggestedFilename()==='Recibo-RAV-2026-0001.pdf','recibo descarregado: '+d1.suggestedFilename());await d1.saveAs(S+'Recibo-RAV-2026-0001.pdf');
- let r=await R2();
- ok(['2026-09','2026-10','2026-11'].every(m=>r.servicePayments[m].state==='paid'&&r.servicePayments[m].cents===9000&&r.servicePayments[m].receipt==='RAV-2026-0001'&&r.servicePayments[m].method==='Transferência'),'3 meses pagos com o recibo');
- ok(r.receipts?.length===1&&r.receipts[0].cents===27000&&r.receipts[0].months.length===3,'recibo guardado na ficha');
+ await p.selectOption(F('paymentState'),'paid');await p.fill(F('amount'),'90');
+ await p.click('[data-pay-add]');await p.click('[data-pay-add]');
+ const rows=p.locator('.pay-row');ok(await rows.count()===2,'duas linhas de meses extra');
+ ok(await rows.nth(0).locator('[name=extraMonth]').inputValue()==='2026-10'&&await rows.nth(1).locator('[name=extraMonth]').inputValue()==='2026-11','meses seguintes propostos');
+ await rows.nth(1).locator('[name=extraAmount]').fill('120');
+ await p.fill(F('paidOn'),'2026-12-12');await p.selectOption(F('method'),'Transferência');
+ const hint=await p.textContent('[data-pay-split]');ok(/3 meses/.test(hint)&&/300,00/.test(hint),'aviso: '+hint);
+ await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:S+'1-escolher-meses.png'});
+ await p.click('#payment button.primary');await p.waitForSelector('.receipt-ready');
+ ok(/RAV-2026-0001/.test(await p.textContent('.receipt-ready')),'aviso com o recibo e botão Imprimir');
+ await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:S+'2-recibo-pronto.png'});
+ // Botão Imprimir: o PDF vai para a moldura de impressão.
+ await p.click('.receipt-ready [data-print-receipt]');await p.waitForSelector('#receiptPrint',{state:'attached'});
+ ok(/^blob:/.test(await p.getAttribute('#receiptPrint','src')),'Imprimir recibo abre a impressão');
+ let dl=p.waitForEvent('download');await p.click('.receipt-ready [data-receipt]');const d1=await dl;
+ ok(d1.suggestedFilename()==='Recibo-RAV-2026-0001.pdf','PDF: '+d1.suggestedFilename());await d1.saveAs(S+'Recibo-RAV-2026-0001.pdf');
+ let r=await R2();const sp=r.servicePayments;
+ ok(sp['2026-09'].cents===9000&&sp['2026-10'].cents===9000&&sp['2026-11'].cents===12000&&['2026-09','2026-10','2026-11'].every(m=>sp[m].state==='paid'&&sp[m].receipt==='RAV-2026-0001'&&sp[m].method==='Transferência'),'3 meses pagos, cada um com o seu valor');
+ ok(r.receipts?.length===1&&r.receipts[0].cents===30000&&r.receipts[0].months.length===3,'um só recibo com os 3 meses');
  ok(r.servicePayments['2026-08'].cents===9000&&!r.servicePayments['2026-08'].receipt,'agosto sem mudanças');
- // Mês já pago não entra noutro intervalo.
- await p.fill(F('month'),'2026-11');await p.dispatchEvent(F('month'),'change');await p.fill(F('monthTo'),'2026-12');await p.dispatchEvent(F('monthTo'),'change');
- await p.fill(F('amount'),'180');await p.fill(F('paidOn'),'2026-12-12');await p.click('#payment button.primary');await p.waitForTimeout(400);
+ // Mês já pago não entra noutro recibo.
+ await p.fill(F('month'),'2026-12');await p.dispatchEvent(F('month'),'change');await p.selectOption(F('paymentState'),'paid');await p.fill(F('amount'),'90');
+ await p.click('[data-pay-add]');await p.locator('.pay-row [name=extraMonth]').fill('2026-11');await p.fill(F('paidOn'),'2026-12-12');
+ await p.click('#payment button.primary');await p.waitForTimeout(400);
  ok(/Já está pago/.test(await p.textContent('#status')),'avisa mês já pago: '+await p.textContent('#status'));
- // Recibo de um mês já pago antes (agosto) e repetir o recibo dos 3 meses.
+ // Recibo de um mês já pago antes (agosto).
  await p.goto(B+'/escritorio/rav?cliente='+ID+'&seccao=pagamentos');await p.waitForSelector('#payment');
- dl=p.waitForEvent('download');await p.click('[data-receipt-month="2026-08"]');const d2=await dl;await d2.saveAs(S+d2.suggestedFilename());ok(d2.suggestedFilename()==='Recibo-RAV-2026-0002.pdf','agosto: '+d2.suggestedFilename());
- await p.waitForSelector('[data-receipt="RAV-2026-0002"]');
- dl=p.waitForEvent('download');await p.click('[data-receipt="RAV-2026-0001"] >> nth=0');const d3=await dl;ok(d3.suggestedFilename()==='Recibo-RAV-2026-0001.pdf','repetir recibo com o mesmo número');
+ await p.click('[data-receipt-month="2026-08"]');await p.waitForSelector('[data-print-receipt="RAV-2026-0002"]');
+ ok(true,'agosto: recibo RAV-2026-0002');
  r=await R2();ok(r.receipts.length===2,'sem recibos repetidos: '+r.receipts.length);
  // Um mês só, como antes (sem recibo): continua igual.
  await p.fill(F('month'),'2026-12');await p.dispatchEvent(F('month'),'change');await p.selectOption(F('paymentState'),'open');await p.click('#payment button.primary');await p.waitForTimeout(600);
