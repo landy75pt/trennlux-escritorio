@@ -22,4 +22,6 @@ binding = "AI"
 # RAV Assist: os horários automáticos (procura/envio e pacote do mês) só são ligados depois de o Carlos aprovar o exemplo.
 # Quando aprovados: [triggers] crons = ["0 7 * * 1-5", "0 17 28-31 * *"]
 [triggers]
-crons = []
+# Scanner do pCloud + identificação automática dos documentos, de 5 em 5 minutos (pedido do Carlos a 12.12.2026).
+# O link da pasta do scanner fica no segredo PCLOUD_SCANNER_LINK (posto pelo Carlos no painel da Cloudflare).
+crons = ["*/5 * * * *"]

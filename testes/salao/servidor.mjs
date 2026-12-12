@@ -30,6 +30,14 @@ const portal=process.env.ANUNCIOS_SIMULADOS,portalIndex=portal?JSON.parse(fs.rea
 globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
  if(process.env.PUSH_SIMULADO&&/^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|api\.push\.apple\.com)\//.test(s)){fs.appendFileSync(process.env.PUSH_SIMULADO,JSON.stringify({url:s,headers:o.headers,body:Buffer.from(o.body).toString('base64')})+'\n');return new Response('',{status:s.includes('/gone')?410:201})}
  if(process.env.RESEND_SIMULADO&&s==='https://api.resend.com/emails'){const m=JSON.parse(o.body);fs.appendFileSync(process.env.RESEND_SIMULADO,JSON.stringify(m)+'\n');return Response.json({id:'sim-'+Date.now()})}
+ // pCloud simulado (PCLOUD_SIMULADO=<pasta>): a pasta do scanner partilhada por link público.
+ if(process.env.PCLOUD_SIMULADO&&/^https:\/\/(eapi\.pcloud\.com|pcloud\.simulado)\//.test(s)){
+  const dir=process.env.PCLOUD_SIMULADO,u=new URL(s),list=fs.readdirSync(dir).filter(n=>!n.startsWith('.')).sort();
+  if(u.searchParams.get('code')&&u.searchParams.get('code')!=='ScannerSimulado123')return Response.json({result:7001,error:'Invalid link code.'});
+  if(u.pathname==='/showpublink')return Response.json({result:0,metadata:{isfolder:true,name:'Scanner',contents:list.map((n,i)=>{const st=fs.statSync(dir+'/'+n);return {isfolder:false,name:n,fileid:1000+i,size:st.size,modified:st.mtime.toUTCString(),hash:st.mtimeMs}})}});
+  if(u.pathname==='/getpublinkdownload')return Response.json({result:0,hosts:['pcloud.simulado'],path:'/f/'+(Number(u.searchParams.get('fileid'))-1000)});
+  if(u.hostname==='pcloud.simulado')return new Response(fs.readFileSync(dir+'/'+list[Number(u.pathname.split('/').pop())]));
+ }
  const page=portalIndex[s];if(page)return page.file?new Response(fs.readFileSync(portal+'/'+page.file),{headers:{'Content-Type':page.type}}):new Response('',{status:page.status});
 throw Error('Pedido externo bloqueado no teste: '+s)};
 const b64=x=>Buffer.from(x).toString('base64url');
@@ -39,12 +47,14 @@ export function token(email,extra){const h=b64(JSON.stringify({alg:'RS256',kid:'
 const bucket=new R2(),OWNER='trennlux',P=OWNER+'/';
 // IA da Cloudflare simulada (testes do «Novo currículo» → importar currículo antigo): IA_SIMULADA=<ficheiro onde ficam os pedidos>.
 const aiCalls=[];
-const mockAI={async run(model,inp){const c=inp.messages[0].content;aiCalls.push({model,text:c[0].text.slice(-3000),images:c.filter(x=>x.type==='image_url').map(x=>x.image_url.url.slice(0,40)+'… '+x.image_url.url.length)});fs.writeFileSync(process.env.IA_SIMULADA,JSON.stringify(aiCalls,null,1));
+const mockAI={async run(model,inp){const c=inp.messages[0].content;
+ // Documentos (OCR_SIMULADO=<ficheiro de texto>): a IA «lê» a digitalização e devolve esse texto.
+ if(c[0].text.startsWith('TRANSCREVE')){fs.appendFileSync((process.env.OCR_SIMULADO||'/tmp/ocr.txt')+'.pedidos',c.length-1+' imagens\n');return {response:fs.readFileSync(process.env.OCR_SIMULADO,'utf8')}}aiCalls.push({model,text:c[0].text.slice(-3000),images:c.filter(x=>x.type==='image_url').map(x=>x.image_url.url.slice(0,40)+'… '+x.image_url.url.length)});fs.writeFileSync(process.env.IA_SIMULADA,JSON.stringify(aiCalls,null,1));
  return {response:'<think>a pensar</think>Hier ist das JSON:\n'+JSON.stringify({person:{salutation:'Frau',firstName:'Maria',lastName:'Fernandes Costa',street:'Badenerstrasse 120',postcode:'8004',town:'Zürich',dob:'1986-04-12',phone:'078 999 88 77',email:'',nationality:'Portugiesisch',permit:'C',civil:'verheiratet',license:true,licenseCat:'B',children:2,swissSince:'2013'},
  experience:[{from:'04.2016',to:'',current:true,company:'Clean Service AG',place:'Zürich',role:'Reinigungsmitarbeiterin',tasks:['Unterhaltsreinigung von Büros','Bedienung von Reinigungsmaschinen']},{from:'2013',to:'03.2016',current:false,company:'Hotel Seeblick',place:'Küsnacht',role:'Zimmermädchen',tasks:'Reinigung der Gästezimmer; Wäscheservice'},{from:'2005',to:'2012',company:'Supermercado Pingo',place:'Braga, Portugal',role:'Kassiererin',tasks:[]}],
  education:[{from:'2001',to:'2004',type:'sek',school:'Escola Secundária Carlos Amarante',place:'Braga, Portugal',diploma:'12.º ano'},{from:'2019',to:'2019',type:'kurs',school:'Deutschkurs ECAP',place:'Zürich',diploma:'Zertifikat B1'}],
  languages:[{lang:'Portugiesisch',level:'Muttersprache'},{lang:'Deutsch',level:'Mittlere Kenntnisse (B1)'},{lang:'Französisch',level:'Grundkenntnisse (A2)'}]})}}};
-const env={...(process.env.IA_SIMULADA?{AI:mockAI}:{}),BUCKET:bucket,ACCESS_TEAM:team,ACCESS_AUD:aud,ALLOWED_EMAILS:'carlos@escritorio.test',OWNER_ID:OWNER,RAV_EXTRA_LOGIN:'paused',...(process.env.RESEND_SIMULADO?{RAV_MAIL_FROM:'info@trennlux.ch',RAV_MAIL_API_KEY:'re_simulado'}:{}),...(process.env.SEED?{}:{SALON_SEED:'off'}),...(process.env.PONTE_PUBLIC_KEY?{PONTE_PUBLIC_KEY:process.env.PONTE_PUBLIC_KEY}:{}),...(process.env.REVISAO?{SALAO_REVISAO_CODIGO:process.env.REVISAO}:{}),...(process.env.PUSH_SIMULADO?{APNS_KEY:crypto.generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'pem',type:'pkcs8'}),APNS_KEY_ID:'ABC123DEFG',APNS_TEAM_ID:'TEAM123456'}:{})};
+const env={...(process.env.IA_SIMULADA||process.env.OCR_SIMULADO?{AI:mockAI}:{}),...(process.env.PCLOUD_SIMULADO?{PCLOUD_SCANNER_LINK:'ScannerSimulado123'}:{}),BUCKET:bucket,ACCESS_TEAM:team,ACCESS_AUD:aud,ALLOWED_EMAILS:'carlos@escritorio.test',OWNER_ID:OWNER,RAV_EXTRA_LOGIN:'paused',...(process.env.RESEND_SIMULADO?{RAV_MAIL_FROM:'info@trennlux.ch',RAV_MAIL_API_KEY:'re_simulado'}:{}),...(process.env.SEED?{}:{SALON_SEED:'off'}),...(process.env.PONTE_PUBLIC_KEY?{PONTE_PUBLIC_KEY:process.env.PONTE_PUBLIC_KEY}:{}),...(process.env.REVISAO?{SALAO_REVISAO_CODIGO:process.env.REVISAO}:{}),...(process.env.PUSH_SIMULADO?{APNS_KEY:crypto.generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'pem',type:'pkcs8'}),APNS_KEY_ID:'ABC123DEFG',APNS_TEAM_ID:'TEAM123456'}:{})};
 // Dados iniciais: a empresa da Marisa criada como no escritório (cliente + ficha da empresa), e outra empresa.
 const MARISA='kosmetik-marisa-1',OUTRA='trennlux-gmbh-1';
 await bucket.put(P+'office/state.json',JSON.stringify({clients:{[OUTRA]:{id:OUTRA,name:'Trennlux GmbH',town:'Zürich'}},documents:[]}));
@@ -68,6 +78,8 @@ await new Promise(r=>server.listen(Number(process.env.PORT||8787),'127.0.0.1',r)
 // Endpoint de inspeção só do teste (fora do Worker): mostra o R2 simulado.
 const insp=http.createServer((req,res)=>{const k=decodeURIComponent(req.url.slice(1));const o=bucket.m.get(k);
  if(req.url==='/__keys'){res.end(JSON.stringify([...bucket.m.keys()]));return}
+ // Corre o horário automático como a Cloudflare: /__cron?c=*/5 * * * *
+ if(req.url.startsWith('/__cron')){const jobs=[];worker.scheduled({cron:new URL(req.url,'http://x').searchParams.get('c')},env,{waitUntil:p=>jobs.push(p)}).then(()=>Promise.all(jobs)).then(()=>res.end('ok'),e=>{res.writeHead(500);res.end(String(e.stack))});return}
  if(req.method==='PUT'){const ch=[];req.on('data',c=>ch.push(c));req.on('end',()=>{bucket.put(k,Buffer.concat(ch).toString()).then(()=>res.end('ok'))});return}
  res.end(o?new TextDecoder().decode(o.bytes):'null')});
 insp.listen(Number(process.env.PORT||8787)+1,'127.0.0.1');
