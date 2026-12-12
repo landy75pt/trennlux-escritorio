@@ -3583,9 +3583,7 @@ async function sendMail(req,env,bucket,prefix,id){
  if(response?.state!=='accepted')return json({error:'Sem confirmação de envio. Verifica a receção antes de repetir.'},409);
  const result={sentDate:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date()),proof,channel:'E-mail',mailFrom:from,mailTo:to,mailReplyTo:reply,providerReceipt:response.receipt||null};
  await bucket.put(key,JSON.stringify({result}));
- // Pedido do Carlos (12.12.2026): o cliente recebe no seu e-mail uma cópia da candidatura com o Inserat,
- // para o ter à mão quando a empresa responder (as respostas vão direto para ele, o programa não as vê).
- if(mailIsResend(cfg)&&a.kind!=='spontaneous'){try{await ravClientCopy(cfg,bucket,prefix,c,a,{to:reply,companyTo:to,subject,text,id:mid+'-kopie'})}catch{}}
+ // Cópia para o cliente desligada a pedido do Carlos (12.12.2026, 22:33): só vão os e-mails às empresas.
  return finish(result);
 }
 async function ravClientCopy(cfg,bucket,prefix,c,a,{to,companyTo,subject,text,id}){
