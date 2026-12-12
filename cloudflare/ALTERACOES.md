@@ -119,3 +119,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Usada no PDF da ficha (individual e por semana/mês) e no pacote do mês. Capturas carregadas em «Arquivar anúncio» continuam a valer quando não há anúncio lido.
 - Ficha → Candidaturas: botão «Anúncio para o RAV (PDF)»; se o portal não deixar ler (ex.: LinkedIn), aparece o aviso e o botão tenta outra vez.
 - Testado localmente com portais e R2 simulados (`testes/anuncio`).
+- Formulário 716.007 do pacote: o que falta na candidatura vem do anúncio guardado — morada da empresa (ou local de trabalho), pessoa de contacto, telefone e Pensum (Vollzeit/Teilzeit). Pessoa, telefone, e-mail e morada também são lidos do texto do anúncio e ficam na candidatura (só se estiverem vazios). O «Relatório» no ecrã usa os mesmos dados.

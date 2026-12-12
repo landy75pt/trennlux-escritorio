@@ -22,3 +22,5 @@ const pack=await ravMonthPackage(bucket,P,saved,'2026-12');
 ok(pack.apps.length===2&&!pack.apps.some(a=>a.id==='a-draft'),'pacote só com as 2 candidaturas enviadas (rascunho fora)');
 ok(!pack.notes.some(n=>/Inserat/.test(n)),'sem avisos de Inserat em falta: '+pack.notes.join(' | '));
 const out=process.env.SHOTS||'/tmp';fs.writeFileSync(out+'/pacote-dezembro.pdf',pack.bytes);console.log('PDF: '+out+'/pacote-dezembro.pdf');
+const again=await (await bucket.get(P+'clients/joaquim-1')).json(),ws=again.apps.find(a=>a.id==='a-jobs');
+ok(ws.contactPerson==='Frau Sandra Keller'&&ws.contactPhone==='052 214 00 00'&&ws.companyAddress==='Technikumstrasse 38, 8400 Winterthur','contacto tirado do anúncio: '+[ws.contactPerson,ws.contactPhone,ws.companyAddress].join(' | '));

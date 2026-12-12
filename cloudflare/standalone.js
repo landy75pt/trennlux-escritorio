@@ -3314,6 +3314,8 @@ async function reportEmployerContacts(bucket,prefix,id,month){
     try{ad=jobRoomContact((await archived.json()).jobContent)}catch{/* Older attachments can be non-JSON originals. */}
    }
   }
+  const saved=a.kind!=='spontaneous'&&await adStored(bucket,prefix,a).catch(()=>null);
+  if(saved)ad={companyAddress:ad.companyAddress||saved.address||saved.location,contactPerson:ad.contactPerson||saved.person,contactPhone:ad.contactPhone||saved.phone};
   const company=directory.get(key);
   result.set(a.id,{address:ad.companyAddress||company.address,contact:ad.contactPerson||company.contact,phone:ad.contactPhone||company.phone});
  }
@@ -3594,7 +3596,8 @@ function adFromJobRoom(ad,url){
  const desc=content.jobDescriptions?.find(x=>x.languageIsoCode==='de')||content.jobDescriptions?.[0]||{};
  const pensum=work.workloadPercentageMax!=null?(work.workloadPercentageMin!=null&&work.workloadPercentageMin!==work.workloadPercentageMax?work.workloadPercentageMin+' – '+work.workloadPercentageMax+'%':work.workloadPercentageMax+'%'):'';
  const contact=[[person.salutation==='MR'?'Herr':person.salutation==='MS'?'Frau':'',person.firstName,person.lastName].filter(Boolean).join(' '),person.email||apply.emailAddress,person.phone||apply.phoneNumber].filter(Boolean).join(' · ');
- return {v:1,source:'Job-Room',url:url||(ad?.id?'https://www.job-room.ch/job-search/'+ad.id:''),title:inseratText(desc.title),company:company.name||'',
+ const jrPerson=[person.salutation==='MR'?'Herr':person.salutation==='MS'?'Frau':'',person.firstName,person.lastName].filter(Boolean).join(' ');
+ return {v:1,person:(person.firstName||person.lastName)?jrPerson:'',phone:person.phone||apply.phoneNumber||company.phone||'',email:person.email||apply.emailAddress||'',source:'Job-Room',url:url||(ad?.id?'https://www.job-room.ch/job-search/'+ad.id:''),title:inseratText(desc.title),company:company.name||'',
   address:[[company.street,company.houseNumber].filter(Boolean).join(' '),[company.postalCode,company.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
   location:[local.postalCode,local.city].filter(Boolean).join(' ')+(local.cantonCode?' ('+local.cantonCode+')':''),
   published:String(ad?.publication?.startDate||'').slice(0,10),validThrough:String(ad?.publication?.endDate||'').slice(0,10),
@@ -3612,6 +3615,15 @@ function adJsonLd(html){
  }
  return found[0]||null;
 }
+// Contacto da empresa escrito na descrição (pessoa, telefone, e-mail, morada), para o formulário 716.007.
+function adContactFromText(blocks){
+ const t=(blocks||[]).map(b=>b.x).join('\n');
+ const phone=(t.match(/(?:\+41|0041|\b0)[\s(]*0?\)?\s?\d{2}[\s.\/]?\d{3}[\s.]?\d{2}[\s.]?\d{2}\b/)||[''])[0].replace(/\s+/g,' ').trim();
+ const person=(t.match(/\b(?:Frau|Herr)\s+(?:Dr\.\s+)?[A-ZÄÖÜ][\p{L}'-]+(?:\s+[A-ZÄÖÜ][\p{L}'-]+)?/u)||[''])[0].replace(/\s+(Technik|Telefon|Tel|E-Mail|Mail)$/,'');
+ const email=(t.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)||[''])[0];
+ const m=t.match(/([A-ZÄÖÜ][\p{L}.-]*(?:strasse|str\.|weg|gasse|platz|allee|ring|rain|halde|matte?)\s*\d+[a-z]?)\s*[,·\n]\s*(?:Postfach[^,·\n]*[,·\n]\s*)?((?:CH-)?\d{4}\s+[A-ZÄÖÜ][\p{L}.-]+(?:\s+[A-ZÄÖÜ][\p{L}.-]+)?)/u);
+ return {person,phone,email,address:m?m[1]+', '+m[2]:''};
+}
 const adEmploymentTypes={FULL_TIME:'Vollzeit',PART_TIME:'Teilzeit',TEMPORARY:'Temporär',CONTRACTOR:'Temporär / Auftrag',INTERN:'Praktikum',PER_DIEM:'Tageseinsatz',VOLUNTEER:'Freiwilligenarbeit',PERMANENT:'Festanstellung'};
 function adFromPosting(p,url){
  const text=v=>adEntities(String(v??'')).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
@@ -3628,11 +3640,14 @@ function adFromPosting(p,url){
  const description=adBlocks(p.description||'');
  const title=text(p.title||p.name);
  const plain=description.map(b=>b.x).join(' ');
- return {v:1,source:adSourceName(url),url,title,company:text(typeof org==='string'?org:org.name),address:'',location:places.join(' · '),
+ const oa=typeof org==='object'&&org.address&&typeof org.address==='object'?org.address:null,point=[].concat(p.applicationContact||[])[0]||{},found=adContactFromText(description);
+ const person=text(point.name)||found.person,phone=text(point.telephone||org.telephone)||found.phone,email=text(point.email||org.email)||found.email;
+ const address=oa?[text(oa.streetAddress),[text(oa.postalCode),text(oa.addressLocality)].filter(Boolean).join(' ')].filter(Boolean).join(', '):found.address;
+ return {v:1,source:adSourceName(url),url,title,company:text(typeof org==='string'?org:org.name),address,location:places.join(' · '),person,phone,email,
   published:String(p.datePosted||'').slice(0,10),validThrough:String(p.validThrough||'').slice(0,10),
   contract,employment:hours.join(' · '),workload:adWorkload(title)||adWorkload(text(p.workHours))||adWorkload(plain.slice(0,2000)),
   start:adDate(p.jobStartDate)||text(p.jobStartDate),salary,languages:'',
-  contact:'',applyEmail:'',applyUrl:'',reference:text([].concat(p.identifier||[])[0]?.value||''),description,
+  contact:[person,email,phone].filter(Boolean).join(' · '),applyEmail:email,applyUrl:'',reference:text([].concat(p.identifier||[])[0]?.value||''),description,
   logoUrl:typeof logo==='string'?logo:logo?.url||logo?.contentUrl||''};
 }
 async function adLogo(src,base){
@@ -3678,7 +3693,7 @@ async function adCaptureApp(bucket,prefix,a){
  const ad=await adFetch(a.adUrl);ad.capturedAt=new Date().toISOString();
  const id=crypto.randomUUID();await bucket.put(prefix+'files/'+id,JSON.stringify(ad));
  return {ad,set:{adCapture:{id,name:'Anzeige-'+String(ad.company||a.company||'Stelle').replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'').slice(0,60)+'.json',at:ad.capturedAt.slice(0,10),source:ad.source}},
-  fill:{publicationDate:ad.published,companyAddress:ad.address||'',workload:ad.workload,contactEmail:ad.applyEmail}};
+  fill:{publicationDate:ad.published,companyAddress:ad.address||'',workload:ad.workload,contactEmail:ad.email||ad.applyEmail,contactPerson:ad.person,contactPhone:ad.phone}};
 }
 function adApply(a,r){
  if(r.error){a.adCaptureError={at:new Date().toISOString().slice(0,10),message:r.error};return}
@@ -3877,6 +3892,16 @@ async function ravMonthPackage(bucket,prefix,c,month,example=false){
  // Exemplo: sem envios no mês, usa as candidaturas preparadas no mês (sem as alterar).
  if(example&&!apps.length)apps=(c.apps||[]).filter(a=>String(a.date||'').startsWith(month)).map(a=>({...a,sentDate:a.sentDate||a.date,channel:a.channel||'E-mail'}));
  apps.sort((x,y)=>String(x.sentDate).localeCompare(String(y.sentDate)));
+ // Formulário: o que falta na candidatura (morada, pessoa de contacto, telefone, Pensum) vem do anúncio guardado.
+ const ads=new Map();
+ for(const a of apps){
+  if(a.kind==='spontaneous')continue;
+  let ad=await adStored(bucket,prefix,a).catch(()=>null);
+  if(!ad&&a.adUrl&&!a.adFile){try{ad=(await adCaptureApp(bucket,prefix,a)).ad}catch{}}
+  if(ad)ads.set(a.id,ad);
+ }
+ apps=apps.map(a=>{const ad=ads.get(a.id);if(!ad)return a;
+  return {...a,workload:a.workload||ad.workload||'',reportContact:{address:a.reportContact?.address||ad.address||ad.location||'',contact:a.reportContact?.contact||ad.person||'',phone:a.reportContact?.phone||ad.phone||''}}});
  const pdf=await ravMonthForm(c,month,apps),notes=[];
  const append=async bytes=>{const src=await PDFLibServer.PDFDocument.load(bytes,{ignoreEncryption:true});for(const pg of await pdf.copyPages(src,src.getPageIndices()))pdf.addPage(pg)};
  for(const a of apps){
@@ -3885,8 +3910,7 @@ async function ravMonthPackage(bucket,prefix,c,month,example=false){
    const f=a.adFile?.id&&idOK(a.adFile.id)&&await bucket.get(prefix+'files/'+a.adFile.id),name=a.adFile?.name||'';
    try{
     // Anúncio guardado do portal (ou registo do Job-Room): página com o aspeto do portal.
-    let ad=await adStored(bucket,prefix,a);
-    if(!ad&&!f&&a.adUrl){try{ad=(await adCaptureApp(bucket,prefix,a)).ad}catch{}}
+    const ad=ads.get(a.id);
     if(ad)await append(await adInseratPdf(ad));
     else if(f&&/\.pdf$/i.test(name))await append(new Uint8Array(await f.arrayBuffer()));
     else if(f&&/\.(jpe?g|png)$/i.test(name)){
