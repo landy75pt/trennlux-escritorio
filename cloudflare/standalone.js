@@ -3531,10 +3531,9 @@ async function ravClientCopy(cfg,bucket,prefix,c,a,{to,companyTo,subject,text,id
  else if(f&&/\.json$/i.test(name)&&a.source==='Job-Room')file={filename:'Inserat-'+safe+'.pdf',bytes:inseratPdf(await f.json(),a.adUrl,a.consulted||a.date)};
  else file={filename:'Inserat-'+safe+'.pdf',bytes:ravInseratFallbackPdf(a)};
  const found=String(a.consulted||a.date||'').slice(0,10).split('-').reverse().join('.');
- const body=['Kopie Ihrer Bewerbung · Cópia da tua candidatura','',
-  'Firma / Empresa: '+(a.company||''),'Stelle / Cargo: '+(a.job||''),'Gesendet an / Enviada para: '+companyTo,...(found?['Inserat gefunden am / Anúncio encontrado em: '+found]:[]),'',
-  'Das Inserat ist im Anhang. Wenn die Firma antwortet, kommt die Antwort direkt an diese E-Mail-Adresse.',
-  'O anúncio vai em anexo. Quando a empresa responder, a resposta chega diretamente a este e-mail.','','— — —','',text].join('\n');
+ const body=['Kopie Ihrer Bewerbung','',
+  'Firma: '+(a.company||''),'Stelle: '+(a.job||''),'Gesendet an: '+companyTo,...(found?['Inserat gefunden am: '+found]:[]),'',
+  'Das Inserat ist im Anhang. Wenn die Firma antwortet, kommt die Antwort direkt an diese E-Mail-Adresse.','','— — —','',text].join('\n');
  return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'Kopie: '+subject,text:body,attachments:[{filename:file.filename,content:mailBase64(file.bytes)}],id});
 }
 

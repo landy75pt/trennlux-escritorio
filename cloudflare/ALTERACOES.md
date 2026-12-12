@@ -296,4 +296,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 12.12.2026 — Cópia da candidatura para o cliente
 - PDF da candidatura: linha «Inserat gefunden am» (data em que o anúncio foi encontrado) ao lado da data real de envio.
-- Cada candidatura enviada manda também ao cliente (o e-mail de resposta) uma cópia com o Inserat em PDF, em alemão e português, para o ter à mão quando a empresa responder. Só pelo Resend; as espontâneas não têm cópia. Se a cópia falhar, a candidatura conta na mesma.
+- Cada candidatura enviada manda também ao cliente (o e-mail de resposta) uma cópia com o Inserat em PDF (texto só em alemão), para o ter à mão quando a empresa responder. Só pelo Resend; as espontâneas não têm cópia. Se a cópia falhar, a candidatura conta na mesma.
