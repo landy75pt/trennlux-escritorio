@@ -3400,6 +3400,27 @@ async function checkMailKey(cfg){
 }
 // E-mail do escritório para o pacote mensal (indicado pelo Carlos a 05.12.2026); pode mudar-se nas Definições de envio.
 const ravOfficeMail='info@trennlux.ch';
+// Lista das candidaturas feitas e ainda não enviadas, por e-mail para o escritório (não envia nada às empresas).
+async function ravPendingList(env){
+ const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
+ const cfg=await mailConfig(env,bucket,prefix),office=await (await bucket.get(prefix+'rav-automation/settings.json'))?.json().catch(()=>null);
+ const to=String(office?.monthlyTo||ravOfficeMail).trim(),d=v=>String(v||'').slice(0,10).split('-').reverse().join('.');
+ const out=[],ready=[],missing=[];
+ for(const c of await records(bucket,prefix)){
+  const open=(c.apps||[]).filter(a=>!a.sentDate&&!a.proof);if(!open.length)continue;
+  const noMail=!mailAddress.test((c.profile?.email||c.gmxAddress||'').trim()),off=!c.active||!c.profile?.town;
+  out.push('','== '+c.name+(off?' (cliente inativo ou sem morada: nada sai)':noMail?' (sem e-mail na ficha: nada sai)':''));
+  for(const a of open){
+   // Anúncio do Job-Room ainda por arquivar: o envio arquiva-o primeiro (se tiver menos de 14 dias).
+   const m=scheduledMailMissing(a).filter(x=>!(x==='arquivar anúncio original'&&a.source==='Job-Room'&&/\.json$/i.test(a.adFile?.name||'')));
+   const ok=!off&&!noMail&&!m.length;(ok?ready:missing).push(1);
+   out.push((ok?'SAI   ':'FICA  ')+d(a.consulted||a.date)+' · '+(a.company||'?')+' · '+(a.job||'?')+(m.length?' — falta: '+m.join(', '):''));
+  }
+ }
+ const text=['Candidaturas feitas e ainda não enviadas','','Prontas a sair: '+ready.length,'Ficam por falta de dados: '+missing.length,'','Nada foi enviado às empresas. Esta lista é só para conferir.',...out].join('\n');
+ await bucket.put(prefix+'rav-automation/pending-list.json',JSON.stringify({time:new Date().toISOString(),ready:ready.length,missing:missing.length}));
+ if(mailIsResend(cfg)&&mailAddress.test(to))return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+ready.length+' candidatura(s) prontas a enviar',text,attachments:[],id:'pending-'+new Date().toISOString().slice(0,13)});
+}
 async function ravSendExample(env,bucket,prefix){
  const current=await (await bucket.get(prefix+'rav-automation/settings.json'))?.json().catch(()=>null)||{};
  const to=String(current.monthlyTo||ravOfficeMail).trim(),cfg=await mailConfig(env,bucket,prefix),now=new Date().toISOString();
@@ -6222,6 +6243,8 @@ const entradaAvePng="iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAADdz0lEQVR4Xuz
 export default {async scheduled(event,env,ctx){
  // Scanner do pCloud e identificação automática dos documentos (pedido do Carlos a 12.12.2026).
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
+ // Lista única das candidaturas por enviar (pedido do Carlos a 12.12.2026): só conta e manda a lista ao escritório, não envia nada às empresas.
+ if(event.cron==='55 18 12 12 *')return ctx.waitUntil(ravPendingList(env));
  // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
