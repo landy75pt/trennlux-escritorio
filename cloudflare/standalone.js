@@ -2814,7 +2814,7 @@ function identMatch(text,profiles){
  if(strong.length===1)return {client:strong[0].p.id,reason:'AHV ou data de nascimento e nome no documento.'};
  const persons=hits.filter(h=>!h.p.company),pool=persons.length?persons:hits;
  const best=Math.max(...pool.map(h=>h.score)),top=pool.filter(h=>h.score===best);
- if(top.length===1&&(pool.length===1||top[0].full))return {client:top[0].p.id,reason:(top[0].p.company?'Nome da empresa':'Nome do cliente')+' no documento.'};
+ if(top.length===1&&top[0].full)return {client:top[0].p.id,reason:(top[0].p.company?'Nome da empresa':'Nome do cliente')+' no documento.'};
  return {client:null,suggested:top[0].p.id,reason:'O nome serve a mais do que um cliente: '+top.slice(0,3).map(h=>h.p.name+(h.p.redeNo?' (N.º '+h.p.redeNo+')':'')).join(', ')+'.'};
 }
 function identB64(bytes){let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)}
@@ -2879,34 +2879,85 @@ async function identSave(bucket,prefix,apply){
  return false;
 }
 // Analisa até «limit» documentos por identificar (ou os indicados) e associa-os.
+// Número de cliente (Número REDE) no nome do ficheiro ou nas pastas: «245 …», «245_…», «(245)», «N.º 245», «REDE 245».
+// Datas (01.10.2024) e anos não contam como número de cliente.
+function identNumbers(d){
+ const out=new Set(),parts=[d.name||'',...String(d.relativePath||'').split(/[\\/]/)];
+ for(const raw of parts){
+  const part=String(raw).normalize('NFC');
+  const add=n=>{n=String(Number(n));if(n!=='0'&&n.length<=5&&!/^(19|20)\d\d$/.test(n))out.add(n)};
+  if(!/^\s*\d{1,2}[._\-]\d{1,2}[._\-]\d{2,4}/.test(part)){const m=part.match(/^\s*0*(\d{1,5})(?=[\s_\-.)]|$)/);if(m&&!/^\s*\d{1,5}\.(pdf|jpe?g|png|tiff?|docx?|xlsx?)$/i.test(part))add(m[1])}
+  for(const m of part.matchAll(/\(\s*0*(\d{1,5})\s*\)/g))add(m[1]);
+  for(const m of part.matchAll(/\b(?:n\s*[.ºo°]+|nr\.?|no\.?|rede|kunde(?:n-?nr\.?)?|cliente)\s*0*(\d{1,5})\b/gi))add(m[1]);
+ }
+ return [...out];
+}
+// Número de cliente só conta se o nome desse cliente também aparecer (no ficheiro, nas pastas ou no documento).
+function identByNumber(d,text,profiles){
+ const words=new Set(identNorm(d.name+' '+(d.relativePath||'')+' '+text).split(' '));
+ const nums=identNumbers(d),hits=[],unconfirmed=[];
+ for(const n of nums)for(const p of profiles){
+  if(!p.redeNo||String(Number(p.redeNo))!==n)continue;
+  const seen=p.tokens.filter(t=>words.has(t)&&t.length>=4);
+  (seen.length>=1?hits:unconfirmed).push(p);
+ }
+ const ids=[...new Set(hits.map(p=>p.id))];
+ if(ids.length===1){const p=hits[0];return {client:p.id,reason:'N.º de cliente '+p.redeNo+' e nome '+p.name+' no ficheiro.'}}
+ if(ids.length>1)return {client:null,suggested:ids[0],reason:'Vários números de cliente no ficheiro.'};
+ if(unconfirmed.length)return {client:null,suggested:unconfirmed[0].id,reason:'N.º '+unconfirmed[0].redeNo+' no nome do ficheiro, mas o nome '+unconfirmed[0].name+' não aparece: confirma à mão.'};
+ return null;
+}
+// Decide o cliente: número de cliente confirmado pelo nome primeiro; senão o nome completo no texto.
+function identDecide(d,text,profiles){
+ const byNo=identByNumber(d,text,profiles);
+ const byName=identMatch(d.name+'\n'+(d.relativePath||'')+'\n'+text,profiles);
+ if(byNo?.client){
+  if(byName.client&&byName.client!==byNo.client)return {client:null,suggested:byNo.client,reason:'O número de cliente e o nome no documento não batem certo: confirma à mão.'};
+  return byNo;
+ }
+ if(byName.client)return byName;
+ return byNo||byName;
+}
+// Analisa os documentos por identificar e associa-os.
+// 1.º sem abrir nada: número de cliente e nome no nome do ficheiro/pastas (todos de uma vez);
+// 2.º até «limit» documentos com original: lê o texto (ou a digitalização) e volta a decidir.
 async function identRun(env,bucket,prefix,{ids=null,limit=4}={}){
  const obj=await bucket.get(prefix+'office/state.json');if(!obj)return {done:0,assigned:0,left:0};
  const s=await obj.json(),rv=await records(bucket,prefix),profiles=identProfiles(s,rv);
- const want=ids?new Set(ids):null;
- const pending=s.documents.filter(d=>!d.client&&(want?want.has(d.id):!d.autoChecked)&&(d.file||d.pcloudZip));
- const batch=pending.slice(0,limit),results=new Map(),stamp=new Date().toISOString();
+ const want=ids?new Set(ids):null,stamp=new Date().toISOString(),results=new Map();
+ for(const d of s.documents){
+  if(d.client||(want&&!want.has(d.id))||d.nameChecked===d.name+'|'+(d.relativePath||''))continue;
+  const r=identDecide(d,'',profiles);
+  results.set(d.id,{...(r?.client?r:{}),nameOnly:true,key:d.name+'|'+(d.relativePath||'')});
+ }
+ const pending=s.documents.filter(d=>!d.client&&!results.get(d.id)?.client&&(want?want.has(d.id):!d.autoChecked)&&(d.file||d.pcloudZip)&&(d.autoTries||0)<3);
+ const batch=pending.slice(0,limit);
  await Promise.all(batch.map(async d=>{
+  const key=d.name+'|'+(d.relativePath||'');
   try{
    const bytes=await identBytes(bucket,prefix,d);
-   if(!bytes){results.set(d.id,{reason:'Não consegui abrir o original.'});return}
+   if(!bytes){results.set(d.id,{reason:'Não consegui abrir o original.',key,tried:true});return}
    const {text,how}=await identText(env,bytes,d.name);
-   if(!text.trim()){results.set(d.id,{reason:'Formato sem texto legível.'});return}
-   results.set(d.id,{...identMatch(d.name+'\n'+(d.relativePath||'')+'\n'+text,profiles),how});
-  }catch(e){results.set(d.id,{reason:'Falhou a leitura ('+String(e?.message||e).slice(0,80)+').',retry:true})}
+   if(!text.trim()){results.set(d.id,{...(identDecide(d,'',profiles)||{reason:'Formato sem texto legível.'}),key});return}
+   results.set(d.id,{...identDecide(d,text,profiles),how,key});
+  }catch(e){results.set(d.id,{reason:'Falhou a leitura ('+String(e?.message||e).slice(0,80)+').',retry:true,key})}
  }));
  let assigned=0;
  await identSave(bucket,prefix,st=>{
   let changed=false;assigned=0;
   for(const d of st.documents){
    const r=results.get(d.id);if(!r||d.client)continue;
-   d.autoChecked=stamp;d.autoNote=r.reason+(r.how?' ('+r.how+')':'');changed=true;
-   if(r.retry)delete d.autoChecked;
+   changed=true;d.nameChecked=r.key;
+   if(r.nameOnly&&!r.client)continue;
+   if(r.retry){d.autoTries=(d.autoTries||0)+1;d.autoNote=r.reason;if(d.autoTries>=3)d.autoChecked=stamp;continue}
+   d.autoChecked=stamp;d.autoNote=(r.reason||'')+(r.how?' ('+r.how+')':'');
    if(r.client&&st.clients[r.client]){d.client=r.client;d.confidence='green';d.autoIdentified=stamp;assigned++;st.audit.push({date:stamp,action:'autoAssign',client:r.client})}
    else if(r.suggested&&st.clients[r.suggested]){d.suggested=r.suggested;d.confidence='yellow'}
   }
   return changed;
  });
- return {done:batch.length,assigned,left:Math.max(0,pending.length-batch.length)};
+ const left=s.documents.filter(d=>!d.client&&!d.autoChecked&&(d.file||d.pcloudZip)&&(d.autoTries||0)<3).length-batch.length;
+ return {done:batch.length+[...results.values()].filter(r=>r.nameOnly&&r.client).length,assigned,left:Math.max(0,left)};
 }
 // Scanner no pCloud com autorização privada (OAuth do pCloud): a pasta NÃO fica pública.
 // O Carlos cria uma app no pCloud com acesso só à pasta da própria app (o scanner grava lá) e põe o Client ID
