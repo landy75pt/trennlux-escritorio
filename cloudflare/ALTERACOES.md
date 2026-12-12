@@ -316,3 +316,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Pedido do Carlos: cada cliente tem de ter 12 candidaturas enviadas por mês (`monthlyGoal`, por defeito 12). Na corrida dos dias úteis, o programa conta as enviadas no mês e as que estão por enviar e reparte o que falta pelos dias úteis que restam: procura no Job-Room tantos anúncios quantos forem precisos nesse dia (antes era 1 por dia até à meta semanal). Anúncios postos de lado são substituídos logo.
 - Repetições de 12.12 (`*/5 19-21 12 12 *`) retiradas.
 - Regra do Carlos: anúncio que bata a 80% com o perfil serve. Se a procura à risca não chegar, o programa procura outra vez mais largo (cargo parecido, qualquer localidade do cantão).
+- Procura larga inclui outros cantões a cerca de 2 h (regra do Carlos: deslocação até 2 h). Toda a Suíça alemã para clientes de cantões de língua alemã.
+- Último recurso (regra do Carlos): se mesmo assim faltarem anúncios, o programa faz candidaturas espontâneas a empresas da região com anúncios publicados no Job-Room (e-mail e morada do anúncio).
+- Resumo diário para info@trennlux.ch depois de cada corrida: por cliente, enviadas no mês, quantas faltam para 12, o que saiu, o que ficou de lado; aviso «ATENÇÃO» quando a procura do dia não chegou à meta.

@@ -3773,6 +3773,11 @@ async function storePortal(req,bucket,prefix,c,day){
  if(!await write(bucket,prefix+'clients/'+c.id,c))return json({error:'retry'},409);
  return json(run);
 }
+// Regra do Carlos (12.12.2026): deslocação até 2 horas, por isso a procura larga inclui outros cantões.
+// Cantões a cerca de 2 h (transportes públicos) do cantão do cliente; o próprio cantão vem primeiro.
+const ravDeutschschweiz=['ZH','AG','ZG','LU','SZ','SG','TG','SH','BL','BS','SO','BE','GL','AR','AI','NW','OW','UR'];
+const ravNearCantons=Object.assign(Object.fromEntries(ravDeutschschweiz.map(k=>[k,[k,...ravDeutschschweiz.filter(x=>x!==k)]])),
+ {GR:['GR','SG','GL','UR','SZ','ZH','TI'],TI:['TI','UR','GR','LU'],VS:['VS','BE','VD','FR'],FR:['FR','BE','VD','NE','SO'],VD:['VD','GE','FR','NE','VS','BE'],GE:['GE','VD','FR','NE'],NE:['NE','BE','FR','VD','JU','SO'],JU:['JU','BL','BS','SO','NE','BE']});
 async function search(bucket,prefix,c,slot,need){
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
  const monday=new Date(day+'T12:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
@@ -3786,18 +3791,22 @@ async function search(bucket,prefix,c,slot,need){
  const cities=(settings.cities||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);let added=0;
  // Regra do Carlos (12.12.2026): um anúncio que bata a 80% com o perfil já serve. Primeiro procura à risca;
  // se faltarem anúncios, procura outra vez mais largo (cargo parecido e qualquer localidade do cantão).
+ const spare=[];
  for(const loose of [false,true]){if(loose&&added>=limit)break;
  for(const area of areas){
  if(added>=limit)break;
  const term=area.split(' · ').pop();const query=loose?term.split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6)).join(' ')||term:term.includes(' und ')?(titlePatterns[term]?.split('|')[0]||term):term;
- const r=await fetch('https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search?page=0&size=40&sort=date_desc',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({keywords:[query],cantonCodes:[settings.canton],displayRestricted:false,onlineSince:30,professionCodes:[],communalCodes:[],workloadPercentageMin:0,workloadPercentageMax:100})});
+ const r=await fetch('https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search?page=0&size=40&sort=date_desc',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({keywords:[query],cantonCodes:loose?(ravNearCantons[settings.canton]||[settings.canton]):[settings.canton],displayRestricted:false,onlineSince:30,professionCodes:[],communalCodes:[],workloadPercentageMin:0,workloadPercentageMax:100})});
  if(!r.ok)throw Error('Job-Room HTTP '+r.status);
  // Regra do Carlos (05.12.2026): primeiro os anúncios com pessoa de contacto; os outros só depois.
  const rows=(await r.json()).map((row,i)=>({row,i,who:row?.jobAdvertisement?.jobContent?.publicContact||{}})).sort((x,y)=>(+!(x.who.firstName||x.who.lastName))-(+!(y.who.firstName||y.who.lastName))||x.i-y.i).map(x=>x.row);
  for(const row of rows){
  const ad=row.jobAdvertisement,content=ad?.jobContent,local=content?.location,desc=content?.jobDescriptions?.find(x=>x.languageIsoCode==='de')||content?.jobDescriptions?.[0];
- if(ad?.status!=='PUBLISHED_PUBLIC'||!idOK(ad.id)||local?.cantonCode!==settings.canton||!desc?.description||!content.company?.name||ad.publication?.publicationEndDate?.slice(0,10)<day)continue;
- if(!desc.title)continue;const job=desc.title.replace(/<[^>]*>/g,'');const words=(titlePatterns[term]||term.toLowerCase()).split('|').concat(loose?term.toLowerCase().split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,5)):[]);if(!words.some(w=>job.toLowerCase().includes(w)))continue;
+ if(ad?.status!=='PUBLISHED_PUBLIC'||!idOK(ad.id)||!(loose?(ravNearCantons[settings.canton]||[settings.canton]):[settings.canton]).includes(local?.cantonCode)||!desc?.description||!content.company?.name||ad.publication?.publicationEndDate?.slice(0,10)<day)continue;
+ if(!desc.title)continue;const job=desc.title.replace(/<[^>]*>/g,'');const words=(titlePatterns[term]||term.toLowerCase()).split('|').concat(loose?term.toLowerCase().split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,5)):[]);if(!words.some(w=>job.toLowerCase().includes(w))){
+  // Último recurso (regra do Carlos): empresa da região com e-mail, guardada para candidatura espontânea.
+  if(loose){const f=content.company||{},m=String(content.applyChannel?.emailAddress||content.publicContact?.email||'').trim();if(mailAddress.test(m)&&f.name&&(f.street||f.postOfficeBoxNumber)&&(f.postalCode||f.postOfficeBoxPostalCode)&&!spare.some(x=>companyKey(x.company)===companyKey(f.name)))spare.push({company:f.name,city:local.city||f.city||'',contactEmail:m,url:'https://www.job-room.ch/job-search/'+ad.id,term,...jobRoomContact(content)})}
+  continue}
  if(!loose&&cities.length&&!cities.includes(local.city?.toLowerCase()))continue;
  const firm=content.company||{},work=content.employment||{};
  if(!(firm.street||firm.postOfficeBoxNumber)||!(firm.postalCode||firm.postOfficeBoxPostalCode)||work.workloadPercentageMax==null)continue;
@@ -3805,10 +3814,19 @@ async function search(bucket,prefix,c,slot,need){
  const applyMail=String(content.applyChannel?.emailAddress||content.publicContact?.email||'').trim();if(!mailAddress.test(applyMail))continue;
  const url='https://www.job-room.ch/job-search/'+ad.id;if(knownOffer(c.apps,url,content.company.name,job,local.city))continue;
  const file=crypto.randomUUID();await bucket.put(prefix+'files/'+file,JSON.stringify(ad));
- c.apps.push({id:crypto.randomUUID(),date:day,consulted:day,adFile:{id:file,name:'Job-Room-'+ad.id+'.json'},adUrl:url,areas,criteria:term,docs:uniqueCv(c),job,source:"Job-Room",city:local.city,company:content.company.name,contactEmail:applyMail,...jobRoomContact(content)});
+ c.apps.push({id:crypto.randomUUID(),date:day,consulted:day,adFile:{id:file,name:'Job-Room-'+ad.id+'.json'},adUrl:url,areas,criteria:term,docs:autoDocs(c),job,source:"Job-Room",city:local.city,company:content.company.name,contactEmail:applyMail,...jobRoomContact(content)});
  added++;urls.add(url);if(added>=limit)break; 
  }}}
- c.searchNote=added+' novas ofertas. '+weekly.size+' documentadas nesta semana.';c.lastSearch=day;if(slot){
+ // Sem anúncios suficientes mesmo na procura larga: completa com candidaturas espontâneas a empresas da região.
+ let spont=0;
+ if(need!=null)for(const x of spare){
+  if(added>=limit)break;
+  if(c.apps.some(a=>overlaps(a,{company:x.company})))continue;
+  c.apps.push({id:crypto.randomUUID(),kind:'spontaneous',date:day,consulted:day,company:x.company,companyAddress:x.companyAddress,contactEmail:x.contactEmail,contactPerson:x.contactPerson||'',contactPhone:x.contactPhone||'',
+   job:x.term,city:x.city,spontaneousContactSource:x.url,regionEvidence:'Job-Room: empresa da região com anúncio publicado',areas,docs:autoDocs(c),source:'Job-Room (espontânea)'});
+  added++;spont++;
+ }
+ c.searchNote=added+' novas ofertas'+(spont?' ('+spont+' espontânea(s))':'')+'. '+weekly.size+' documentadas nesta semana.';c.lastSearch=day;if(slot){
   c.scheduledSearchDay=day;
   c.searchRuns=[{time:new Date().toISOString(),added,note:'Job-Room · '+c.searchNote},...(c.searchRuns||[])].slice(0,12);
  }
@@ -3926,8 +3944,8 @@ async function ravRunSummary(env,log){
  const to=String(office?.monthlyTo||ravOfficeMail).trim();if(!mailIsResend(cfg)||!mailAddress.test(to))return;
  const ok=x=>/: enviada( · |$)/.test(x),sent=log.clients.flatMap(c=>c.sent.filter(ok)).length;
  const lines=['Envio de candidaturas · '+log.day,'','Enviadas: '+sent,''];
- for(const c of log.clients){const s=c.sent||[],d=c.dropped||[],m=c.missing||[];if(!s.length&&!d.length&&!m.length)continue;
-  lines.push('== '+c.name,...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
+ for(const c of log.clients){const s=c.sent||[],d=c.dropped||[],m=c.missing||[];if(!s.length&&!d.length&&!m.length&&!c.warning&&!c.month)continue;
+  lines.push('== '+c.name,...(c.month?['MÊS      '+c.month]:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
  return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+sent+' candidatura(s) enviada(s) hoje',text:lines.join('\n'),attachments:[],id:'run-'+log.time.slice(0,16)});
 }
 async function ravDailyRun(env,opts={}){
@@ -3944,7 +3962,7 @@ async function ravDailyRun(env,opts={}){
    if(!row.active||!row.profile?.town){entry.search='cliente inativo ou sem morada';continue}
    // 1. Procura no Job-Room (no máximo uma oferta nova por dia e só até à meta semanal).
    const plan=monthlyNeed(row,day);entry.month=plan.sent+' enviadas este mês, '+plan.waiting+' por enviar, meta '+plan.goal;
-   if(plan.today>0){try{entry.search=await search(bucket,prefix,row,!pass,plan.today)}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120)}}
+   if(plan.today>0){try{entry.search=await search(bucket,prefix,row,!pass,plan.today);const got=+(String(entry.search).match(/^(\d+) novas/)||[0,0])[1];if(got<plan.today)entry.warning='Hoje faltaram '+(plan.today-got)+' anúncio(s) para a meta de '+plan.goal+' no mês ('+plan.sent+' enviadas até agora). Confirma as áreas e o cantão na ficha.'}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120);entry.warning='A procura falhou hoje: '+entry.search}}
    else entry.search='meta do mês coberta';
    // 1b. Guarda o anúncio das candidaturas com link (jobs.ch, LinkedIn, …) enquanto está publicado.
    try{const got=Object.values(await adCaptureClient(bucket,prefix,row.id));if(got.length)entry.ads=got.filter(r=>!r.error).length+' anúncio(s) guardado(s)'+(got.some(r=>r.error)?', '+got.filter(r=>r.error).length+' por ler':'')}catch{}
@@ -3992,8 +4010,12 @@ async function ravDailyRun(env,opts={}){
    }
   }catch(e){entry.search=(entry.search?entry.search+' · ':'')+'erro: '+String(e.message).slice(0,120)}
   }while(again);
+  try{const o=await bucket.get(prefix+'clients/'+row.id),f=monthlyNeed(await o.json(),day);entry.month=f.sent+' enviadas este mês · faltam '+Math.max(0,f.goal-f.sent)+' para '+f.goal+(f.waiting?' · '+f.waiting+' por enviar':'')}catch{}
  }
  await bucket.put(prefix+'rav-automation/last.json',JSON.stringify(log));
+ // Aviso ao escritório quando um cliente fica atrás da meta do mês (regra do Carlos: 12 por mês, obrigatório).
+ // Resumo diário ao escritório (prometido ao Carlos a 12.12.2026): por cliente, enviadas no mês e quantas faltam para 12.
+ if(!opts.noSummary){try{await ravRunSummary(env,log)}catch{}}
  return log;
 }
 // --- Anúncio original para o conselheiro do RAV (12.12.2026) ---
