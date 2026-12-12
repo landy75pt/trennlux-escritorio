@@ -3614,6 +3614,17 @@ async function write(bucket,key,c){
  return Boolean(result)
 }
 const titlePatterns={'Reinigung':'reinig|housekeeping|raumpfleg','Transport und Logistik':'lager|logistik|chauffeur','Gastronomie und Hotellerie':'koch|köchin|servicefach|hotellerie','Industrie':'produktion|montage|industrie','Bau':'bau|maurer|gipser','Gesundheit und Pflege':'pflege|gesundheit','Handel und Dienstleistungen':'verkauf|detailhandel','Gartenbau':'garten|gärtner'};
+// Meta do mês (pedido do Carlos, 12.12.2026): 12 candidaturas enviadas por mês e por cliente.
+// Conta as enviadas no mês e as que já estão por enviar, e reparte o que falta pelos dias úteis que restam.
+function monthlyNeed(c,day){
+ const month=day.slice(0,7),goal=c.monthlyGoal??12;
+ const sent=(c.apps||[]).filter(a=>String(a.sentDate||'').startsWith(month)).length;
+ const waiting=(c.apps||[]).filter(a=>!a.sentDate&&!a.proof&&!a.discarded&&a.kind!=='spontaneous').length;
+ const remaining=Math.max(0,goal-sent-waiting);
+ const d=new Date(day+'T12:00Z'),m=d.getUTCMonth();let workdays=0;
+ for(const t=new Date(d);t.getUTCMonth()===m;t.setUTCDate(t.getUTCDate()+1)){const w=t.getUTCDay();if(w&&w!==6)workdays++}
+ return {goal,sent,waiting,remaining,today:remaining?Math.ceil(remaining/Math.max(1,workdays)):0};
+}
 function weeklyPlan(c,day){
  const monday=new Date(day+'T12:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  const start=monday.toISOString().slice(0,10);
@@ -3762,7 +3773,7 @@ async function storePortal(req,bucket,prefix,c,day){
  if(!await write(bucket,prefix+'clients/'+c.id,c))return json({error:'retry'},409);
  return json(run);
 }
-async function search(bucket,prefix,c,slot){
+async function search(bucket,prefix,c,slot,need){
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
  const monday=new Date(day+'T12:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  const week=monday.toISOString().slice(0,10),settings=c.searchSettings;
@@ -3770,10 +3781,15 @@ async function search(bucket,prefix,c,slot){
  if(!settings?.canton||!c.active||!start||day<start||!areas.length)return 'Confirma a data de início, as áreas em vigor e o cantão para esta data.';
  if(slot&&c.scheduledSearchDay===day)return 'Pesquisa de hoje já concluída.';
  const urls=new Set(c.apps.map(a=>a.adUrl)),weekly=new Set(c.apps.filter(a=>!a.discarded&&a.originalVerified&&a.adFile&&a.adUrl&&a.consulted>=week&&a.consulted<=day).map(a=>a.adUrl));
+ // Quantos anúncios novos: `need` (meta do mês, corrida automática) ou o comportamento antigo (1 por dia / meta semanal).
+ const limit=need??(slot?1:Math.max(0,(c.weeklyGoal??3)-weekly.size));
  const cities=(settings.cities||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);let added=0;
+ // Regra do Carlos (12.12.2026): um anúncio que bata a 80% com o perfil já serve. Primeiro procura à risca;
+ // se faltarem anúncios, procura outra vez mais largo (cargo parecido e qualquer localidade do cantão).
+ for(const loose of [false,true]){if(loose&&added>=limit)break;
  for(const area of areas){
- if(slot ? added>=1 : weekly.size+added>=(c.weeklyGoal??3))break;
- const term=area.split(' · ').pop();const query=term.includes(' und ')?(titlePatterns[term]?.split('|')[0]||term):term;
+ if(added>=limit)break;
+ const term=area.split(' · ').pop();const query=loose?term.split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6)).join(' ')||term:term.includes(' und ')?(titlePatterns[term]?.split('|')[0]||term):term;
  const r=await fetch('https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search?page=0&size=40&sort=date_desc',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({keywords:[query],cantonCodes:[settings.canton],displayRestricted:false,onlineSince:30,professionCodes:[],communalCodes:[],workloadPercentageMin:0,workloadPercentageMax:100})});
  if(!r.ok)throw Error('Job-Room HTTP '+r.status);
  // Regra do Carlos (05.12.2026): primeiro os anúncios com pessoa de contacto; os outros só depois.
@@ -3781,8 +3797,8 @@ async function search(bucket,prefix,c,slot){
  for(const row of rows){
  const ad=row.jobAdvertisement,content=ad?.jobContent,local=content?.location,desc=content?.jobDescriptions?.find(x=>x.languageIsoCode==='de')||content?.jobDescriptions?.[0];
  if(ad?.status!=='PUBLISHED_PUBLIC'||!idOK(ad.id)||local?.cantonCode!==settings.canton||!desc?.description||!content.company?.name||ad.publication?.publicationEndDate?.slice(0,10)<day)continue;
- if(!desc.title)continue;const job=desc.title.replace(/<[^>]*>/g,'');if(!(titlePatterns[term]||term.toLowerCase()).split('|').some(w=>job.toLowerCase().includes(w)))continue;
- if(cities.length&&!cities.includes(local.city?.toLowerCase()))continue;
+ if(!desc.title)continue;const job=desc.title.replace(/<[^>]*>/g,'');const words=(titlePatterns[term]||term.toLowerCase()).split('|').concat(loose?term.toLowerCase().split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,5)):[]);if(!words.some(w=>job.toLowerCase().includes(w)))continue;
+ if(!loose&&cities.length&&!cities.includes(local.city?.toLowerCase()))continue;
  const firm=content.company||{},work=content.employment||{};
  if(!(firm.street||firm.postOfficeBoxNumber)||!(firm.postalCode||firm.postOfficeBoxPostalCode)||work.workloadPercentageMax==null)continue;
  // Regra do Carlos (12.12.2026): sem e-mail não se pode candidatar; procura outro anúncio.
@@ -3790,8 +3806,8 @@ async function search(bucket,prefix,c,slot){
  const url='https://www.job-room.ch/job-search/'+ad.id;if(knownOffer(c.apps,url,content.company.name,job,local.city))continue;
  const file=crypto.randomUUID();await bucket.put(prefix+'files/'+file,JSON.stringify(ad));
  c.apps.push({id:crypto.randomUUID(),date:day,consulted:day,adFile:{id:file,name:'Job-Room-'+ad.id+'.json'},adUrl:url,areas,criteria:term,docs:uniqueCv(c),job,source:"Job-Room",city:local.city,company:content.company.name,contactEmail:applyMail,...jobRoomContact(content)});
- added++;urls.add(url);if(slot ? added>=1 : weekly.size+added>=(c.weeklyGoal??3))break;
- }}
+ added++;urls.add(url);if(added>=limit)break; 
+ }}}
  c.searchNote=added+' novas ofertas. '+weekly.size+' documentadas nesta semana.';c.lastSearch=day;if(slot){
   c.scheduledSearchDay=day;
   c.searchRuns=[{time:new Date().toISOString(),added,note:'Job-Room · '+c.searchNote},...(c.searchRuns||[])].slice(0,12);
@@ -3919,15 +3935,17 @@ async function ravDailyRun(env,opts={}){
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
  const cfg=await mailConfig(env,bucket,prefix),mailReady=!!cfg.apiKey&&mailAddress.test(cfg.from||'');
  const log={time:new Date().toISOString(),day,mail:mailReady?'envio de e-mails ativo':'falta ligar o envio de e-mails (Resend)',clients:[]};
- for(const row of await records(bucket,prefix)){
+ for(let row of await records(bucket,prefix)){
   const entry={id:row.id,name:row.name,search:'',archived:0,sent:[],missing:[]};log.clients.push(entry);
   let pass=0,again=false;
   do{again=false;entry.missing=[];
   try{
+   if(pass){const o=await bucket.get(prefix+'clients/'+row.id);row={...await o.json(),rev:o.etag}}
    if(!row.active||!row.profile?.town){entry.search='cliente inativo ou sem morada';continue}
    // 1. Procura no Job-Room (no máximo uma oferta nova por dia e só até à meta semanal).
-   if(criteria(row,day).remaining>0){try{entry.search=await search(bucket,prefix,row,true)}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120)}}
-   else entry.search='meta semanal cumprida';
+   const plan=monthlyNeed(row,day);entry.month=plan.sent+' enviadas este mês, '+plan.waiting+' por enviar, meta '+plan.goal;
+   if(plan.today>0){try{entry.search=await search(bucket,prefix,row,!pass,plan.today)}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120)}}
+   else entry.search='meta do mês coberta';
    // 1b. Guarda o anúncio das candidaturas com link (jobs.ch, LinkedIn, …) enquanto está publicado.
    try{const got=Object.values(await adCaptureClient(bucket,prefix,row.id));if(got.length)entry.ads=got.filter(r=>!r.error).length+' anúncio(s) guardado(s)'+(got.some(r=>r.error)?', '+got.filter(r=>r.error).length+' por ler':'')}catch{}
    // 2. Os anúncios do Job-Room ficam arquivados com o registo oficial: marca-os como originais.
@@ -3959,7 +3977,7 @@ async function ravDailyRun(env,opts={}){
    }
    if(changed){if(!await write(bucket,prefix+'clients/'+row.id,c)){entry.search+=' · alteração simultânea, fica para amanhã';continue}obj=await bucket.get(prefix+'clients/'+row.id);c=await obj.json()}
    // 2c. Anúncios postos de lado: procura outros logo agora, até à meta da semana.
-   if(dropped&&criteria(c,day).remaining>0&&!pass){try{const more=await search(bucket,prefix,{...c,rev:obj.etag},false);entry.search+=' · nova procura: '+more}catch(e){entry.search+=' · nova procura: '+String(e.message).slice(0,80)}pass=1;again=true}
+   if(dropped&&monthlyNeed(c,day).today>0&&!pass){try{const more=await search(bucket,prefix,{...c,rev:obj.etag},false,monthlyNeed(c,day).today);entry.search+=' · nova procura: '+more}catch(e){entry.search+=' · nova procura: '+String(e.message).slice(0,80)}pass=1;again=true}
    // 3. Envia as candidaturas prontas, com cópia arquivada; as outras ficam com o que falta.
    for(const a of c.apps||[]){
     if(a.sentDate||a.proof||a.discarded)continue;
@@ -6361,9 +6379,6 @@ const entradaAvePng="iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAADdz0lEQVR4Xuz
 export default {async scheduled(event,env,ctx){
  // Scanner do pCloud e identificação automática dos documentos (pedido do Carlos a 12.12.2026).
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
- // Pedido do Carlos (12.12.2026, 20:47): insistir no envio das candidaturas presas de 10 em 10 minutos até às 23:00 (Zurique).
- // O resumo só vai ao escritório quando sai alguma, ou na última volta se ainda ficar alguma por enviar. Retirar depois.
- if(event.cron==='*/5 19-21 12 12 *')return ctx.waitUntil((async()=>{const log=await ravDailyRun(env,{force:true});const sent=log.clients.flatMap(c=>c.sent).filter(x=>/: enviada( · |$)/.test(x)).length,left=log.clients.flatMap(c=>c.sent).length-sent,last=new Date().getUTCHours()===21&&new Date().getUTCMinutes()>=50;if(sent||(last&&left)){try{await ravRunSummary(env,log)}catch{}}})());
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));

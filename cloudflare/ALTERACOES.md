@@ -311,3 +311,8 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - A tentativa pendente passa a guardar a sua chave e a hora, para se poder repetir em segurança nas 23 h seguintes.
 - Pedido do Carlos (20:47): insistir no envio de 10 em 10 minutos até às 23:00; sem confirmação possível, a candidatura presa volta a sair. Resumo só quando sai alguma. Retirar o horário depois.
 - 22:33: cópia para o cliente desligada (pedido do Carlos). Envios pelo Resend espaçados (no máximo 2 por segundo), para não serem recusados por excesso de velocidade.
+
+## 12.12.2026 — RAV: meta de 12 candidaturas por mês
+- Pedido do Carlos: cada cliente tem de ter 12 candidaturas enviadas por mês (`monthlyGoal`, por defeito 12). Na corrida dos dias úteis, o programa conta as enviadas no mês e as que estão por enviar e reparte o que falta pelos dias úteis que restam: procura no Job-Room tantos anúncios quantos forem precisos nesse dia (antes era 1 por dia até à meta semanal). Anúncios postos de lado são substituídos logo.
+- Repetições de 12.12 (`*/5 19-21 12 12 *`) retiradas.
+- Regra do Carlos: anúncio que bata a 80% com o perfil serve. Se a procura à risca não chegar, o programa procura outra vez mais largo (cargo parecido, qualquer localidade do cantão).
