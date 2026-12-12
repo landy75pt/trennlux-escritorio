@@ -276,3 +276,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ficha → Candidaturas: botão «Anúncio para o RAV (PDF)»; se o portal não deixar ler (ex.: LinkedIn), aparece o aviso e o botão tenta outra vez.
 - Testado localmente com portais e R2 simulados (`testes/anuncio`).
 - Formulário 716.007 do pacote: o que falta na candidatura vem do anúncio guardado — morada da empresa (ou local de trabalho), pessoa de contacto, telefone e Pensum (Vollzeit/Teilzeit). Pessoa, telefone, e-mail e morada também são lidos do texto do anúncio e ficam na candidatura (só se estiverem vazios). O «Relatório» no ecrã usa os mesmos dados.
+
+## 12.12.2026 — Documentos: vários ficheiros de uma vez e Explorador
+- Documentos › Por identificar: botão «Adicionar documentos» aceita vários ficheiros de uma vez (até 100, 32 MB cada); a lista aparece como no Explorador do Windows: pastas (ano/mês) à esquerda, colunas Nome, Tipo, Data e Tamanho (ordenáveis), pesquisa na pasta e pré-visualização à direita.
+- Ficha do cliente: botão «Explorador» (abre os documentos da ficha e do RAV Assist na mesma vista) e «Adicionar documentos» com vários ficheiros; os nomes continuam com o número REDE.
+- RAV Assist › Documentos: escolher vários ficheiros de uma vez (mesmo tipo).
+- Servidor: nova operação `attachments` (vários anexos de uma vez, com ou sem cliente); guarda o tamanho dos ficheiros novos.
+- Teste: testes/documentos/e2e.cjs.
