@@ -3417,7 +3417,7 @@ async function ravPendingList(env){
    out.push((ok?'SAI   ':'FICA  ')+d(a.consulted||a.date)+' · '+(a.company||'?')+' · '+(a.job||'?')+(m.length?' — falta: '+m.join(', '):''));
   }
  }
- const text=['Candidaturas feitas e ainda não enviadas','','Prontas a sair: '+ready.length,'Ficam por falta de dados: '+missing.length,'','Nada foi enviado às empresas. Esta lista é só para conferir.',...out].join('\n');
+ const text=['Candidaturas feitas e ainda não enviadas','','Prontas a sair: '+ready.length,'Ficam por falta de dados: '+missing.length,'','As prontas saem agora, logo a seguir a esta lista.',...out].join('\n');
  await bucket.put(prefix+'rav-automation/pending-list.json',JSON.stringify({time:new Date().toISOString(),ready:ready.length,missing:missing.length}));
  if(mailIsResend(cfg)&&mailAddress.test(to))return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+ready.length+' candidatura(s) prontas a enviar',text,attachments:[],id:'pending-'+new Date().toISOString().slice(0,13)});
 }
@@ -6243,8 +6243,8 @@ const entradaAvePng="iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAADdz0lEQVR4Xuz
 export default {async scheduled(event,env,ctx){
  // Scanner do pCloud e identificação automática dos documentos (pedido do Carlos a 12.12.2026).
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
- // Lista única das candidaturas por enviar (pedido do Carlos a 12.12.2026): só conta e manda a lista ao escritório, não envia nada às empresas.
- if(event.cron==='55 18 12 12 *')return ctx.waitUntil(ravPendingList(env));
+  // O Carlos pediu (12.12.2026) que as candidaturas completas saiam já hoje, sem esperar pela confirmação dele: a lista vai para o escritório e logo a seguir o envio corre.
+ if(event.cron==='55 18 12 12 *')return ctx.waitUntil((async()=>{try{await ravPendingList(env)}catch{}await ravDailyRun(env)})());
  // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
