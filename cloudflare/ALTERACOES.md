@@ -297,3 +297,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 12.12.2026 — Cópia da candidatura para o cliente
 - PDF da candidatura: linha «Inserat gefunden am» (data em que o anúncio foi encontrado) ao lado da data real de envio.
 - Cada candidatura enviada manda também ao cliente (o e-mail de resposta) uma cópia com o Inserat em PDF (texto só em alemão), para o ter à mão quando a empresa responder. Só pelo Resend; as espontâneas não têm cópia. Se a cópia falhar, a candidatura conta na mesma.
+
+## 12.12.2026 — RAV: nenhuma candidatura fica parada
+- Regra do Carlos: o envio é sempre automático e não há desculpas para não enviar. Antes de enviar, o programa completa cada candidatura com o anúncio: anexos (currículo mais recente da ficha e carta, se houver), e-mail de candidatura, morada da empresa (do anúncio; senão pelo nome no registo comercial Zefix; senão a localidade), cargo e percentagem (também do cargo, ex. «80–100%»). Guarda o anúncio em PDF quando ainda não há ficheiro.
+- Sem cargo, sem e-mail, sem morada/localidade, sem percentagem ou anúncio já terminado: a candidatura fica «posta de lado» (com o motivo na ficha) e o programa procura logo outro anúncio até à meta da semana. As postas de lado não contam para a meta.
+- Procura no Job-Room: só anúncios com e-mail para candidatura. Arquivo dos anúncios do Job-Room sem o limite de 14 dias (só os ainda publicados).
+- Envio único a 12.12.2026 às 20:15 (Zurique) com as que ficam prontas; depois disso, dias úteis às 8:00.
