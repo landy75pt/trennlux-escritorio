@@ -61,6 +61,16 @@ const R2=async()=>JSON.parse(await (await fetch(I+encodeURIComponent('trennlux/c
  await p.fill(F('month'),'2026-12');await p.dispatchEvent(F('month'),'change');await p.selectOption(F('paymentState'),'open');await p.click('#payment button.primary');await p.waitForTimeout(600);
  r=await R2();ok(r.servicePayments['2026-12']?.state==='open','um mês em aberto guarda como antes');
  await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:S+'2-historico-com-recibos.png'});
+ // «Ficha do Escritório» abre só a ficha da cliente, sem a lista.
+ const K='trennlux/office/state.json',st={visits:[],payments:[],notes:[],documents:[],audit:[],timer:null,rate:120,issuer:'TRENNLUX',address:'',...JSON.parse(await (await fetch(I+encodeURIComponent(K))).text())};
+ st.clients[ID]={id:ID,name:'Ferreira Costa Ana',redeNo:'7',street:'Usterstrasse 10',postcode:'8620',town:'Wetzikon'};
+ await fetch(I+encodeURIComponent(K),{method:'PUT',body:JSON.stringify(st)});
+ await p.goto(B+'/escritorio/rav?cliente='+ID+'&seccao=pagamentos');await p.waitForSelector('#payment');
+ ok(/vista=ficha/.test(await p.getAttribute('#officeClient','href')),'link da ficha com vista=ficha');
+ await p.click('#officeClient');await p.waitForSelector('#clientProfile.solo');
+ ok(!(await p.$('.client-list')),'ficha sem a lista de clientes');ok(!(await p.textContent('#message')||'').trim(),'sem mensagem de erro: '+await p.textContent('#message'));
+ await p.screenshot({path:S+'4-ficha-do-escritorio.png'});
+ await p.click('.solo-head [data-act="tab"]');await p.waitForSelector('.client-list');ok(true,'«Lista de clientes» volta à lista');
  ok(!errs.length,'sem erros na página '+errs.join(' | '));
  await b.close();
 })();
