@@ -3907,7 +3907,7 @@ async function ravRunSummary(env,log){
  const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
  const cfg=await mailConfig(env,bucket,prefix),office=await (await bucket.get(prefix+'rav-automation/settings.json'))?.json().catch(()=>null);
  const to=String(office?.monthlyTo||ravOfficeMail).trim();if(!mailIsResend(cfg)||!mailAddress.test(to))return;
- const ok=x=>/: enviada$/.test(x),sent=log.clients.flatMap(c=>c.sent.filter(ok)).length;
+ const ok=x=>/: enviada( · |$)/.test(x),sent=log.clients.flatMap(c=>c.sent.filter(ok)).length;
  const lines=['Envio de candidaturas · '+log.day,'','Enviadas: '+sent,''];
  for(const c of log.clients){const s=c.sent||[],d=c.dropped||[],m=c.missing||[];if(!s.length&&!d.length&&!m.length)continue;
   lines.push('== '+c.name,...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
@@ -3967,7 +3967,9 @@ async function ravDailyRun(env,opts={}){
     if(!mailReady)continue;
     const r=await sendMail({scheduled:true,force:!!opts.force,json:async()=>({appId:a.id,body:applicationMail(c,a).replace(/\n[^\n]*$/,''),subject:a.kind==='spontaneous'?'Spontane Bewerbung':'Bewerbung als '+a.job})},env,bucket,prefix,c.id);
     const out=await r.json().catch(()=>({}));
-    entry.sent.push((a.company||'Candidatura')+': '+(r.ok?'enviada':out.error||'erro '+r.status));
+    // Prova do envio no resumo (pedido do Carlos, 12.12.2026): destinatário, hora e ID do Resend.
+    let proofNote='';if(r.ok){try{const res=(await (await bucket.get(prefix+'mail/'+c.id+'/'+a.id))?.json())?.result;if(res)proofNote=' · para '+res.mailTo+' · '+new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'}).format(new Date())+' · ID Resend '+(res.providerReceipt||'?')}catch{}}
+    entry.sent.push((a.company||'Candidatura')+': '+(r.ok?'enviada':out.error||'erro '+r.status)+proofNote);
    }
   }catch(e){entry.search=(entry.search?entry.search+' · ':'')+'erro: '+String(e.message).slice(0,120)}
   }while(again);
@@ -6360,7 +6362,7 @@ export default {async scheduled(event,env,ctx){
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
  // Pedido do Carlos (12.12.2026, 20:47): insistir no envio das candidaturas presas de 10 em 10 minutos até às 23:00 (Zurique).
  // O resumo só vai ao escritório quando sai alguma, ou na última volta se ainda ficar alguma por enviar. Retirar depois.
- if(event.cron==='*/10 19-21 12 12 *')return ctx.waitUntil((async()=>{const log=await ravDailyRun(env,{force:true});const sent=log.clients.flatMap(c=>c.sent).filter(x=>/: enviada$/.test(x)).length,left=log.clients.flatMap(c=>c.sent).length-sent,last=new Date().getUTCHours()===21&&new Date().getUTCMinutes()>=50;if(sent||(last&&left)){try{await ravRunSummary(env,log)}catch{}}})());
+ if(event.cron==='*/5 19-21 12 12 *')return ctx.waitUntil((async()=>{const log=await ravDailyRun(env,{force:true});const sent=log.clients.flatMap(c=>c.sent).filter(x=>/: enviada( · |$)/.test(x)).length,left=log.clients.flatMap(c=>c.sent).length-sent,last=new Date().getUTCHours()===21&&new Date().getUTCMinutes()>=50;if(sent||(last&&left)){try{await ravRunSummary(env,log)}catch{}}})());
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
