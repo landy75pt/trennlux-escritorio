@@ -3376,10 +3376,37 @@ async function checkResendKey(cfg){
 }
 // Envio pelo Resend: o mesmo conteúdo da mensagem MIME arquivada, em JSON.
 async function resendSend(cfg,{fromName,to,replyTo,subject,text,attachments,id}){
- const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+cfg.apiKey,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify({from:(fromName?'"'+String(fromName).replace(/["\r\n]/g,'')+'" ':'')+'<'+cfg.from+'>',to:[to],...(replyTo?{reply_to:replyTo}:{}),subject,text,attachments:(attachments||[]).map(a=>({filename:a.filename,content:a.content}))})});
- const out=await r.json().catch(()=>({}));
+ const body=JSON.stringify({from:(fromName?'"'+String(fromName).replace(/["\r\n]/g,'')+'" ':'')+'<'+cfg.from+'>',to:[to],...(replyTo?{reply_to:replyTo}:{}),subject,text,attachments:(attachments||[]).map(a=>({filename:a.filename,content:a.content}))});
+ // 12.12.2026: o Resend aceita poucos pedidos por segundo (429). Repetir com a mesma Idempotency-Key
+ // é seguro: se o primeiro pedido já tinha saído, o Resend devolve o mesmo e-mail e não envia outro.
+ let r,out={};
+ for(let tries=0;tries<3;tries++){
+  if(tries)await new Promise(ok=>setTimeout(ok,1200*tries));
+  try{r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+cfg.apiKey,'Content-Type':'application/json','Idempotency-Key':id},body})}catch{r=null;continue}
+  out=await r.json().catch(()=>({}));
+  if(r.status!==429&&r.status<500)break;
+ }
+ if(!r)return {state:'unknown',code:'rede',status:0};
  if(r.ok&&out.id)return {state:'accepted',receipt:out.id,status:r.status};
  return {state:[400,401,403,422].includes(r.status)?'rejected':'unknown',code:String(out.name||out.message||r.status).replace(/[^a-z0-9 _.-]/gi,'').slice(0,80),status:r.status};
+}
+// Procura no Resend um e-mail já enviado para `to` entre `from` e `until` (datas ISO).
+// Devolve {found:id} | {found:null} (lista lida, não há) | null (não foi possível consultar, ex.: chave só de envio).
+async function resendFind(cfg,to,from,until){
+ let after='';const want=String(to).trim().toLowerCase();
+ for(let page=0;page<5;page++){
+  let r;try{r=await fetch('https://api.resend.com/emails?limit=100'+(after?'&after='+encodeURIComponent(after):''),{headers:{Authorization:'Bearer '+cfg.apiKey}})}catch{return null}
+  if(!r.ok)return null;
+  const data=await r.json().catch(()=>null);if(!Array.isArray(data?.data))return null;
+  for(const e of data.data){
+   const t=String(e.created_at||'').replace(' ','T');
+   if((e.to||[]).some(x=>String(x).trim().toLowerCase()===want)&&t>=from&&t<=until&&!/^(bounced|failed|canceled)$/.test(String(e.last_event||'')))return {found:e.id};
+  }
+  const last=data.data[data.data.length-1];
+  if(!data.has_more||!last||String(last.created_at||'').replace(' ','T')<from)return {found:null};
+  after=last.id;
+ }
+ return null;
 }
 async function checkMailKey(cfg){
  if(/^re_/.test(cfg.apiKey||''))return checkResendKey(cfg);
@@ -3491,7 +3518,7 @@ async function sendMail(req,env,bucket,prefix,id){
  if(c.deleted)return json({},404);
  const a=c.apps.find(x=>x.id===data.appId);
  if(!a||!c.active||a.proof||a.sentDate||!idOK(a.id))return json({error:'Candidatura indisponível ou já enviada.'},409);
- const reply=(c.profile?.email||c.gmxAddress||'').trim(),from=cfg.from;
+ const reply=(c.profile?.email||c.gmxAddress||'').trim(),from=cfg.from,from_=from;
  const to=req.scheduled?a.contactEmail:data.to,subject=a.kind==='spontaneous'?'Spontane Bewerbung':data.subject,body=data.body;
  if(req.scheduled&&!scheduledMailReady(a))return json({error:'Falta o anúncio verificado ou os anexos da candidatura.'},422);
  if(!mailAddress.test(reply)||!mailAddress.test(to)||!c.name?.trim()||
@@ -3505,11 +3532,24 @@ async function sendMail(req,env,bucket,prefix,id){
   if(!await write(bucket,prefix+'clients/'+id,updated))return json({error:'Envio aceite. Atualiza e volta a consultar o registo.'},409);
   return json({ok:true});
  }
- if(prior){const state=await prior.json();return state.result?finish(state.result):json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409)}
+ let reuse=null;
+ if(prior){
+  const state=await prior.json();if(state.result)return finish(state.result);
+  // 12.12.2026: tentativa anterior sem confirmação. Em vez de ficar parada, o programa vê no Resend se o e-mail saiu.
+  if(mailIsResend(cfg)){
+   const at=new Date(state.at||prior.uploaded),from=new Date(at.getTime()-120000).toISOString(),until=new Date(at.getTime()+900000).toISOString();
+   const seen=await resendFind(cfg,to,from,until);
+   if(seen?.found){const result={sentDate:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(at),proof:state.mid?{id:state.mid,name:'Candidatura-'+state.mid+'.eml'}:null,channel:'E-mail',mailFrom:from_,mailTo:to,mailReplyTo:reply,providerReceipt:seen.found};
+    if(!result.proof)delete result.proof;await bucket.put(key,JSON.stringify({result}));return finish(result)}
+   // Não saiu: volta a enviar. Com a mesma chave (menos de 23 h) o Resend nunca manda duas vezes.
+   if(seen&&seen.found===null||state.mid&&Date.now()-at.getTime()<23*3600000){reuse=state.mid&&Date.now()-at.getTime()<23*3600000?state.mid:null;await bucket.delete(key)}
+   else return json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409);
+  }else return json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409);
+ }
  for(const other of c.apps){
   if(other.id!==a.id&&overlaps(other,a)&&(other.proof||other.sentDate||await bucket.head(prefix+'mail/'+id+'/'+other.id)))return json({error:'Esta candidatura repetiria um contacto anterior.'},409);
  }
- const mid=crypto.randomUUID(),boundary='rav-'+mid;
+ const mid=reuse||crypto.randomUUID(),boundary='rav-'+mid;
  const parts=['From: =?UTF-8?B?'+mailBase64(encoder.encode(mailDisplayName(c.name)))+'?= <'+from+'>','Reply-To: '+reply,'To: '+to,'Date: '+new Date().toUTCString(),'Message-ID: <'+mid+'@'+from.split('@')[1]+'>','Subject: =?UTF-8?B?'+mailBase64(encoder.encode(subject))+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',mailLines(encoder.encode(req.scheduled?body.trim()+'\r\n\r\n'+mailDisplayName(c.name):body))];
  let total=0;const attachments=[],text=req.scheduled?body.trim()+'\r\n\r\n'+mailDisplayName(c.name):body;
  for(const docId of a.docs||[]){
@@ -3523,7 +3563,7 @@ async function sendMail(req,env,bucket,prefix,id){
  parts.push('--'+boundary+'--');
  const message=parts.join('\r\n'),proof={id:mid,name:'Candidatura-'+mid+'.eml'};
  await bucket.put(prefix+'files/'+mid,message);
- const lock=await bucket.put(key,JSON.stringify({state:'pending'}),{onlyIf:{etagDoesNotMatch:'*'}});
+ const lock=await bucket.put(key,JSON.stringify({state:'pending',mid,at:new Date().toISOString()}),{onlyIf:{etagDoesNotMatch:'*'}});
  if(!lock)return json({error:'Já existe uma tentativa de envio.'},409);
  let response, upstreamStatus;
  try{
