@@ -82,6 +82,12 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Carta para uma empresa: **«Dirigida a» Firma / Frau / Herr / nada**. Só com Frau ou Herr aparece o apelido da pessoa e a carta é dirigida a ela; com Firma ou nada, «Sehr geehrte Damen und Herren».
 - Testado localmente: `testes/curriculo/e2e.cjs` (15) e `importar.cjs` (29), sem erros.
 
+## 05.12.2026 — Pacote do mês RAV completo
+- Para cada candidatura, o PDF junta agora o Inserat **e a cópia do e-mail enviado** (de/para, data, assunto, anexos e texto).
+- Inserat em imagem (JPG/PNG) ou texto também entra; sem ficheiro, entra uma página com os dados do anúncio e o link (e fica assinalado no e-mail).
+- Formulário: Pensum marcado também a partir do cargo («100%», «80–100%»); o nome da empresa já não aparece repetido na morada.
+- Publicado a 07.12.2026, juntamente com o Novo currículo.
+
 ## 07.12.2026 (tarde) — Currículo: importar currículo antigo, guardar sozinho, carta espontânea
 - Passo 1 tem **«Importar currículo antigo»**: PDF, scan ou foto (até 4 páginas). O texto dos PDF é lido no servidor; scans e fotos são lidos pela **IA da Cloudflare (Workers AI)**. Os dados entram no formulário: o que já estava preenchido fica, e as diferenças aparecem numa lista com «Usar o do currículo antigo». Empregos, formações e línguas repetidos não entram duas vezes. Depois acrescentam-se as empresas novas no passo 5.
 - `wrangler.toml`: nova ligação `[ai] binding = "AI"` (só acrescentada; nada do que existia mudou).
@@ -262,3 +268,11 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Marisa abre SEMPRE no escuro (09.12.2026): a escolha do ☀ fica só na sessão (sessionStorage «tema-escuro»), não no telemóvel; o «claro» que estava guardado deixa de contar (marisa-app7).
 - Entrada da dona (Flávia/Marisa): o título «Entrada reservada» aparecia duas vezes (h1 repetido). Corrigido (09.12.2026).
 - Roda dentada mais rápida (09.12.2026, Carlos): reage logo ao toque (gira), navega no «pointerdown» quando não há Face ID e a caixa é aquecida em segundo plano depois de a página abrir. Teste local: ~0,35 s até à entrada.
+## 12.12.2026 — RAV Assist: anúncio original para o conselheiro do RAV
+- Pedido do Carlos: no PDF, cada candidatura mostra o anúncio como no portal (empresa e logótipo, título, data de publicação, contrato, Pensum, local, salário, descrição completa), em vez de «Inserat original por confirmar».
+- Ao gravar uma candidatura com o link do anúncio, o Worker lê o anúncio no portal (dados JobPosting que jobs.ch, jobup.ch, LinkedIn, Indeed… publicam para o Google; Job-Room pelo registo oficial) e guarda-o em `files/` (`adCapture`, JSON com logótipo). Só preenche dados ainda vazios da candidatura (data de publicação, Pensum, e-mail). A procura diária também guarda os que faltarem.
+- Página do anúncio em PDF (`adInseratPdf`, pdf-lib): logótipo ou iniciais, empresa, título, «Veröffentlicht am», caixas Vertragsart/Pensum/Arbeitsort/Anstellung/Lohn…, Beschreibung com títulos e pontos; rodapé com portal, data em que foi guardado e link.
+- Usada no PDF da ficha (individual e por semana/mês) e no pacote do mês. Capturas carregadas em «Arquivar anúncio» continuam a valer quando não há anúncio lido.
+- Ficha → Candidaturas: botão «Anúncio para o RAV (PDF)»; se o portal não deixar ler (ex.: LinkedIn), aparece o aviso e o botão tenta outra vez.
+- Testado localmente com portais e R2 simulados (`testes/anuncio`).
+- Formulário 716.007 do pacote: o que falta na candidatura vem do anúncio guardado — morada da empresa (ou local de trabalho), pessoa de contacto, telefone e Pensum (Vollzeit/Teilzeit). Pessoa, telefone, e-mail e morada também são lidos do texto do anúncio e ficam na candidatura (só se estiverem vazios). O «Relatório» no ecrã usa os mesmos dados.
