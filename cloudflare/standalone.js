@@ -3543,6 +3543,8 @@ async function sendMail(req,env,bucket,prefix,id){
     if(!result.proof)delete result.proof;await bucket.put(key,JSON.stringify({result}));return finish(result)}
    // Não saiu: volta a enviar. Com a mesma chave (menos de 23 h) o Resend nunca manda duas vezes.
    if(seen&&seen.found===null||state.mid&&Date.now()-at.getTime()<23*3600000){reuse=state.mid&&Date.now()-at.getTime()<23*3600000?state.mid:null;await bucket.delete(key)}
+   // Pedido do Carlos (12.12.2026): insistir até sair. Sem forma de confirmar, a repetição manual envia outra vez.
+   else if(req.force)await bucket.delete(key);
    else return json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409);
   }else return json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409);
  }
@@ -3911,7 +3913,7 @@ async function ravRunSummary(env,log){
   lines.push('== '+c.name,...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
  return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+sent+' candidatura(s) enviada(s) hoje',text:lines.join('\n'),attachments:[],id:'run-'+log.time.slice(0,16)});
 }
-async function ravDailyRun(env){
+async function ravDailyRun(env,opts={}){
  const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
  const cfg=await mailConfig(env,bucket,prefix),mailReady=!!cfg.apiKey&&mailAddress.test(cfg.from||'');
@@ -3963,7 +3965,7 @@ async function ravDailyRun(env){
     const missing=scheduledMailMissing(a);
     if(missing.length){entry.missing.push((a.company||'Candidatura')+': '+missing.join(', '));continue}
     if(!mailReady)continue;
-    const r=await sendMail({scheduled:true,json:async()=>({appId:a.id,body:applicationMail(c,a).replace(/\n[^\n]*$/,''),subject:a.kind==='spontaneous'?'Spontane Bewerbung':'Bewerbung als '+a.job})},env,bucket,prefix,c.id);
+    const r=await sendMail({scheduled:true,force:!!opts.force,json:async()=>({appId:a.id,body:applicationMail(c,a).replace(/\n[^\n]*$/,''),subject:a.kind==='spontaneous'?'Spontane Bewerbung':'Bewerbung als '+a.job})},env,bucket,prefix,c.id);
     const out=await r.json().catch(()=>({}));
     entry.sent.push((a.company||'Candidatura')+': '+(r.ok?'enviada':out.error||'erro '+r.status));
    }
@@ -6356,6 +6358,9 @@ const entradaAvePng="iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAADdz0lEQVR4Xuz
 export default {async scheduled(event,env,ctx){
  // Scanner do pCloud e identificação automática dos documentos (pedido do Carlos a 12.12.2026).
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
+ // Pedido do Carlos (12.12.2026, 20:47): insistir no envio das candidaturas presas de 10 em 10 minutos até às 23:00 (Zurique).
+ // O resumo só vai ao escritório quando sai alguma, ou na última volta se ainda ficar alguma por enviar. Retirar depois.
+ if(event.cron==='*/10 19-21 12 12 *')return ctx.waitUntil((async()=>{const log=await ravDailyRun(env,{force:true});const sent=log.clients.flatMap(c=>c.sent).filter(x=>/: enviada$/.test(x)).length,left=log.clients.flatMap(c=>c.sent).length-sent,last=new Date().getUTCHours()===21&&new Date().getUTCMinutes()>=50;if(sent||(last&&left)){try{await ravRunSummary(env,log)}catch{}}})());
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));

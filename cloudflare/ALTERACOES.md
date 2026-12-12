@@ -309,3 +309,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Quando uma tentativa de envio fica sem confirmação, o programa vê na lista do Resend se o e-mail saiu para aquela empresa: se saiu, regista-o como enviado; se não saiu, envia outra vez.
 - Pedidos recusados por excesso de velocidade do Resend (429) ou erro do servidor repetem-se com a mesma chave (o Resend nunca manda duas vezes).
 - A tentativa pendente passa a guardar a sua chave e a hora, para se poder repetir em segurança nas 23 h seguintes.
+- Pedido do Carlos (20:47): insistir no envio de 10 em 10 minutos até às 23:00; sem confirmação possível, a candidatura presa volta a sair. Resumo só quando sai alguma. Retirar o horário depois.
