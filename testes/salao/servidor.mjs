@@ -25,9 +25,12 @@ const {privateKey,publicKey}=crypto.generateKeyPairSync('rsa',{modulusLength:204
 const jwk={...publicKey.export({format:'jwk'}),kid:'k1',alg:'RS256',use:'sig'};
 const team='trennlux',aud='aud123';
 const realFetch=globalThis.fetch;
+// Portais simulados (teste do anúncio para o RAV): ANUNCIOS_SIMULADOS=<pasta com index.json>.
+const portal=process.env.ANUNCIOS_SIMULADOS,portalIndex=portal?JSON.parse(fs.readFileSync(portal+'/index.json')):{};
 globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
  if(process.env.PUSH_SIMULADO&&/^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|api\.push\.apple\.com)\//.test(s)){fs.appendFileSync(process.env.PUSH_SIMULADO,JSON.stringify({url:s,headers:o.headers,body:Buffer.from(o.body).toString('base64')})+'\n');return new Response('',{status:s.includes('/gone')?410:201})}
  if(process.env.RESEND_SIMULADO&&s==='https://api.resend.com/emails'){const m=JSON.parse(o.body);fs.appendFileSync(process.env.RESEND_SIMULADO,JSON.stringify(m)+'\n');return Response.json({id:'sim-'+Date.now()})}
+ const page=portalIndex[s];if(page)return page.file?new Response(fs.readFileSync(portal+'/'+page.file),{headers:{'Content-Type':page.type}}):new Response('',{status:page.status});
 throw Error('Pedido externo bloqueado no teste: '+s)};
 const b64=x=>Buffer.from(x).toString('base64url');
 export function token(email,extra){const h=b64(JSON.stringify({alg:'RS256',kid:'k1'})),c=b64(JSON.stringify({aud:[aud],...(email?{email}:{}),...extra,iss:'https://'+team+'.cloudflareaccess.com',exp:Math.floor(Date.now()/1000)+3600}));

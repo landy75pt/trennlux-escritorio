@@ -1,0 +1,21 @@
+{
+ "https://www.jobs.ch/de/stellenangebote/detail/5a3c8e21-7d4b-4c55-9a0e-2f1b6c9d8e70/": {
+  "file": "jobs-ch-dachdecker.html",
+  "type": "text/html"
+ },
+ "https://www.jobs.ch/logos/work-selection.png": {
+  "file": "logo-ws.png",
+  "type": "image/png"
+ },
+ "https://www.jobup.ch/de/jobs/detail/8c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f/": {
+  "file": "jobup-reinigung.html",
+  "type": "text/html"
+ },
+ "https://www.jobup.ch/logos/meikirch.png": {
+  "file": "logo-meikirch.png",
+  "type": "image/png"
+ },
+ "https://www.linkedin.com/jobs/view/4100000001/": {
+  "status": 429
+ }
+}
