@@ -4152,7 +4152,7 @@ function ravMailCopyPdf(a,raw){
  const m=raw?emlRead(raw):{},day=String(a.sentDate||'').slice(0,10).split('-').reverse().join('.');
  const line=(k,v)=>v?k+': '+v:'';
  const blocks=[['h1','Bewerbung per E-Mail'],['b',[a.company,a.job].filter(Boolean).join(' · ')],
-  ['t',[line('Von',m.from||a.mailFrom),line('An',m.to||a.mailTo||a.contactEmail),line('Antwort an',m.replyTo||a.mailReplyTo),line('Gesendet',m.date?new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'}).format(new Date(m.date)):day),line('Betreff',m.subject),line('Anhänge',(m.files||[]).join(', ')),line('Versand-ID',a.providerReceipt)].filter(Boolean).join('\n')],
+  ['t',[line('Von',m.from||a.mailFrom),line('An',m.to||a.mailTo||a.contactEmail),line('Antwort an',m.replyTo||a.mailReplyTo),line('Gesendet',m.date?new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'}).format(new Date(m.date)):day),line('Inserat gefunden am',String(a.consulted||a.date||'').slice(0,10).split('-').reverse().join('.')),line('Betreff',m.subject),line('Anhänge',(m.files||[]).join(', ')),line('Versand-ID',a.providerReceipt)].filter(Boolean).join('\n')],
   ...(m.body?[['h2','Nachricht'],['t',m.body]]:[])];
  return textPdf('KOPIE DER GESENDETEN BEWERBUNG · TRENNLUX RAV Assist',blocks,'Kopie aus dem Versandarchiv des Programms.');
 }
