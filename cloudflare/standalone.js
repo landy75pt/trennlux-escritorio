@@ -3375,7 +3375,10 @@ async function checkResendKey(cfg){
  }catch{return {configured:false,status:'Não foi possível verificar a ligação ao Resend.'}}
 }
 // Envio pelo Resend: o mesmo conteúdo da mensagem MIME arquivada, em JSON.
+// O Resend aceita 2 pedidos por segundo: espaça os envios (cada candidatura manda 2 e-mails: empresa e cópia ao cliente).
+let resendLast=0;
 async function resendSend(cfg,{fromName,to,replyTo,subject,text,attachments,id}){
+ const wait=resendLast+650-Date.now();if(wait>0)await new Promise(ok=>setTimeout(ok,wait));resendLast=Date.now();
  const body=JSON.stringify({from:(fromName?'"'+String(fromName).replace(/["\r\n]/g,'')+'" ':'')+'<'+cfg.from+'>',to:[to],...(replyTo?{reply_to:replyTo}:{}),subject,text,attachments:(attachments||[]).map(a=>({filename:a.filename,content:a.content}))});
  // 12.12.2026: o Resend aceita poucos pedidos por segundo (429). Repetir com a mesma Idempotency-Key
  // é seguro: se o primeiro pedido já tinha saído, o Resend devolve o mesmo e-mail e não envia outro.
