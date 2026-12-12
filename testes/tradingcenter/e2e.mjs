@@ -29,6 +29,7 @@ await cx.addCookies([{name:'CF_Authorization',value:T.carlos,domain:'localhost',
 await p.goto(B+'/escritorio');await p.waitForLoadState('networkidle');
 ok(p.url()===B+'/escritorio','com a Access: abre o programa do escritório no endereço Tradingcenter');
 await p.screenshot({path:SH+'/tradingcenter-escritorio.png'});
+{const m=await p.evaluate(()=>fetch('/escritorio/manifest.webmanifest').then(r=>r.json()));ok(m.name==='Tradingcenter'&&m.short_name==='Tradingcenter'&&m.icons?.length===2&&m.start_url==='/escritorio','app instalada chama-se Tradingcenter, com o mesmo ícone')}
 ok(vistos.every(x=>x),'todos os pedidos passaram pelo programa do escritório ('+vistos.length+')');
 ok(!errs.length,'sem erros na página'+(errs.length?': '+errs.join(' | '):''));
 await b.close();srv.close();
