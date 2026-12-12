@@ -41,7 +41,7 @@ const scanPdf=()=>{const st='q 595 0 0 842 0 0 cm /Im1 Do Q';
  r=await fetch(B+'/escritorio/pcloud/token',{method:'POST',headers:{...H,'Content-Type':'application/json','X-RAV-Write':'1'},body:JSON.stringify({token:'tok-simulado-12345',host:'eapi.pcloud.com',state:loc.searchParams.get('state')})});
  ok(r.ok,'pCloud ligado ('+r.status+')');
  const est=await (await fetch(B+'/escritorio/scanner/estado',{headers:H})).json();
- ok(est.linked&&est.folder==='/Scanner'&&!JSON.stringify(est).includes('tok-simulado'),'estado mostra a pasta e nunca o token');
+ ok(est.linked&&est.folder==='/'&&!JSON.stringify(est).includes('tok-simulado'),'estado mostra a pasta e nunca o token');
  // 1) Horário de 5 em 5 minutos: vai buscar ao pCloud e identifica sozinho.
  r=await fetch(I+'__cron?c='+encodeURIComponent('*/5 * * * *'));ok(r.ok,'horário automático corre ('+r.status+')');
  let s2=await R2(K);const by=n=>s2.documents.find(d=>d.name===n);
@@ -65,7 +65,7 @@ const scanPdf=()=>{const st='q 595 0 0 842 0 0 cm /Im1 Do Q';
  await c.addCookies([{name:'CF_Authorization',value:T.carlos,domain:'127.0.0.1',path:'/'}]);
  const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(B+'/escritorio?area=documentos');await p.waitForSelector('office-archive.xp');await p.waitForSelector('#scanStatus span');
- ok(/Scanner pCloud \(\/Scanner\): verificado/.test(await p.textContent('#scanStatus')),'estado do scanner: '+await p.textContent('#scanStatus span'));
+ ok(/Scanner pCloud \(pasta da app\): verificado/.test(await p.textContent('#scanStatus')),'estado do scanner: '+await p.textContent('#scanStatus span'));
  await p.click('button[data-act="autoIdent"]');await p.waitForFunction(()=>/Identificação concluída/.test(document.getElementById('message').textContent),null,{timeout:20000});
  ok(/1 associados/.test(await p.textContent('#message')),'botão: '+await p.textContent('#message'));
  ok(await p.locator('office-archive.xp tbody tr').count()===2,'ficam 2 por identificar (Santos e Migros)');

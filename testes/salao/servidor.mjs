@@ -30,13 +30,13 @@ const portal=process.env.ANUNCIOS_SIMULADOS,portalIndex=portal?JSON.parse(fs.rea
 globalThis.fetch=async(u,o)=>{const s=String(u?.url||u);if(s==='https://'+team+'.cloudflareaccess.com/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
  if(process.env.PUSH_SIMULADO&&/^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|api\.push\.apple\.com)\//.test(s)){fs.appendFileSync(process.env.PUSH_SIMULADO,JSON.stringify({url:s,headers:o.headers,body:Buffer.from(o.body).toString('base64')})+'\n');return new Response('',{status:s.includes('/gone')?410:201})}
  if(process.env.RESEND_SIMULADO&&s==='https://api.resend.com/emails'){const m=JSON.parse(o.body);fs.appendFileSync(process.env.RESEND_SIMULADO,JSON.stringify(m)+'\n');return Response.json({id:'sim-'+Date.now()})}
- // pCloud simulado (PCLOUD_SIMULADO=<pasta>): conta autorizada por OAuth com a pasta /Scanner.
+ // pCloud simulado (PCLOUD_SIMULADO=<pasta>): app com acesso só à sua pasta (folderid 0).
  if(process.env.PCLOUD_SIMULADO&&/^https:\/\/(eapi\.pcloud\.com|pcloud\.simulado)\//.test(s)){
   const dir=process.env.PCLOUD_SIMULADO,u=new URL(s),list=fs.readdirSync(dir).filter(n=>!n.startsWith('.')).sort();
   if(u.hostname==='pcloud.simulado')return new Response(fs.readFileSync(dir+'/'+list[Number(u.pathname.split('/').pop())]));
   if(u.searchParams.get('access_token')!=='tok-simulado-12345')return Response.json({result:2094,error:'Invalid access_token provided.'});
   if(u.pathname==='/userinfo')return Response.json({result:0,email:'carlos@exemplo.test'});
-  if(u.pathname==='/listfolder'){if(u.searchParams.get('path')!=='/Scanner')return Response.json({result:2005,error:'Directory does not exist.'});
+  if(u.pathname==='/listfolder'){if(u.searchParams.get('folderid')!=='0'&&u.searchParams.get('path')!=='/Scanner')return Response.json({result:2005,error:'Directory does not exist.'});
    return Response.json({result:0,metadata:{isfolder:true,name:'Scanner',contents:u.searchParams.get('nofiles')?[]:list.map((n,i)=>{const st=fs.statSync(dir+'/'+n);return {isfolder:false,name:n,fileid:1000+i,size:st.size,modified:st.mtime.toUTCString(),hash:st.mtimeMs}})}})}
   if(u.pathname==='/getfilelink')return Response.json({result:0,hosts:['pcloud.simulado'],path:'/f/'+(Number(u.searchParams.get('fileid'))-1000)});
  }
