@@ -293,3 +293,7 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 ## 12.12.2026 — RAV Assist: envio automático ligado
 - Horários ligados em `wrangler.toml` (autorizado pelo Carlos): procura e envio das candidaturas nos dias úteis (`0 7 * * 1-5`) e pacote do mês no último dia (`0 17 28-31 * *`). O scanner do pCloud (`*/5 * * * *`) continua igual.
 - Pacote do mês por e-mail desligado (horário `0 17 28-31 * *` retirado): o Carlos descarrega ou imprime no programa.
+
+## 12.12.2026 — Cópia da candidatura para o cliente
+- PDF da candidatura: linha «Inserat gefunden am» (data em que o anúncio foi encontrado) ao lado da data real de envio.
+- Cada candidatura enviada manda também ao cliente (o e-mail de resposta) uma cópia com o Inserat em PDF, em alemão e português, para o ter à mão quando a empresa responder. Só pelo Resend; as espontâneas não têm cópia. Se a cópia falhar, a candidatura conta na mesma.

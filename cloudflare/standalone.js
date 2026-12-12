@@ -3517,7 +3517,25 @@ async function sendMail(req,env,bucket,prefix,id){
  if(response?.state!=='accepted')return json({error:'Sem confirmação de envio. Verifica a receção antes de repetir.'},409);
  const result={sentDate:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date()),proof,channel:'E-mail',mailFrom:from,mailTo:to,mailReplyTo:reply,providerReceipt:response.receipt||null};
  await bucket.put(key,JSON.stringify({result}));
+ // Pedido do Carlos (12.12.2026): o cliente recebe no seu e-mail uma cópia da candidatura com o Inserat,
+ // para o ter à mão quando a empresa responder (as respostas vão direto para ele, o programa não as vê).
+ if(mailIsResend(cfg)&&a.kind!=='spontaneous'){try{await ravClientCopy(cfg,bucket,prefix,c,a,{to:reply,companyTo:to,subject,text,id:mid+'-kopie'})}catch{}}
  return finish(result);
+}
+async function ravClientCopy(cfg,bucket,prefix,c,a,{to,companyTo,subject,text,id}){
+ let file=null;const safe=String(a.company||'Inserat').replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'').slice(0,60)||'Inserat';
+ const ad=await adStored(bucket,prefix,a).catch(()=>null);
+ const f=a.adFile?.id&&idOK(a.adFile.id)&&await bucket.get(prefix+'files/'+a.adFile.id),name=a.adFile?.name||'';
+ if(ad)file={filename:'Inserat-'+safe+'.pdf',bytes:await adInseratPdf(ad)};
+ else if(f&&/\.(pdf|jpe?g|png)$/i.test(name))file={filename:name,bytes:new Uint8Array(await f.arrayBuffer())};
+ else if(f&&/\.json$/i.test(name)&&a.source==='Job-Room')file={filename:'Inserat-'+safe+'.pdf',bytes:inseratPdf(await f.json(),a.adUrl,a.consulted||a.date)};
+ else file={filename:'Inserat-'+safe+'.pdf',bytes:ravInseratFallbackPdf(a)};
+ const found=String(a.consulted||a.date||'').slice(0,10).split('-').reverse().join('.');
+ const body=['Kopie Ihrer Bewerbung · Cópia da tua candidatura','',
+  'Firma / Empresa: '+(a.company||''),'Stelle / Cargo: '+(a.job||''),'Gesendet an / Enviada para: '+companyTo,...(found?['Inserat gefunden am / Anúncio encontrado em: '+found]:[]),'',
+  'Das Inserat ist im Anhang. Wenn die Firma antwortet, kommt die Antwort direkt an diese E-Mail-Adresse.',
+  'O anúncio vai em anexo. Quando a empresa responder, a resposta chega diretamente a este e-mail.','','— — —','',text].join('\n');
+ return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'Kopie: '+subject,text:body,attachments:[{filename:file.filename,content:mailBase64(file.bytes)}],id});
 }
 
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}});
