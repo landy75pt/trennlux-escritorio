@@ -20,8 +20,9 @@ bucket_name = "trennlux-escritorio"
 binding = "AI"
 
 # RAV Assist (ligado a 12.12.2026, autorizado pelo Carlos): procura e envio das candidaturas nos dias úteis às 07:00 UTC
-# (8:00 em Zurique no inverno, 9:00 no verão) e pacote do mês no último dia às 17:00 UTC (18:00 / 19:00 em Zurique).
+# (8:00 em Zurique no inverno, 9:00 no verão).
+# Pacote do mês: NÃO vai por e-mail (pedido do Carlos a 12.12.2026); ele descarrega ou imprime no programa.
 [triggers]
 # Scanner do pCloud + identificação automática dos documentos, de 5 em 5 minutos (pedido do Carlos a 12.12.2026).
 # Ligação privada ao pCloud (OAuth): Client ID na variável PCLOUD_CLIENT_ID; o token fica no R2 privado, nunca em público.
-crons = ["*/5 * * * *", "0 7 * * 1-5", "0 17 28-31 * *"]
+crons = ["*/5 * * * *", "0 7 * * 1-5"]

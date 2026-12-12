@@ -292,3 +292,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 
 ## 12.12.2026 — RAV Assist: envio automático ligado
 - Horários ligados em `wrangler.toml` (autorizado pelo Carlos): procura e envio das candidaturas nos dias úteis (`0 7 * * 1-5`) e pacote do mês no último dia (`0 17 28-31 * *`). O scanner do pCloud (`*/5 * * * *`) continua igual.
+- Pacote do mês por e-mail desligado (horário `0 17 28-31 * *` retirado): o Carlos descarrega ou imprime no programa.
