@@ -1,0 +1,11 @@
+# Tradingcenter: endereço próprio (tradingcenter.silva-4d2.workers.dev) para o mesmo programa do escritório.
+# Não tem dados nem segredos: passa cada pedido, tal como chega, ao Worker trennlux-escritorio (service binding).
+# A proteção é a mesma: a Cloudflare Access à frente e o Worker do escritório volta a verificar o token (ACCESS_AUD).
+name = "tradingcenter"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[services]]
+binding = "ESCRITORIO"
+service = "trennlux-escritorio"

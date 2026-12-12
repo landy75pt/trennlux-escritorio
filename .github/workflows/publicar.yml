@@ -6,7 +6,7 @@ name: Publicar na Cloudflare
 on:
   push:
     branches: [main]
-    paths: ['cloudflare/**', 'ponte/**', 'wrangler.toml', '.github/workflows/publicar.yml']
+    paths: ['cloudflare/**', 'ponte/**', 'tradingcenter/**', 'wrangler.toml', '.github/workflows/publicar.yml']
   workflow_dispatch:
 jobs:
   publicar:
@@ -24,4 +24,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: ponte
+          command: deploy
+      # Tradingcenter: endereço próprio para o mesmo programa (tradingcenter/), também por service binding.
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: tradingcenter
           command: deploy
