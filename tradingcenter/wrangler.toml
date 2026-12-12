@@ -1,6 +1,0 @@
-# Aviso temporário em tradingcenter.silva-4d2.workers.dev até o Trading Center (repositório sinal-trading) ser
-# publicado com o nome «tradingcenter». Depois disso, esta pasta e o passo no publicar.yml saem deste repositório.
-name = "tradingcenter"
-main = "index.js"
-compatibility_date = "2026-12-01"
-workers_dev = true
