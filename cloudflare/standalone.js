@@ -3990,7 +3990,7 @@ async function ravRunSummary(env,log){
  const ok=x=>/: enviada( · |$)/.test(x),sent=log.clients.flatMap(c=>c.sent.filter(ok)).length;
  const lines=['Envio de candidaturas · '+log.day,'','Enviadas: '+sent,''];
  for(const c of log.clients){const s=c.sent||[],d=c.dropped||[],m=c.missing||[];if(!s.length&&!d.length&&!m.length&&!c.warning&&!c.month)continue;
-  lines.push('== '+c.name,...(c.month?['MÊS      '+c.month]:[]),...(c.search?['PROCURA  '+c.search]:[]),...(c.originals?['ORIGINAL '+c.originals+' anúncio(s) original(is) guardado(s)']:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
+  lines.push('== '+c.name,...(c.profile?['FICHA    '+c.profile]:[]),...(c.month?['MÊS      '+c.month]:[]),...(c.search?['PROCURA  '+c.search]:[]),...(c.originals?['ORIGINAL '+c.originals+' anúncio(s) original(is) guardado(s)']:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
  return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+sent+' candidatura(s) enviada(s) hoje',text:lines.join('\n'),attachments:[],id:'run-'+log.time.slice(0,16)});
 }
 // Anúncio ORIGINAL (pedido do Carlos, 15.12.2026): a página verdadeira do portal, impressa em PDF pelo
@@ -4019,7 +4019,7 @@ async function ravDailyRun(env,opts={}){
  const cfg=await mailConfig(env,bucket,prefix),mailReady=!!cfg.apiKey&&mailAddress.test(cfg.from||'');
  const log={time:new Date().toISOString(),check:!!opts.check,day,mail:mailReady?'envio de e-mails ativo':'falta ligar o envio de e-mails (Resend)',clients:[]};
  for(let row of await records(bucket,prefix)){
-  const entry={id:row.id,name:row.name,search:'',archived:0,sent:[],missing:[]};log.clients.push(entry);
+  const entry={id:row.id,name:row.name,search:'',archived:0,sent:[],missing:[],profile:[(criteria(row,day).areas||[]).join(', '),[row.profile?.postcode,row.profile?.town].filter(Boolean).join(' '),row.searchSettings?.canton,'objetivo semanal '+(row.weeklyGoal??'(vazio)')].filter(Boolean).join(' · ')};log.clients.push(entry);
   let pass=0,again=false;
   do{again=false;entry.missing=[];
   try{
