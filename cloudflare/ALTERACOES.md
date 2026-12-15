@@ -326,3 +326,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Regra do Carlos: sem anúncios adequados, faz candidaturas espontâneas a empresas do mesmo ramo (primeiro as que anunciam agora, depois as que anunciaram nos últimos 90 dias, na região até 2 h); só no fim outras empresas da região.
 - Corrida extra única hoje às 09:47 (cron `47 8 15 12 *`), para enviar as de hoje.
 - Testado com o Job-Room real: Reinigung 9 anúncios em 3 corridas; Logística, quando os anúncios acabam, entram espontâneas do mesmo ramo.
+- Depois das 8h, o programa repete de minuto a minuto nos dias úteis até às 19h, sem avisos nem e-mails (o Carlos não quer ser avisado, quer a candidatura feita): quem ainda não teve nenhuma candidatura enviada nesse dia volta a ser tratado (procura sem limite e espontâneas do mesmo ramo).

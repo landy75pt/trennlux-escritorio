@@ -3974,7 +3974,7 @@ async function ravDailyRun(env,opts={}){
  const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
  const cfg=await mailConfig(env,bucket,prefix),mailReady=!!cfg.apiKey&&mailAddress.test(cfg.from||'');
- const log={time:new Date().toISOString(),day,mail:mailReady?'envio de e-mails ativo':'falta ligar o envio de e-mails (Resend)',clients:[]};
+ const log={time:new Date().toISOString(),check:!!opts.check,day,mail:mailReady?'envio de e-mails ativo':'falta ligar o envio de e-mails (Resend)',clients:[]};
  for(let row of await records(bucket,prefix)){
   const entry={id:row.id,name:row.name,search:'',archived:0,sent:[],missing:[]};log.clients.push(entry);
   let pass=0,again=false;
@@ -3982,6 +3982,8 @@ async function ravDailyRun(env,opts={}){
   try{
    if(pass){const o=await bucket.get(prefix+'clients/'+row.id);row={...await o.json(),rev:o.etag}}
    if(!row.active||!row.profile?.town){entry.search='cliente inativo ou sem morada';continue}
+   // Regra do Carlos (15.12.2026): de minuto a minuto, das 8h às 19h, sem e-mails, até sair. Quem já teve candidatura enviada hoje é saltado logo.
+   if(opts.check&&!pass&&(row.apps||[]).some(x=>x.sentDate===day)){entry.checked=true;continue}
    // 1. Procura no Job-Room (no máximo uma oferta nova por dia e só até à meta semanal).
    const plan=monthlyNeed(row,day);entry.month=plan.sent+' enviadas este mês, '+plan.waiting+' por enviar, meta '+plan.goal;
    if(plan.today>0){try{entry.search=await search(bucket,prefix,row,!pass&&!opts.again,plan.today);const got=+(String(entry.search).match(/^(\d+) novas/)||[0,0])[1];if(got<plan.today)entry.warning='Hoje faltaram '+(plan.today-got)+' anúncio(s) para a meta de '+plan.goal+' no mês ('+plan.sent+' enviadas até agora). Confirma as áreas e o cantão na ficha.'}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120);entry.warning='A procura falhou hoje: '+entry.search}}
@@ -6425,8 +6427,8 @@ export default {async scheduled(event,env,ctx){
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
- // 15.12.2026: corrida extra única, depois da correção da procura (a das 8h saiu com 0).
- ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env,event.cron==='47 8 15 12 *'?{again:true}:{}));
+ if(event.cron==='* 7-17 * * 1-5'){const t=new Date(event.scheduledTime||Date.now());if(t.getUTCHours()===7&&t.getUTCMinutes()===0)return;return ctx.waitUntil(ravDailyRun(env,{again:true,check:true,noSummary:true}))}
+ ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
 },async fetch(req,env,ctx){
  const url=new URL(req.url);
  // Nunca aceitar cabeçalhos de identidade vindos de fora.
