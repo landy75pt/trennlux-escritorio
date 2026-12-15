@@ -3397,7 +3397,7 @@ async function resendSend(cfg,{fromName,to,replyTo,subject,text,attachments,id})
 // Devolve {found:id} | {found:null} (lista lida, não há) | null (não foi possível consultar, ex.: chave só de envio).
 async function resendFind(cfg,to,from,until){
  let after='';const want=String(to).trim().toLowerCase();
- for(let page=0;page<8;page++){
+ for(let page=0;page<13;page++){
   let r;try{r=await fetch('https://api.resend.com/emails?limit=100'+(after?'&after='+encodeURIComponent(after):''),{headers:{Authorization:'Bearer '+cfg.apiKey}})}catch{return null}
   if(!r.ok)return null;
   const data=await r.json().catch(()=>null);if(!Array.isArray(data?.data))return null;
@@ -3778,10 +3778,10 @@ async function storePortal(req,bucket,prefix,c,day){
 const ravDeutschschweiz=['ZH','AG','ZG','LU','SZ','SG','TG','SH','BL','BS','SO','BE','GL','AR','AI','NW','OW','UR'];
 const ravNearCantons=Object.assign(Object.fromEntries(ravDeutschschweiz.map(k=>[k,[k,...ravDeutschschweiz.filter(x=>x!==k)]])),
  {GR:['GR','SG','GL','UR','SZ','ZH','TI'],TI:['TI','UR','GR','LU'],VS:['VS','BE','VD','FR'],FR:['FR','BE','VD','NE','SO'],VD:['VD','GE','FR','NE','VS','BE'],GE:['GE','VD','FR','NE'],NE:['NE','BE','FR','VD','JU','SO'],JU:['JU','BL','BS','SO','NE','BE']});
-// Procura no Job-Room, até 8 páginas de 40 anúncios (320; pedido do Carlos, 15.12.2026).
+// Procura no Job-Room, até 13 páginas de 40 anúncios (500; pedido do Carlos, 15.12.2026).
 async function jobRoomPages(query,cantons,since){
  const all=[];
- for(let page=0;page<8;page++){
+ for(let page=0;page<13;page++){
   const r=await fetch('https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search?page='+page+'&size=40&sort=date_desc',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({keywords:[query],cantonCodes:cantons,displayRestricted:false,onlineSince:since,professionCodes:[],communalCodes:[],workloadPercentageMin:0,workloadPercentageMax:100})});
   if(!r.ok){if(page)break;throw Error('Job-Room HTTP '+r.status)}
   const rows=await r.json();if(!Array.isArray(rows)||!rows.length)break;all.push(...rows);if(rows.length<40)break;
@@ -3807,7 +3807,7 @@ async function search(bucket,prefix,c,slot,need){
  if(added>=limit)break;
  const term=area.split(' · ').pop();const query=loose?term.split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6)).join(' ')||term:term.includes(' und ')?(titlePatterns[term]?.split('|')[0]||term):term;
  // 15.12.2026: só a 1.ª página (40 anúncios) não chegava — os poucos com e-mail já tinham sido usados e saíam 0 candidaturas.
- // Agora lê até 8 páginas (320 anúncios) por procura.
+ // Agora lê até 500 anúncios por procura.
  const rows=(await jobRoomPages(query,loose?(ravNearCantons[settings.canton]||[settings.canton]):[settings.canton],30)).map((row,i)=>({row,i,who:row?.jobAdvertisement?.jobContent?.publicContact||{}})).sort((x,y)=>(+!(x.who.firstName||x.who.lastName))-(+!(y.who.firstName||y.who.lastName))||x.i-y.i).map(x=>x.row);
  for(const row of rows){
  const ad=row.jobAdvertisement,content=ad?.jobContent,local=content?.location,desc=content?.jobDescriptions?.find(x=>x.languageIsoCode==='de')||content?.jobDescriptions?.[0];
