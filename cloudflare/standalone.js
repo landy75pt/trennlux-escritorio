@@ -3779,6 +3779,11 @@ const ravDeutschschweiz=['ZH','AG','ZG','LU','SZ','SG','TG','SH','BL','BS','SO',
 const ravNearCantons=Object.assign(Object.fromEntries(ravDeutschschweiz.map(k=>[k,[k,...ravDeutschschweiz.filter(x=>x!==k)]])),
  {GR:['GR','SG','GL','UR','SZ','ZH','TI'],TI:['TI','UR','GR','LU'],VS:['VS','BE','VD','FR'],FR:['FR','BE','VD','NE','SO'],VD:['VD','GE','FR','NE','VS','BE'],GE:['GE','VD','FR','NE'],NE:['NE','BE','FR','VD','JU','SO'],JU:['JU','BL','BS','SO','NE','BE']});
 // Procura no Job-Room, todas as páginas até ao fim dos resultados, sem limite (pedido do Carlos, 15.12.2026; travão de segurança em 2000).
+async function jobRoomPage(query,cantons,since,page){
+ const r=await fetch('https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search?page='+page+'&size=40&sort=date_desc',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({keywords:[query],cantonCodes:cantons,displayRestricted:false,onlineSince:since,professionCodes:[],communalCodes:[],workloadPercentageMin:0,workloadPercentageMax:100})});
+ if(!r.ok){if(page)return [];throw Error('Job-Room HTTP '+r.status)}
+ const rows=await r.json();return Array.isArray(rows)?rows:[];
+}
 async function jobRoomPages(query,cantons,since){
  const all=[];
  for(let page=0;page<50;page++){
@@ -3813,7 +3818,9 @@ async function search(bucket,prefix,c,slot,need){
  const term=area.split(' · ').pop();const query=loose?term.split(/[\s·,]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6)).join(' ')||term:term.includes(' und ')?(titlePatterns[term]?.split('|')[0]||term):term;
  // 15.12.2026: só a 1.ª página (40 anúncios) não chegava — os poucos com e-mail já tinham sido usados e saíam 0 candidaturas.
  // Agora lê todos os anúncios da procura, sem limite.
- const rows=(await jobRoomPages(query,loose?(ravNearCantons[settings.canton]||[settings.canton]):[settings.canton],30)).map((row,i)=>({row,i,who:row?.jobAdvertisement?.jobContent?.publicContact||{}})).sort((x,y)=>(+!(x.who.firstName||x.who.lastName))-(+!(y.who.firstName||y.who.lastName))||x.i-y.i).map(x=>x.row);
+ // Página a página: pára logo que haja anúncios suficientes (menos tempo e menos pedidos por corrida).
+ for(let page=0;page<50&&added<limit;page++){const raw=await jobRoomPage(query,loose?(ravNearCantons[settings.canton]||[settings.canton]):[settings.canton],30,page);if(!raw.length)break;
+ const rows=raw.map((row,i)=>({row,i,who:row?.jobAdvertisement?.jobContent?.publicContact||{}})).sort((x,y)=>(+!(x.who.firstName||x.who.lastName))-(+!(y.who.firstName||y.who.lastName))||x.i-y.i).map(x=>x.row);
  for(const row of rows){
  const ad=row.jobAdvertisement,content=ad?.jobContent,local=content?.location,desc=content?.jobDescriptions?.find(x=>x.languageIsoCode==='de')||content?.jobDescriptions?.[0];
  if(ad?.status!=='PUBLISHED_PUBLIC'||!idOK(ad.id)||!(loose?(ravNearCantons[settings.canton]||[settings.canton]):[settings.canton]).includes(local?.cantonCode)||!desc?.description||!content.company?.name||ad.publication?.publicationEndDate?.slice(0,10)<day)continue;
@@ -3832,17 +3839,19 @@ async function search(bucket,prefix,c,slot,need){
  const file=crypto.randomUUID();await bucket.put(prefix+'files/'+file,JSON.stringify(ad));
  c.apps.push({id:crypto.randomUUID(),date:day,consulted:day,adFile:{id:file,name:'Job-Room-'+ad.id+'.json'},adUrl:url,areas,criteria:term,docs:autoDocs(c),job,source:"Job-Room",city:local.city,company:content.company.name,contactEmail:applyMail,...jobRoomContact(content)});
  added++;urls.add(url);if(added>=limit)break; 
- }}}
+ }if(raw.length<40)break;}}}
  // Sem anúncios suficientes mesmo na procura larga: completa com candidaturas espontâneas a empresas da região.
  let spont=0;
  // Ainda a faltar: empresas do mesmo ramo que anunciaram nos últimos 90 dias (mesmo sem anúncio aberto agora).
  if(need!=null&&added+spare.filter(x=>x.sameField&&!c.apps.some(a=>overlaps(a,{company:x.company}))).length<limit){
   for(const area of areas){const term=area.split(' · ').pop();const query=term.includes(' und ')?(titlePatterns[term]?.split('|')[0]||term):term;
-   let rows=[];try{rows=await jobRoomPages(query,ravNearCantons[settings.canton]||[settings.canton],90)}catch{}
+   const enough=()=>added+spare.filter(x=>x.sameField&&!c.apps.some(a=>overlaps(a,{company:x.company}))).length>=limit;
+   for(let page=0;page<50&&!enough();page++){let rows=[];try{rows=await jobRoomPage(query,ravNearCantons[settings.canton]||[settings.canton],90,page)}catch{break}if(!rows.length)break;
    for(const row of rows){const ad=row.jobAdvertisement,content=ad?.jobContent||{},f=content.company||{},local=content.location||{};
     const m=String(content.applyChannel?.emailAddress||content.publicContact?.email||'').trim();
     if(!idOK(ad?.id||'')||!mailAddress.test(m)||!f.name||!(f.street||f.postOfficeBoxNumber)||!(f.postalCode||f.postOfficeBoxPostalCode)||spare.some(x=>companyKey(x.company)===companyKey(f.name)))continue;
-    spare.push({company:f.name,city:local.city||f.city||'',contactEmail:m,url:'https://www.job-room.ch/job-search/'+ad.id,term,sameField:true,...jobRoomContact(content)})}}
+    spare.push({company:f.name,city:local.city||f.city||'',contactEmail:m,url:'https://www.job-room.ch/job-search/'+ad.id,term,sameField:true,...jobRoomContact(content)})}
+   if(rows.length<40)break}}
  }
  // Primeiro as empresas do mesmo ramo; as outras da região só no fim.
  spare.sort((x,y)=>(+!x.sameField)-(+!y.sameField));
@@ -6432,7 +6441,7 @@ export default {async scheduled(event,env,ctx){
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
- if(event.cron==='56 8 15 12 *')return ctx.waitUntil(ravDailyRun(env,{again:true}));
+ if(event.cron==='6 9 15 12 *')return ctx.waitUntil(ravDailyRun(env,{again:true}));
  if(event.cron==='* 7-17 * * 1-5'){const t=new Date(event.scheduledTime||Date.now());if(t.getUTCHours()===7&&t.getUTCMinutes()===0)return;return ctx.waitUntil(ravDailyRun(env,{again:true,check:true,noSummary:true}))}
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
 },async fetch(req,env,ctx){
