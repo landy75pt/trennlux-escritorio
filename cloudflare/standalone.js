@@ -3981,8 +3981,28 @@ async function ravRunSummary(env,log){
  const ok=x=>/: enviada( · |$)/.test(x),sent=log.clients.flatMap(c=>c.sent.filter(ok)).length;
  const lines=['Envio de candidaturas · '+log.day,'','Enviadas: '+sent,''];
  for(const c of log.clients){const s=c.sent||[],d=c.dropped||[],m=c.missing||[];if(!s.length&&!d.length&&!m.length&&!c.warning&&!c.month)continue;
-  lines.push('== '+c.name,...(c.month?['MÊS      '+c.month]:[]),...(c.search?['PROCURA  '+c.search]:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
+  lines.push('== '+c.name,...(c.month?['MÊS      '+c.month]:[]),...(c.search?['PROCURA  '+c.search]:[]),...(c.originals?['ORIGINAL '+c.originals+' anúncio(s) original(is) guardado(s)']:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
  return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+sent+' candidatura(s) enviada(s) hoje',text:lines.join('\n'),attachments:[],id:'run-'+log.time.slice(0,16)});
+}
+// Anúncio ORIGINAL (pedido do Carlos, 15.12.2026): a página verdadeira do portal, impressa em PDF pelo
+// navegador da Cloudflare (Worker trennlux-captura). Nada escrito pelo programa. Espontâneas não têm anúncio.
+async function ravCaptureOriginals(env,bucket,prefix,clientId,day,max=2){
+ if(!env.CAPTURA)return 0;
+ const obj=await bucket.get(prefix+'clients/'+clientId);if(!obj)return 0;
+ const c={...await obj.json(),rev:obj.etag},month=day.slice(0,7);let got=0;
+ for(const a of c.apps||[]){
+  if(got>=max)break;
+  if(a.kind==='spontaneous'||a.discarded||!a.adUrl||a.adOriginalFile||(a.adOriginalTries||0)>=6)continue;
+  if(a.sentDate&&!String(a.sentDate).startsWith(month))continue;
+  try{
+   const r=await env.CAPTURA.fetch('https://captura/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:a.adUrl})});
+   if(!r.ok||!/pdf/i.test(r.headers.get('Content-Type')||''))throw 0;
+   const id=crypto.randomUUID();await bucket.put(prefix+'files/'+id,await r.arrayBuffer());
+   a.adOriginalFile={id,name:'Inserat-Original-'+String(a.company||'Stelle').replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'').slice(0,60)+'.pdf',date:day};got++;
+  }catch{a.adOriginalTries=(a.adOriginalTries||0)+1}
+ }
+ if(got||c.apps?.some(a=>a.adOriginalTries))await write(bucket,prefix+'clients/'+clientId,c);
+ return got;
 }
 async function ravDailyRun(env,opts={}){
  const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
@@ -3996,6 +4016,7 @@ async function ravDailyRun(env,opts={}){
   try{
    if(pass){const o=await bucket.get(prefix+'clients/'+row.id);row={...await o.json(),rev:o.etag}}
    if(!row.active||!row.profile?.town){entry.search='cliente inativo ou sem morada';continue}
+   if(!pass){try{const n=await ravCaptureOriginals(env,bucket,prefix,row.id,day);if(n){entry.originals=n;const o=await bucket.get(prefix+'clients/'+row.id);row={...await o.json(),rev:o.etag}}}catch{}}
    // Regra do Carlos (15.12.2026): de minuto a minuto, das 8h às 19h, sem e-mails, até sair. Quem já teve candidatura enviada hoje é saltado logo.
    if(opts.check&&!pass&&(row.apps||[]).some(x=>x.sentDate===day)){entry.checked=true;continue}
    // 1. Procura no Job-Room (no máximo uma oferta nova por dia e só até à meta semanal).
@@ -4290,6 +4311,8 @@ async function adInseratRoute(bucket,prefix,clientId,appId){
  const obj=await bucket.get(prefix+'clients/'+clientId);if(!obj)return json({},404);
  let a=((await obj.json()).apps||[]).find(x=>x.id===appId);
  if(!a||a.kind==='spontaneous')return json({error:'Candidatura sem anúncio.'},404);
+ const orig=a.adOriginalFile?.id&&idOK(a.adOriginalFile.id)&&await bucket.get(prefix+'files/'+a.adOriginalFile.id);
+ if(orig)return new Response(orig.body,{headers:{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="Stelleninserat.pdf"','Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}});
  let ad=await adStored(bucket,prefix,a);
  if(!ad){
   if(!a.adUrl)return json({error:'Falta o link do anúncio.'},422);
@@ -4420,8 +4443,9 @@ async function ravMonthPackage(bucket,prefix,c,month,example=false){
    const f=a.adFile?.id&&idOK(a.adFile.id)&&await bucket.get(prefix+'files/'+a.adFile.id),name=a.adFile?.name||'';
    try{
     // Anúncio guardado do portal (ou registo do Job-Room): página com o aspeto do portal.
-    const ad=ads.get(a.id);
-    if(ad)await append(await adInseratPdf(ad));
+    const ad=ads.get(a.id),orig=a.adOriginalFile?.id&&idOK(a.adOriginalFile.id)&&await bucket.get(prefix+'files/'+a.adOriginalFile.id);
+    if(orig)await append(new Uint8Array(await orig.arrayBuffer()));
+    else if(ad)await append(await adInseratPdf(ad));
     else if(f&&/\.pdf$/i.test(name))await append(new Uint8Array(await f.arrayBuffer()));
     else if(f&&/\.(jpe?g|png)$/i.test(name)){
      const bytes=new Uint8Array(await f.arrayBuffer()),img=/\.png$/i.test(name)?await pdf.embedPng(bytes):await pdf.embedJpg(bytes);

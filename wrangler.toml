@@ -11,6 +11,11 @@ keep_vars = true
 [vars]
 PONTE_PUBLIC_KEY = "1ZzEP1PxGm7+xINdbgg+a0ZwOsUCAlxw1kgyg0ZHZVM="
 
+# Captura do anúncio original (Worker trennlux-captura, navegador da Cloudflare), 15.12.2026.
+[[services]]
+binding = "CAPTURA"
+service = "trennlux-captura"
+
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "trennlux-escritorio"

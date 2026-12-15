@@ -22,7 +22,11 @@ export default {async fetch(req,env){
   await new Promise(r=>setTimeout(r,800));
   const text=await page.evaluate(()=>document.body.innerText.length);
   if(text<300)return Response.json({error:'página vazia'},{status:502});
-  const pdf=await page.pdf({format:'A4',printBackground:true,margin:{top:'10mm',bottom:'10mm',left:'10mm',right:'10mm'}});
+  // Imagem do anúncio tal como aparece no ecrã (pedido do Carlos: a imagem do Inserat original),
+  // posta em folhas A4 sem mais nada escrito.
+  const shot=await page.screenshot({fullPage:true,type:'jpeg',quality:85,encoding:'base64'});
+  await page.setContent('<!doctype html><style>@page{size:A4;margin:8mm}html,body{margin:0}img{width:100%;display:block}</style><img src="data:image/jpeg;base64,'+shot+'">',{waitUntil:'load'});
+  const pdf=await page.pdf({format:'A4',printBackground:true});
   return new Response(pdf,{headers:{'Content-Type':'application/pdf'}});
  }catch(e){return Response.json({error:String(e?.message||e).slice(0,200)},{status:502})}
  finally{try{await browser?.close()}catch{}}
