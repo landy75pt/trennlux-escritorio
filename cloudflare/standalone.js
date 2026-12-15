@@ -6469,7 +6469,7 @@ export default {async scheduled(event,env,ctx){
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
- if(event.cron==='6 9 15 12 *')return ctx.waitUntil(ravDailyRun(env,{again:true}));
+ if(event.cron==='27 9 15 12 *')return ctx.waitUntil(ravDailyRun(env,{again:true}));
  if(event.cron==='* 7-17 * * 1-5'){const t=new Date(event.scheduledTime||Date.now());if(t.getUTCHours()===7&&t.getUTCMinutes()===0)return;return ctx.waitUntil(ravDailyRun(env,{again:true,check:true,noSummary:true}))}
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
 },async fetch(req,env,ctx){
