@@ -319,3 +319,10 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Procura larga inclui outros cantões a cerca de 2 h (regra do Carlos: deslocação até 2 h). Toda a Suíça alemã para clientes de cantões de língua alemã.
 - Último recurso (regra do Carlos): se mesmo assim faltarem anúncios, o programa faz candidaturas espontâneas a empresas da região com anúncios publicados no Job-Room (e-mail e morada do anúncio).
 - Resumo diário para info@trennlux.ch depois de cada corrida: por cliente, enviadas no mês, quantas faltam para 12, o que saiu, o que ficou de lado; aviso «ATENÇÃO» quando a procura do dia não chegou à meta.
+
+## 15.12.2026 — RAV: as candidaturas têm sempre de sair
+- A corrida das 8h saiu com 0: a procura só lia a 1.ª página do Job-Room (40 anúncios) e os poucos com e-mail já tinham sido usados.
+- Agora lê até 5 páginas (200 anúncios) por procura, à risca e na procura larga.
+- Regra do Carlos: sem anúncios adequados, faz candidaturas espontâneas a empresas do mesmo ramo (primeiro as que anunciam agora, depois as que anunciaram nos últimos 90 dias, na região até 2 h); só no fim outras empresas da região.
+- Corrida extra única hoje às 10:30 (cron `30 9 15 12 *`), para enviar as de hoje.
+- Testado com o Job-Room real: Reinigung 9 anúncios em 3 corridas; Logística, quando os anúncios acabam, entram espontâneas do mesmo ramo.
