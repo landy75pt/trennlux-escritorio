@@ -3617,7 +3617,8 @@ const titlePatterns={'Reinigung':'reinig|housekeeping|raumpfleg','Transport und 
 // Meta do mês (pedido do Carlos, 12.12.2026): 12 candidaturas enviadas por mês e por cliente.
 // Conta as enviadas no mês e as que já estão por enviar, e reparte o que falta pelos dias úteis que restam.
 function monthlyNeed(c,day){
- const month=day.slice(0,7),goal=c.monthlyGoal??12;
+ // Meta do mês a partir do «Objetivo semanal deste cliente» da ficha (× 4), como o Carlos regula cada pessoa (15.12.2026).
+ const month=day.slice(0,7),goal=c.monthlyGoal??(Number.isSafeInteger(c.weeklyGoal)?c.weeklyGoal*4:12);
  const sent=(c.apps||[]).filter(a=>String(a.sentDate||'').startsWith(month)).length;
  const waiting=(c.apps||[]).filter(a=>!a.sentDate&&!a.proof&&!a.discarded&&a.kind!=='spontaneous').length;
  const remaining=Math.max(0,goal-sent-waiting);
