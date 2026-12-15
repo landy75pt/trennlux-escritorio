@@ -3623,11 +3623,16 @@ function monthlyNeed(c,day){
  const waiting=(c.apps||[]).filter(a=>!a.sentDate&&!a.proof&&!a.discarded&&a.kind!=='spontaneous').length;
  const remaining=Math.max(0,goal-sent-waiting);
  // Ritmo do mês (regra do Carlos, 15.12.2026): em cada dia útil, cada pessoa tem de estar em dia com a sua meta
- // (meta da ficha × dias úteis passados ÷ dias úteis do mês, arredondado para cima). O que faltar sai nesse dia.
+ // (meta da ficha × segundas/quartas/sextas já passadas ÷ segundas/quartas/sextas do mês, arredondado para cima).
  const d=new Date(day+'T12:00Z'),m=d.getUTCMonth();let total=0,elapsed=0;
- for(const t=new Date(Date.UTC(d.getUTCFullYear(),m,1,12));t.getUTCMonth()===m;t.setUTCDate(t.getUTCDate()+1)){const w=t.getUTCDay();if(w&&w!==6){total++;if(t<=d)elapsed++}}
+ for(const t=new Date(Date.UTC(d.getUTCFullYear(),m,1,12));t.getUTCMonth()===m;t.setUTCDate(t.getUTCDate()+1)){const w=t.getUTCDay();if(w===1||w===3||w===5){total++;if(t<=d)elapsed++}}
  const pace=Math.min(goal,Math.ceil(goal*Math.max(1,elapsed)/Math.max(1,total)));
- return {goal,sent,waiting,remaining,pace,today:Math.max(0,Math.min(remaining,pace-sent-waiting))};
+ // Dias (regra do Carlos, 15.12.2026): candidatura normal à segunda, quarta e sexta; nunca duas no mesmo dia.
+ // Quem estiver atrás do ritmo recupera à terça ou à quinta (uma por dia). Fim de semana: nada.
+ const dow=d.getUTCDay(),sentToday=(c.apps||[]).filter(a=>a.sentDate===day).length,behind=sent+waiting<pace;
+ let today=0;
+ if(remaining>0&&!sentToday&&!waiting){if([1,3,5].includes(dow))today=1;else if([2,4].includes(dow)&&behind)today=1}
+ return {goal,sent,waiting,remaining,pace,behind,sentToday,today};
 }
 function weeklyPlan(c,day){
  const monday=new Date(day+'T12:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
@@ -4060,8 +4065,11 @@ async function ravDailyRun(env,opts={}){
    // 2c. Anúncios postos de lado: procura outros logo agora, até à meta da semana.
    if(dropped&&monthlyNeed(c,day).today>0&&!pass){try{const more=await search(bucket,prefix,{...c,rev:obj.etag},false,monthlyNeed(c,day).today);entry.search+=' · nova procura: '+more}catch(e){entry.search+=' · nova procura: '+String(e.message).slice(0,80)}pass=1;again=true}
    // 3. Envia as candidaturas prontas, com cópia arquivada; as outras ficam com o que falta.
+   // Uma candidatura por pessoa e por dia; terça e quinta só para recuperar atraso (regra do Carlos, 15.12.2026).
+   let sendSlot=(()=>{const n=monthlyNeed({...c,apps:(c.apps||[]).filter(x=>x.sentDate)},day);return n.sentToday?0:([1,3,5].includes(new Date(day+'T12:00Z').getUTCDay())||n.behind)?1:0})();
    for(const a of c.apps||[]){
     if(a.sentDate||a.proof||a.discarded)continue;
+    if(sendSlot<=0)break;
     const missing=scheduledMailMissing(a);
     if(missing.length){entry.missing.push((a.company||'Candidatura')+': '+missing.join(', '));continue}
     if(!mailReady)continue;
@@ -4070,6 +4078,7 @@ async function ravDailyRun(env,opts={}){
     // Prova do envio no resumo (pedido do Carlos, 12.12.2026): destinatário, hora e ID do Resend.
     let proofNote='';if(r.ok){try{const res=(await (await bucket.get(prefix+'mail/'+c.id+'/'+a.id))?.json())?.result;if(res)proofNote=' · para '+res.mailTo+' · '+new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'}).format(new Date())+' · ID Resend '+(res.providerReceipt||'?')}catch{}}
     entry.sent.push((a.company||'Candidatura')+': '+(r.ok?'enviada':out.error||'erro '+r.status)+proofNote);
+    if(r.ok)sendSlot--;
    }
   }catch(e){entry.search=(entry.search?entry.search+' · ':'')+'erro: '+String(e.message).slice(0,120)}
   }while(again);
