@@ -6426,7 +6426,7 @@ export default {async scheduled(event,env,ctx){
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
  // 15.12.2026: corrida extra única, depois da correção da procura (a das 8h saiu com 0).
- ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env,event.cron==='30 9 15 12 *'?{again:true}:{}));
+ ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env,event.cron==='47 8 15 12 *'?{again:true}:{}));
 },async fetch(req,env,ctx){
  const url=new URL(req.url);
  // Nunca aceitar cabeçalhos de identidade vindos de fora.

@@ -324,5 +324,5 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - A corrida das 8h saiu com 0: a procura só lia a 1.ª página do Job-Room (40 anúncios) e os poucos com e-mail já tinham sido usados.
 - Agora lê até 5 páginas (200 anúncios) por procura, à risca e na procura larga.
 - Regra do Carlos: sem anúncios adequados, faz candidaturas espontâneas a empresas do mesmo ramo (primeiro as que anunciam agora, depois as que anunciaram nos últimos 90 dias, na região até 2 h); só no fim outras empresas da região.
-- Corrida extra única hoje às 10:30 (cron `30 9 15 12 *`), para enviar as de hoje.
+- Corrida extra única hoje às 09:47 (cron `47 8 15 12 *`), para enviar as de hoje.
 - Testado com o Job-Room real: Reinigung 9 anúncios em 3 corridas; Logística, quando os anúncios acabam, entram espontâneas do mesmo ramo.
