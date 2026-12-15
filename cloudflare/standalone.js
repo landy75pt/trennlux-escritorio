@@ -3621,9 +3621,12 @@ function monthlyNeed(c,day){
  const sent=(c.apps||[]).filter(a=>String(a.sentDate||'').startsWith(month)).length;
  const waiting=(c.apps||[]).filter(a=>!a.sentDate&&!a.proof&&!a.discarded&&a.kind!=='spontaneous').length;
  const remaining=Math.max(0,goal-sent-waiting);
- const d=new Date(day+'T12:00Z'),m=d.getUTCMonth();let workdays=0;
- for(const t=new Date(d);t.getUTCMonth()===m;t.setUTCDate(t.getUTCDate()+1)){const w=t.getUTCDay();if(w&&w!==6)workdays++}
- return {goal,sent,waiting,remaining,today:remaining?Math.ceil(remaining/Math.max(1,workdays)):0};
+ // Ritmo do mês (regra do Carlos, 15.12.2026): em cada dia útil, cada pessoa tem de estar em dia com a sua meta
+ // (meta da ficha × dias úteis passados ÷ dias úteis do mês, arredondado para cima). O que faltar sai nesse dia.
+ const d=new Date(day+'T12:00Z'),m=d.getUTCMonth();let total=0,elapsed=0;
+ for(const t=new Date(Date.UTC(d.getUTCFullYear(),m,1,12));t.getUTCMonth()===m;t.setUTCDate(t.getUTCDate()+1)){const w=t.getUTCDay();if(w&&w!==6){total++;if(t<=d)elapsed++}}
+ const pace=Math.min(goal,Math.ceil(goal*Math.max(1,elapsed)/Math.max(1,total)));
+ return {goal,sent,waiting,remaining,pace,today:Math.max(0,Math.min(remaining,pace-sent-waiting))};
 }
 function weeklyPlan(c,day){
  const monday=new Date(day+'T12:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
@@ -4018,7 +4021,7 @@ async function ravDailyRun(env,opts={}){
    if(!row.active||!row.profile?.town){entry.search='cliente inativo ou sem morada';continue}
    if(!pass){try{const n=await ravCaptureOriginals(env,bucket,prefix,row.id,day);if(n){entry.originals=n;const o=await bucket.get(prefix+'clients/'+row.id);row={...await o.json(),rev:o.etag}}}catch{}}
    // Regra do Carlos (15.12.2026): de minuto a minuto, das 8h às 19h, sem e-mails, até sair. Quem já teve candidatura enviada hoje é saltado logo.
-   if(opts.check&&!pass&&(row.apps||[]).some(x=>x.sentDate===day)){entry.checked=true;continue}
+   if(opts.check&&!pass&&monthlyNeed(row,day).today<=0){entry.checked=true;continue}
    // 1. Procura no Job-Room (no máximo uma oferta nova por dia e só até à meta semanal).
    const plan=monthlyNeed(row,day);entry.month=plan.sent+' enviadas este mês, '+plan.waiting+' por enviar, meta '+plan.goal;
    if(plan.today>0){try{entry.search=await search(bucket,prefix,row,!pass&&!opts.again,plan.today);const got=+(String(entry.search).match(/^(\d+) novas/)||[0,0])[1];if(got<plan.today)entry.warning='Hoje faltaram '+(plan.today-got)+' anúncio(s) para a meta de '+plan.goal+' no mês ('+plan.sent+' enviadas até agora). Confirma as áreas e o cantão na ficha.'}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120);entry.warning='A procura falhou hoje: '+entry.search}}
@@ -4069,7 +4072,7 @@ async function ravDailyRun(env,opts={}){
    }
   }catch(e){entry.search=(entry.search?entry.search+' · ':'')+'erro: '+String(e.message).slice(0,120)}
   }while(again);
-  try{const o=await bucket.get(prefix+'clients/'+row.id),f=monthlyNeed(await o.json(),day);entry.month=f.sent+' enviadas este mês · faltam '+Math.max(0,f.goal-f.sent)+' para '+f.goal+(f.waiting?' · '+f.waiting+' por enviar':'')}catch{}
+  try{const o=await bucket.get(prefix+'clients/'+row.id),f=monthlyNeed(await o.json(),day);entry.month=f.sent+' enviadas este mês · faltam '+Math.max(0,f.goal-f.sent)+' para '+f.goal+' · em dia: '+f.pace+' até hoje'+(f.waiting?' · '+f.waiting+' por enviar':'')}catch{}
  }
  await bucket.put(prefix+'rav-automation/last.json',JSON.stringify(log));
  // Aviso ao escritório quando um cliente fica atrás da meta do mês (regra do Carlos: 12 por mês, obrigatório).
