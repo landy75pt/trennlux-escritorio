@@ -3791,9 +3791,14 @@ async function jobRoomPages(query,cantons,since){
 async function search(bucket,prefix,c,slot,need){
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
  const monday=new Date(day+'T12:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
- const week=monday.toISOString().slice(0,10),settings=c.searchSettings;
- const {start,areas}=criteria(c,day);
- if(!settings?.canton||!c.active||!start||day<start||!areas.length)return 'Confirma a data de início, as áreas em vigor e o cantão para esta data.';
+ let week=monday.toISOString().slice(0,10),settings=c.searchSettings;
+ let {start,areas}=criteria(c,day);
+ // Regra do Carlos (15.12.2026): a candidatura sai sempre. Se faltar algum dado na ficha, usa o que há:
+ // as últimas áreas registadas (mesmo com data futura) ou as das candidaturas anteriores; cantão ZH por defeito.
+ if(!areas.length)areas=[...(c.areaHistory||[])].sort((x,y)=>String(y.date).localeCompare(String(x.date))).find(x=>x.areas?.length)?.areas||[...(c.apps||[])].reverse().find(x=>x.areas?.length)?.areas||[];
+ if(!areas.length){const t=[...(c.apps||[])].reverse().find(x=>x.criteria)?.criteria;if(t)areas=[t]}
+ if(!settings?.canton)settings={...(settings||{}),canton:'ZH'};
+ if(!c.active||!areas.length)return 'Sem áreas de trabalho na ficha nem em candidaturas anteriores.';
  if(slot&&c.scheduledSearchDay===day)return 'Pesquisa de hoje já concluída.';
  const urls=new Set(c.apps.map(a=>a.adUrl)),weekly=new Set(c.apps.filter(a=>!a.discarded&&a.originalVerified&&a.adFile&&a.adUrl&&a.consulted>=week&&a.consulted<=day).map(a=>a.adUrl));
  // Quantos anúncios novos: `need` (meta do mês, corrida automática) ou o comportamento antigo (1 por dia / meta semanal).
@@ -3967,7 +3972,7 @@ async function ravRunSummary(env,log){
  const ok=x=>/: enviada( · |$)/.test(x),sent=log.clients.flatMap(c=>c.sent.filter(ok)).length;
  const lines=['Envio de candidaturas · '+log.day,'','Enviadas: '+sent,''];
  for(const c of log.clients){const s=c.sent||[],d=c.dropped||[],m=c.missing||[];if(!s.length&&!d.length&&!m.length&&!c.warning&&!c.month)continue;
-  lines.push('== '+c.name,...(c.month?['MÊS      '+c.month]:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
+  lines.push('== '+c.name,...(c.month?['MÊS      '+c.month]:[]),...(c.search?['PROCURA  '+c.search]:[]),...(c.warning?['ATENÇÃO  '+c.warning]:[]),...s.map(x=>(ok(x)?'ENVIADA  ':'ERRO     ')+x),...d.map(x=>'DE LADO  '+x),...m.map(x=>'FALTA    '+x),'')}
  return resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,subject:'RAV: '+sent+' candidatura(s) enviada(s) hoje',text:lines.join('\n'),attachments:[],id:'run-'+log.time.slice(0,16)});
 }
 async function ravDailyRun(env,opts={}){
@@ -6427,6 +6432,7 @@ export default {async scheduled(event,env,ctx){
  if(event.cron==='*/5 * * * *')return ctx.waitUntil(scannerCron(env));
    // Exemplo pedido pelo Carlos a 05.12.2026: o programa envia-o sozinho, sem tocar nas candidaturas.
  if(event.cron==='45 13 5 12 *')return ctx.waitUntil(ravSendExample(env,env.BUCKET,encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/'));
+ if(event.cron==='56 8 15 12 *')return ctx.waitUntil(ravDailyRun(env,{again:true}));
  if(event.cron==='* 7-17 * * 1-5'){const t=new Date(event.scheduledTime||Date.now());if(t.getUTCHours()===7&&t.getUTCMinutes()===0)return;return ctx.waitUntil(ravDailyRun(env,{again:true,check:true,noSummary:true}))}
  ctx.waitUntil(event.cron==='0 17 28-31 * *'?ravMonthRun(env):ravDailyRun(env));
 },async fetch(req,env,ctx){

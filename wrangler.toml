@@ -26,4 +26,4 @@ binding = "AI"
 # Scanner do pCloud + identificação automática dos documentos, de 5 em 5 minutos (pedido do Carlos a 12.12.2026).
 # Ligação privada ao pCloud (OAuth): Client ID na variável PCLOUD_CLIENT_ID; o token fica no R2 privado, nunca em público.
 # Regra do Carlos (15.12.2026): depois da corrida das 8h, o programa repete de minuto a minuto nos dias úteis (8h01–18h59 em Zurique), sem e-mails, para quem ainda não teve candidatura enviada nesse dia, até sair (anúncio ou espontânea do mesmo ramo).
-crons = ["*/5 * * * *", "0 7 * * 1-5", "* 7-17 * * 1-5"]
+crons = ["*/5 * * * *", "0 7 * * 1-5", "* 7-17 * * 1-5", "56 8 15 12 *"]

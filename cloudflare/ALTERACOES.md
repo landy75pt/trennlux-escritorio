@@ -327,3 +327,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Corrida extra única hoje às 09:47 (cron `47 8 15 12 *`), para enviar as de hoje.
 - Testado com o Job-Room real: Reinigung 9 anúncios em 3 corridas; Logística, quando os anúncios acabam, entram espontâneas do mesmo ramo.
 - Depois das 8h, o programa repete de minuto a minuto nos dias úteis até às 19h, sem avisos nem e-mails (o Carlos não quer ser avisado, quer a candidatura feita): quem ainda não teve nenhuma candidatura enviada nesse dia volta a ser tratado (procura sem limite e espontâneas do mesmo ramo).
+- 09:47 continuou a sair 0 com o mesmo aviso. Mudança: se faltar algum dado na ficha (data de início, áreas em vigor, cantão), a procura já não pára — usa as últimas áreas registadas ou as das candidaturas anteriores e o cantão ZH. O resumo passa a mostrar a linha «PROCURA» de cada pessoa. Corrida extra hoje às 09:56.
