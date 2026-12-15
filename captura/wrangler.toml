@@ -1,0 +1,10 @@
+# Captura do anúncio ORIGINAL (página verdadeira do portal, em PDF), para o RAV (pedido do Carlos, 15.12.2026).
+# Só é chamado pelo Worker do Escritório (service binding CAPTURA); não tem endereço público.
+name = "trennlux-captura"
+main = "index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[browser]
+binding = "BROWSER"

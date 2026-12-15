@@ -6,13 +6,22 @@ name: Publicar na Cloudflare
 on:
   push:
     branches: [main]
-    paths: ['cloudflare/**', 'ponte/**', 'wrangler.toml', '.github/workflows/publicar.yml']
+    paths: ['cloudflare/**', 'ponte/**', 'captura/**', 'wrangler.toml', '.github/workflows/publicar.yml']
   workflow_dispatch:
 jobs:
   publicar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Captura do anúncio original (navegador da Cloudflare), antes do Worker principal que a usa (15.12.2026).
+      - run: npm install --no-audit --no-fund
+        working-directory: captura
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: captura
+          command: deploy
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
