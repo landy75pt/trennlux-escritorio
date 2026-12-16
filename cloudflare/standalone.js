@@ -3551,9 +3551,6 @@ async function sendMail(req,env,bucket,prefix,id){
    else return json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409);
   }else return json({error:'Envio em verificação. Confirma a receção antes de registar um comprovativo.'},409);
  }
- // Última barreira antes de sair: a mesma empresa já recebeu candidatura deste cliente nos últimos 3 meses.
- {const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
-  if(c.apps.some(o=>o.id!==a.id&&(o.sentDate||o.proof)&&companyKey(o.company)&&companyKey(o.company)===companyKey(a.company)&&String(o.sentDate||o.date||today).slice(0,10)>=new Date(Date.now()-92*86400000).toISOString().slice(0,10)))return json({error:'Esta empresa já recebeu uma candidatura deste cliente nos últimos 3 meses.'},409)}
  for(const other of c.apps){
   if(other.id!==a.id&&overlaps(other,a)&&(other.proof||other.sentDate||await bucket.head(prefix+'mail/'+id+'/'+other.id)))return json({error:'Esta candidatura repetiria um contacto anterior.'},409);
  }
@@ -3721,13 +3718,6 @@ function overlaps(existing,candidate){
 function knownOffer(apps,url,company,job,city,employerRef){
  return apps.some(a=>overlaps(a,{adUrl:url,company,job,city,employerRef}));
 }
-// Regra do Carlos (16.12.2026): a mesma EMPRESA não volta a receber candidatura do mesmo cliente nos 3 meses
-// seguintes (outro anúncio ou espontânea, tanto faz). O mesmo anúncio continua bloqueado para sempre (knownOffer).
-function companyRecent(apps,company,day,skipId){
- const k=companyKey(company);if(!k)return false;
- const from=new Date(new Date(day+'T12:00Z').getTime()-92*86400000).toISOString().slice(0,10);
- return apps.some(a=>a.id!==skipId&&!a.discarded&&companyKey(a.company)===k&&String(a.sentDate||a.date||day).slice(0,10)>=from);
-}
 function uniqueCv(c){
  const matches=(c.docs||[]).filter(d=>d.id&&d.file?.id&&/lebenslauf|curr[ií]cul|\bcv\b/i.test([d.kind,d.name,d.file.name].join(' ')));
  return matches.length===1?[matches[0].id]:[];
@@ -3854,7 +3844,7 @@ async function search(bucket,prefix,c,slot,need){
  if(!(firm.street||firm.postOfficeBoxNumber)||!(firm.postalCode||firm.postOfficeBoxPostalCode)||work.workloadPercentageMax==null)continue;
  // Regra do Carlos (12.12.2026): sem e-mail não se pode candidatar; procura outro anúncio.
  const applyMail=String(content.applyChannel?.emailAddress||content.publicContact?.email||'').trim();if(!mailAddress.test(applyMail))continue;
- const url='https://www.job-room.ch/job-search/'+ad.id;if(knownOffer(c.apps,url,content.company.name,job,local.city)||companyRecent(c.apps,content.company.name,day))continue;
+ const url='https://www.job-room.ch/job-search/'+ad.id;if(knownOffer(c.apps,url,content.company.name,job,local.city))continue;
  const file=crypto.randomUUID();await bucket.put(prefix+'files/'+file,JSON.stringify(ad));
  c.apps.push({id:crypto.randomUUID(),date:day,consulted:day,adFile:{id:file,name:'Job-Room-'+ad.id+'.json'},adUrl:url,areas,criteria:term,docs:autoDocs(c),job,source:"Job-Room",city:local.city,company:content.company.name,contactEmail:applyMail,...jobRoomContact(content)});
  added++;urls.add(url);if(added>=limit)break; 
@@ -4094,10 +4084,7 @@ async function ravDailyRun(env,opts={}){
    // (anexos, e-mail, morada, cargo, percentagem); o que não serve fica de lado e procura-se outro anúncio.
    let dropped=0;
    for(const a of c.apps||[]){
-    if(a.sentDate||a.proof||a.discarded)continue;
-    // Regra do Carlos (16.12.2026): rascunho para uma empresa que já recebeu candidatura nos últimos 3 meses fica de lado.
-    if(companyRecent((c.apps||[]).filter(o=>o.sentDate||o.proof),a.company,day,a.id)){a.discarded={date:day,reason:'empresa já contactada nos últimos 3 meses'};dropped++;changed=true;(entry.dropped||(entry.dropped=[])).push((a.company||'Candidatura')+': empresa já contactada nos últimos 3 meses');continue}
-    if(a.kind==='spontaneous')continue;
+    if(a.sentDate||a.proof||a.discarded||a.kind==='spontaneous')continue;
     try{const r=await ravAutoFix(bucket,prefix,c,a,day);if(r.changed)changed=true;if(r.discard){a.discarded={date:day,reason:r.discard};dropped++;changed=true;(entry.dropped||(entry.dropped=[])).push((a.company||'Candidatura')+': '+r.discard)}}catch{}
    }
    if(changed){if(!await write(bucket,prefix+'clients/'+row.id,c)){entry.search+=' · alteração simultânea, fica para amanhã';continue}obj=await bucket.get(prefix+'clients/'+row.id);c=await obj.json()}
