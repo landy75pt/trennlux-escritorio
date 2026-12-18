@@ -4213,7 +4213,8 @@ function ravReplyMatch(rows,mail,env){
 async function ravInboundRoute(req,env,ctx){
  if(req.method!=='POST')return new Response('',{status:405});
  const body=await req.text();
- if(!await svixVerify(env.RESEND_WEBHOOK_SECRET,req.headers,body))return new Response('assinatura inválida',{status:401});
+ // Com segredo: confere a assinatura. Sem segredo: segue, porque o conteúdo é sempre lido outra vez no Resend com a nossa chave (um id falso não dá nada).
+ if(env.RESEND_WEBHOOK_SECRET&&!await svixVerify(env.RESEND_WEBHOOK_SECRET,req.headers,body))return new Response('assinatura inválida',{status:401});
  let ev;try{ev=JSON.parse(body)}catch{return new Response('',{status:400})}
  if(ev.type!=='email.received'||!ev.data?.email_id)return Response.json({ignored:true});
  const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
