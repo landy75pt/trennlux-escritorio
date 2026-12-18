@@ -4175,8 +4175,9 @@ async function ravOfficeCopy(env,bucket,prefix,cfg,clientId,appId,day){
 //    se não houver, o nome do cliente no assunto/texto, só quando for um único cliente.
 // O que não se consegue atribuir vai para o escritório (info@) com «SEM CLIENTE» no assunto.
 function ravReplySlug(c){
- const base=String(c.name||'cliente').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,40)||'cliente';
- return base+'-'+String(c.id||'').replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6);
+ const nm=(c.firstName&&c.lastName?c.firstName+' '+c.lastName:String(c.name||'cliente'));
+ const base=nm.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,50)||'cliente';
+ return c.replySuffix?base+'.'+c.replySuffix:base;
 }
 function ravReplyFrom(env,c){const d=String(env.RAV_REPLY_DOMAIN||'').trim().toLowerCase();return d&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)?ravReplySlug(c)+'@'+d:''}
 async function svixVerify(secret,headers,body){
@@ -4196,7 +4197,7 @@ const ravFreeDomains=new Set(['gmail.com','gmx.ch','gmx.net','gmx.de','bluewin.c
 function ravReplyMatch(rows,mail,env){
  const dom=String(env.RAV_REPLY_DOMAIN||'').trim().toLowerCase();
  for(const to of [...(mail.to||[]),...(mail.received_for||[])].map(mailOf)){
-  if(dom&&to.endsWith('@'+dom)){const c=rows.find(r=>ravReplySlug(r)===to.split('@')[0]);if(c)return {client:c,app:null,how:'endereço do cliente'}}
+  if(dom&&to.endsWith('@'+dom)){const cs=rows.filter(r=>ravReplySlug(r)===to.split('@')[0]);if(cs.length===1)return {client:cs[0],app:null,how:'endereço do cliente'}}
  }
  const from=mailOf(mail.from),fdom=mailDomain(mail.from),since=new Date(Date.now()-150*864e5).toISOString().slice(0,10);
  const sent=rows.flatMap(c=>(c.apps||[]).filter(a=>a.sentDate&&String(a.sentDate)>=since&&a.contactEmail).map(a=>({c,a})));
@@ -4675,13 +4676,19 @@ function emlRead(raw){
  const files=[...text.matchAll(/filename\*=UTF-8''([^\r\n;]+)/gi)].map(x=>{try{return decodeURIComponent(x[1])}catch{return x[1]}});
  return {from:dec(header('From')),to:header('To'),replyTo:header('Reply-To'),date:header('Date'),subject:dec(header('Subject')),body:body.replace(/\r\n/g,'\n'),files};
 }
+// Cópia do e-mail enviado, com o aspeto de um e-mail impresso no Outlook (pedido do Carlos, 18.12.2026):
+// nome do remetente em cima, Von / Gesendet / An / Antwort an / Betreff / Anlagen e o texto. Os cabeçalhos são
+// os do e-mail arquivado, tal como saiu (nunca se escreve outro remetente).
 function ravMailCopyPdf(a,raw){
  const m=raw?emlRead(raw):{},day=String(a.sentDate||'').slice(0,10).split('-').reverse().join('.');
- const line=(k,v)=>v?k+': '+v:'';
- const blocks=[['h1','Bewerbung per E-Mail'],['b',[a.company,a.job].filter(Boolean).join(' · ')],
-  ['t',[line('Von',m.from||a.mailFrom),line('An',m.to||a.mailTo||a.contactEmail),line('Antwort an',m.replyTo||a.mailReplyTo),line('Gesendet',m.date?new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'}).format(new Date(m.date)):day),line('Inserat gefunden am',String(a.consulted||a.date||'').slice(0,10).split('-').reverse().join('.')),line('Betreff',m.subject),line('Anhänge',(m.files||[]).join(', ')),line('Versand-ID',a.providerReceipt)].filter(Boolean).join('\n')],
-  ...(m.body?[['h2','Nachricht'],['t',m.body]]:[])];
- return textPdf('KOPIE DER GESENDETEN BEWERBUNG · TRENNLUX RAV Assist',blocks,'Kopie aus dem Versandarchiv des Programms.');
+ const line=(k,v)=>v?(k+':').padEnd(12,' ')+v:'';
+ const from=m.from||a.mailFrom||'',name=String(from).replace(/<[^>]*>/,'').replace(/"/g,'').trim()||from;
+ const sentAt=m.date?new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(m.date)):day;
+ const blocks=[['h1',name],
+  ['t',[line('Von',from),line('Gesendet',sentAt),line('An',m.to||a.mailTo||a.contactEmail),line('Antwort an',m.replyTo||a.mailReplyTo),line('Betreff',m.subject),line('Anlagen',(m.files||[]).join('; '))].filter(Boolean).join('\n')],
+  ...(m.body?[['t',m.body]]:[]),
+  ['t',a.consulted||a.date?'Inserat gefunden am: '+String(a.consulted||a.date).slice(0,10).split('-').reverse().join('.'):'']];
+ return textPdf('',blocks,'');
 }
 // Sem ficheiro do Inserat: página com os dados do anúncio guardados na candidatura.
 function ravInseratFallbackPdf(a){

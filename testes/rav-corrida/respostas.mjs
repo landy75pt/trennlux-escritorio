@@ -27,7 +27,7 @@ const hook=async(data,{sign=true}={})=>{inbox[data.email_id]=data;const body=JSO
 let r=await hook({email_id:'e0',from:'x@y.ch',to:['info@trennlux.ch'],subject:'falso'},{sign:false});ok(r.status===401&&sent.length===0,'webhook sem assinatura válida é recusado');
 // 1) Resposta para o endereço próprio do cliente (subdomínio).
 const ws=await import(new URL('../../cloudflare/standalone.js',import.meta.url).href);
-await hook({email_id:'e1',from:'Recruiting <noreply@jobs-ats.com>',to:['costa.maria-k1abcd@bewerbung.trennlux.ch'],subject:'Eingangsbestätigung Ihrer Bewerbung',text:'Sehr geehrte Damen und Herren, vielen Dank.',files:['Bestaetigung.pdf']});
+await hook({email_id:'e1',from:'Recruiting <noreply@jobs-ats.com>',to:['costa.maria@bewerbung.trennlux.ch'],subject:'Eingangsbestätigung Ihrer Bewerbung',text:'Sehr geehrte Damen und Herren, vielen Dank.',files:['Bestaetigung.pdf']});
 ok(sent[0]?.to[0]==='maria.costa@gmail.com'&&sent[0].attachments.length===1&&sent[0].reply_to==='noreply@jobs-ats.com','resposta ao endereço do cliente → Maria Costa, com anexo ('+sent[0]?.subject+')');
 // 2) Resposta reencaminhada do info@: e-mail da empresa da candidatura enviada.
 await hook({email_id:'e2',from:'Alfa Personal <info@alfa-personal.ch>',to:['info@trennlux.ch'],subject:'AW: Bewerbung als Personalberater/in',text:'Guten Tag Herr Alves, wir laden Sie ein.'});
