@@ -339,6 +339,6 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Agora, de minuto a minuto (dias úteis, 8h–18h59 de Zurique): cadeado (nunca duas corridas ao mesmo tempo), um cliente por corrida, estado do dia em `rav-automation/dia/AAAA-MM-DD.json`. Cliente que falhe 3 vezes passa à frente e aparece no resumo com ATENÇÃO.
 - Resumo para o escritório quando todos estão tratados; às 8h45, se ainda faltar alguém, resumo PARCIAL com os nomes. Se o Resend falhar, o erro fica guardado e o resumo volta a tentar.
 - Imagens dos anúncios originais só quando não há mais nada para fazer.
-- Horários: `["*/5 * * * *","* 7-17 * * 1-5"]` (retirados `0 7 * * 1-5` e o único de 15.12).
+- Horários: `["*/5 * * * *","* 7-17 * * MON-FRI"]` (na Cloudflare 1 = domingo: «1-5» era domingo a quinta e a sexta nunca corria) (retirados `0 7 * * 1-5` e o único de 15.12).
 - Definições de envio: linha «Hoje: X de N cliente(s) tratados… Resumo enviado às hh:mm».
 - Teste: `node testes/rav-corrida/corrida.mjs`.

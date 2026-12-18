@@ -17,7 +17,7 @@ const bucket=new R2(),P='trennlux/';
 const env={BUCKET:bucket,OWNER_ID:'trennlux',RAV_MAIL_FROM:'info@trennlux.ch',RAV_MAIL_API_KEY:'re_simulado'};
 const cli=(id,name)=>({id,name,active:true,weeklyGoal:3,profile:{town:'Zürich',postcode:'8004'},contract:{start:'2026-01-01'},areaHistory:[{date:'2026-01-01',areas:['Limpezas · Reinigung']}],searchSettings:{canton:'ZH'},apps:[],docs:[]});
 for(const [id,n] of [['a','Alves Ana'],['b','Bento Rui'],['c','Costa Maria']])await bucket.put(P+'clients/'+id,JSON.stringify(cli(id,n)));
-const tick=t=>new Promise((res,rej)=>{const jobs=[];worker.scheduled({cron:'* 7-17 * * 1-5',scheduledTime:Date.parse(t)},env,{waitUntil:p=>jobs.push(p)});Promise.all(jobs).then(res,rej)});
+const tick=t=>new Promise((res,rej)=>{const jobs=[];worker.scheduled({cron:'* 7-17 * * MON-FRI',scheduledTime:Date.parse(t)},env,{waitUntil:p=>jobs.push(p)});Promise.all(jobs).then(res,rej)});
 const day=async()=>JSON.parse(await (await bucket.get(P+'rav-automation/dia/2026-12-18.json')).text());
 // Sexta 18.12.2026, 8h00 de Zurique = 7h00 UTC.
 await tick('2026-12-18T07:00:00Z');let st=await day();
