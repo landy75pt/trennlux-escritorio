@@ -3479,8 +3479,9 @@ async function ravAutomationSettings(req,env,bucket,prefix){
  const when=t=>t?new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'}).format(new Date(t)):'';
  const sent=last?last.clients.reduce((n,c)=>n+c.sent.filter(x=>/enviada$/.test(x)).length,0):0;
  const example=await (await bucket.get(prefix+'rav-automation/example.json'))?.json().catch(()=>null);
- const status=['Pacote do mês para '+(current.monthlyTo||ravOfficeMail)+'.',example?'Exemplo de '+when(example.time)+': '+(example.ok?example.status:example.error):'',last?'Última procura automática: '+when(last.time)+' · '+sent+' candidatura(s) enviada(s) · '+last.mail+'.':'A procura automática ainda não correu.',ravDayStatus(dayState,when)];
- return json({monthlyTo:current.monthlyTo||ravOfficeMail,status:status.filter(Boolean).join(' '),last,example,today:dayState});
+ const diag=await Promise.all(['batida','passo','erro','lock'].map(async k=>(await bucket.get(prefix+'rav-automation/'+k+'.json'))?.json().catch(()=>null)));
+ const status=['Pacote do mês para '+(current.monthlyTo||ravOfficeMail)+'.',example?'Exemplo de '+when(example.time)+': '+(example.ok?example.status:example.error):'',last?'Última procura automática: '+when(last.time)+' · '+sent+' candidatura(s) enviada(s) · '+last.mail+'.':'A procura automática ainda não correu.',ravDayStatus(dayState,when),diag[0]?'Última batida do horário: '+when(diag[0].at)+'.':'O horário ainda não bateu.',diag[1]?'Último passo: '+diag[1].client+' · '+diag[1].step+' ('+when(diag[1].at)+').':'',diag[3]?'Cadeado fechado até '+when(diag[3].until)+'.':'',diag[2]?'ÚLTIMO ERRO ('+when(diag[2].at)+'): '+String(diag[2].error).split('\n')[0]:''];
+ return json({monthlyTo:current.monthlyTo||ravOfficeMail,status:status.filter(Boolean).join(' '),last,example,today:dayState,diag});
 }
 async function mailSettings(req,env,bucket,prefix){
  if(req.method==='POST'){
@@ -4053,12 +4054,14 @@ async function ravOneClient(env,bucket,prefix,cfg,mailReady,row,day,opts={}){
    if(!pass&&!opts.noCapture){try{const n=await ravCaptureOriginals(env,bucket,prefix,row.id,day);if(n){entry.originals=n;const o=await bucket.get(prefix+'clients/'+row.id);row={...await o.json(),rev:o.etag}}}catch{}}
    // Regra do Carlos (15.12.2026): de minuto a minuto, das 8h às 19h, sem e-mails, até sair. Quem já teve candidatura enviada hoje é saltado logo.
    if(opts.check&&!pass&&monthlyNeed(row,day).today<=0){entry.checked=true;continue}
+   await ravStep(bucket,prefix,row,'procura no Job-Room');
    // 1. Procura no Job-Room (no máximo uma oferta nova por dia e só até à meta semanal).
    const plan=monthlyNeed(row,day);entry.month=plan.sent+' enviadas este mês, '+plan.waiting+' por enviar, meta '+plan.goal;
    if(plan.today>0){try{entry.search=await search(bucket,prefix,row,!pass&&!opts.again,plan.today);const got=+(String(entry.search).match(/^(\d+) novas/)||[0,0])[1];if(got<plan.today)entry.warning='Hoje faltaram '+(plan.today-got)+' anúncio(s) para a meta de '+plan.goal+' no mês ('+plan.sent+' enviadas até agora). Confirma as áreas e o cantão na ficha.'}catch(e){entry.search='Job-Room: '+String(e.message).slice(0,120);entry.warning='A procura falhou hoje: '+entry.search}}
    else entry.search='meta do mês coberta';
    // 1b. Guarda o anúncio das candidaturas com link (jobs.ch, LinkedIn, …) enquanto está publicado.
    try{const got=Object.values(await adCaptureClient(bucket,prefix,row.id));if(got.length)entry.ads=got.filter(r=>!r.error).length+' anúncio(s) guardado(s)'+(got.some(r=>r.error)?', '+got.filter(r=>r.error).length+' por ler':'')}catch{}
+   await ravStep(bucket,prefix,row,'arquivo dos anúncios');
    // 2. Os anúncios do Job-Room ficam arquivados com o registo oficial: marca-os como originais.
    let obj=await bucket.get(prefix+'clients/'+row.id),c={...await obj.json(),rev:obj.etag},changed=false;
    for(const a of c.apps||[]){
@@ -4079,6 +4082,7 @@ async function ravOneClient(env,bucket,prefix,cfg,mailReady,row,day,opts={}){
     if(work.workloadPercentageMax!=null&&!a.official?.extent)a.official={...(a.official||{}),extent:String(work.workloadPercentageMax)};
     a.originalVerified=true;entry.archived++;changed=true;
    }
+   await ravStep(bucket,prefix,row,'completar candidaturas');
    // 2b. Regra do Carlos (12.12.2026): nenhuma candidatura fica parada. Completa o que falta com o anúncio
    // (anexos, e-mail, morada, cargo, percentagem); o que não serve fica de lado e procura-se outro anúncio.
    let dropped=0;
@@ -4089,6 +4093,7 @@ async function ravOneClient(env,bucket,prefix,cfg,mailReady,row,day,opts={}){
    if(changed){if(!await write(bucket,prefix+'clients/'+row.id,c)){entry.search+=' · alteração simultânea, fica para amanhã';continue}obj=await bucket.get(prefix+'clients/'+row.id);c=await obj.json()}
    // 2c. Anúncios postos de lado: procura outros logo agora, até à meta da semana.
    if(dropped&&monthlyNeed(c,day).today>0&&!pass){try{const more=await search(bucket,prefix,{...c,rev:obj.etag},false,monthlyNeed(c,day).today);entry.search+=' · nova procura: '+more}catch(e){entry.search+=' · nova procura: '+String(e.message).slice(0,80)}pass=1;again=true}
+   await ravStep(bucket,prefix,row,'envio');
    // 3. Envia as candidaturas prontas, com cópia arquivada; as outras ficam com o que falta.
    // Uma candidatura por pessoa e por dia; terça e quinta só para recuperar atraso (regra do Carlos, 15.12.2026).
    let sendSlot=(()=>{const n=monthlyNeed({...c,apps:(c.apps||[]).filter(x=>x.sentDate)},day);return n.sentToday?0:([1,3,5].includes(new Date(day+'T12:00Z').getUTCDay())||n.behind)?1:0})();
@@ -4124,6 +4129,9 @@ async function ravDailyRun(env,opts={}){
  if(!opts.noSummary){try{await ravRunSummary(env,log)}catch{}}
  return log;
 }
+// Diagnóstico (18.12.2026): última batida do horário e o passo em que cada corrida está, para se ver no
+// ecrã onde pára quando nada sai (sem precisar dos registos da Cloudflare).
+async function ravStep(bucket,prefix,row,step){try{await bucket.put(prefix+'rav-automation/passo.json',JSON.stringify({at:new Date().toISOString(),client:row?.name||'',step}))}catch{}}
 // Estado do dia no ecrã (18.12.2026): quantos clientes já foram tratados e se o resumo saiu ou falhou.
 function ravDayStatus(st,when){
  if(!st)return 'Hoje a procura automática ainda não começou.';
@@ -4167,8 +4175,10 @@ function ravDayLog(st){
 }
 async function ravTick(env,now=new Date()){
  const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
+ try{await bucket.put(prefix+'rav-automation/batida.json',JSON.stringify({at:new Date().toISOString(),cron:now.toISOString()}))}catch{}
  const token=await ravLock(bucket,prefix);if(!token)return {skipped:'outra corrida ainda a trabalhar'};
  try{return await ravTickLocked(env,bucket,prefix,now)}
+ catch(e){try{await bucket.put(prefix+'rav-automation/erro.json',JSON.stringify({at:new Date().toISOString(),error:String(e?.stack||e).slice(0,600)}))}catch{}throw e}
  finally{await ravUnlock(bucket,prefix,token)}
 }
 async function ravTickLocked(env,bucket,prefix,now){
