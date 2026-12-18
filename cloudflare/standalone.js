@@ -4136,7 +4136,7 @@ function ravDayStatus(st,when){
 // PDFs, envio) e só no fim mandava o resumo. Quando a Cloudflare a cortava por tempo, não saía nada, nem o resumo,
 // e as corridas de minuto a minuto começavam por cima dela e mexiam nas mesmas fichas.
 // Agora, de minuto a minuto (dias úteis, 8h–18h59 de Zurique):
-//  - um cadeado garante que nunca correm duas ao mesmo tempo (expira sozinho ao fim de 8 min, se uma corrida morrer);
+//  - um cadeado garante que nunca correm duas ao mesmo tempo (expira sozinho ao fim de 4 min, se uma corrida morrer);
 //  - cada corrida trata UM cliente; o estado do dia fica em rav-automation/dia/AAAA-MM-DD.json;
 //  - um cliente que falhe 3 vezes passa à frente e aparece no resumo com ATENÇÃO (nunca bloqueia os outros);
 //  - quando todos tiverem a 1.ª volta feita, sai o resumo para o escritório; se às 8h45 ainda não acabou, sai um
@@ -4149,7 +4149,7 @@ async function ravLock(bucket,prefix){
  const key=ravLockKey(prefix),cur=await bucket.get(key),now=Date.now();
  if(cur){const l=await cur.json().catch(()=>({}));if((l.until||0)>now)return null}
  const token=crypto.randomUUID();
- const ok=await bucket.put(key,JSON.stringify({token,until:now+8*60e3,at:new Date(now).toISOString()}),{onlyIf:cur?{etagMatches:cur.etag}:{etagDoesNotMatch:'*'}});
+ const ok=await bucket.put(key,JSON.stringify({token,until:now+4*60e3,at:new Date(now).toISOString()}),{onlyIf:cur?{etagMatches:cur.etag}:{etagDoesNotMatch:'*'}});
  return ok?token:null;
 }
 async function ravUnlock(bucket,prefix,token){
