@@ -4108,6 +4108,7 @@ async function ravOneClient(env,bucket,prefix,cfg,mailReady,row,day,opts={}){
     // Prova do envio no resumo (pedido do Carlos, 12.12.2026): destinatário, hora e ID do Resend.
     let proofNote='';if(r.ok){try{const res=(await (await bucket.get(prefix+'mail/'+c.id+'/'+a.id))?.json())?.result;if(res)proofNote=' · para '+res.mailTo+' · '+new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'}).format(new Date())+' · ID Resend '+(res.providerReceipt||'?')}catch{}}
     entry.sent.push((a.company||'Candidatura')+': '+(r.ok?'enviada':out.error||'erro '+r.status)+proofNote);
+    if(r.ok){try{await ravOfficeCopy(env,bucket,prefix,cfg,c.id,a.id,day)}catch{}}
     if(r.ok)sendSlot--;
    }
   }catch(e){entry.search=(entry.search?entry.search+' · ':'')+'erro: '+String(e.message).slice(0,120)}
@@ -4138,6 +4139,30 @@ function ravDayStatus(st,when){
  const n=st.order.length,d=st.order.filter(id=>st.clients[id]?.done).length,f=st.order.filter(id=>st.clients[id]?.failed).length;
  const s=st.summary?.completo||st.summary?.parcial;
  return 'Hoje: '+d+' de '+n+' cliente(s) tratados'+(f?' ('+f+' com falha)':'')+'. '+(!s?'Resumo ainda não enviado.':s.ok?'Resumo enviado às '+when(s.at)+'.':'O resumo FALHOU ('+s.error+'); o programa volta a tentar.');
+}
+// Cópia para o escritório (pedido do Carlos, 18.12.2026): por cada candidatura enviada, o info@ recebe a
+// Bewerbung que saiu (e-mail em PDF + os anexos enviados) e o Inserat ORIGINAL. O cliente NÃO recebe cópia
+// da candidatura (regra do Carlos desde 12.12); recebe só as respostas das empresas.
+async function ravOfficeCopy(env,bucket,prefix,cfg,clientId,appId,day){
+ try{await ravCaptureOriginals(env,bucket,prefix,clientId,day,3)}catch{}
+ const o=await bucket.get(prefix+'clients/'+clientId);if(!o)return;
+ const c=await o.json(),a=(c.apps||[]).find(x=>x.id===appId);if(!a||a.officeCopy)return;
+ const files=[],safe=t=>String(t||'').replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'').slice(0,60);
+ const raw=a.proof?.id&&idOK(a.proof.id)&&await bucket.get(prefix+'files/'+a.proof.id);
+ try{files.push({filename:'Bewerbung-'+safe(c.name)+'-'+safe(a.company)+'.pdf',content:mailBase64(ravMailCopyPdf(a,raw?await raw.text():''))})}catch{}
+ for(const docId of a.docs||[]){const d=(c.docs||[]).find(x=>x.id===docId),f=d?.file?.id&&await bucket.get(prefix+'files/'+d.file.id);if(f)files.push({filename:d.file.name,content:mailBase64(new Uint8Array(await f.arrayBuffer()))})}
+ let inserat='';
+ if(a.kind!=='spontaneous'){
+  const orig=a.adOriginalFile?.id&&idOK(a.adOriginalFile.id)&&await bucket.get(prefix+'files/'+a.adOriginalFile.id);
+  const f=!orig&&a.adFile?.id&&idOK(a.adFile.id)&&/\.pdf$/i.test(a.adFile.name||'')&&await bucket.get(prefix+'files/'+a.adFile.id);
+  if(orig){files.push({filename:a.adOriginalFile.name||'Inserat-Original.pdf',content:mailBase64(new Uint8Array(await orig.arrayBuffer()))});inserat='Inserat original (página do portal) em anexo.'}
+  else if(f){files.push({filename:a.adFile.name,content:mailBase64(new Uint8Array(await f.arrayBuffer()))});inserat='A página original do portal ainda não foi capturada; vai em anexo o Inserat guardado do Job-Room.'}
+  else inserat='Sem Inserat guardado'+(a.adUrl?'; link: '+a.adUrl:'')+'.';
+ }else inserat='Candidatura espontânea (sem anúncio).';
+ const text=['Cópia da candidatura enviada','','Cliente: '+c.name,'Empresa: '+(a.company||''),'Cargo: '+(a.job||''),'Enviada para: '+(a.contactEmail||''),'Data: '+String(a.sentDate||day).slice(0,10).split('-').reverse().join('.'),a.adUrl?'Anúncio: '+a.adUrl:'','',inserat].filter(x=>x!==null).join('\n');
+ const r=await resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to:ravOfficeMail,subject:'Cópia: '+c.name+' → '+(a.company||'Candidatura')+(a.job?' ('+a.job+')':''),text,attachments:files,id:'copia-'+appId});
+ if(r.state!=='accepted')return;
+ for(let i=0;i<4;i++){const x=await bucket.get(prefix+'clients/'+clientId);if(!x)break;const cc={...await x.json(),rev:x.etag},aa=(cc.apps||[]).find(y=>y.id===appId);if(!aa)break;aa.officeCopy=new Date().toISOString();if(await write(bucket,prefix+'clients/'+clientId,cc))break}
 }
 // --- Respostas das empresas para o cliente (18.12.2026) ---
 // Pedido do Carlos: as respostas às candidaturas que caíam no info@ têm de chegar sozinhas ao cliente certo.

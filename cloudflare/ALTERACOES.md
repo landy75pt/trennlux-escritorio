@@ -348,3 +348,4 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Com `RAV_REPLY_DOMAIN = "bewerbung.trennlux.ch"` (só depois de o Resend verificar o domínio): cada cliente envia de um endereço próprio (`nome-xxxxxx@bewerbung.trennlux.ch`); Responder para continua o e-mail do cliente.
 - O Resend recebe em bewerbung.trennlux.ch (MX na Hostpoint só para o subdomínio; o MX do trennlux.ch não muda) e chama `/resend/respostas` (webhook `email.received`, assinatura com o segredo `RESEND_WEBHOOK_SECRET`). O programa reencaminha a resposta ao cliente com os anexos e regista-a na ficha (`replies`). Sem cliente → info@ com «SEM CLIENTE».
 - Teste: `node testes/rav-corrida/respostas.mjs`.
+- Cópia para o escritório: por cada candidatura enviada, o info@ recebe «Cópia: Cliente → Empresa» com a Bewerbung em PDF, os anexos enviados e o Inserat ORIGINAL (página do portal; se ainda não houver, o Inserat do Job-Room). O cliente não recebe cópia da candidatura.
