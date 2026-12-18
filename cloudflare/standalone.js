@@ -4149,7 +4149,7 @@ async function ravOfficeCopy(env,bucket,prefix,cfg,clientId,appId,day){
  const c=await o.json(),a=(c.apps||[]).find(x=>x.id===appId);if(!a||a.officeCopy)return;
  const files=[],safe=t=>String(t||'').replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'').slice(0,60);
  const raw=a.proof?.id&&idOK(a.proof.id)&&await bucket.get(prefix+'files/'+a.proof.id);
- try{files.push({filename:'Bewerbung-'+safe(c.name)+'-'+safe(a.company)+'.pdf',content:mailBase64(ravMailCopyPdf(a,raw?await raw.text():''))})}catch{}
+ try{files.push({filename:'Bewerbung-'+safe(c.name)+'-'+safe(a.company)+'.pdf',content:mailBase64(await ravMailCopyPdf(a,raw?await raw.text():''))})}catch{}
  for(const docId of a.docs||[]){const d=(c.docs||[]).find(x=>x.id===docId),f=d?.file?.id&&await bucket.get(prefix+'files/'+d.file.id);if(f)files.push({filename:d.file.name,content:mailBase64(new Uint8Array(await f.arrayBuffer()))})}
  let inserat='';
  if(a.kind!=='spontaneous'){
@@ -4676,19 +4676,25 @@ function emlRead(raw){
  const files=[...text.matchAll(/filename\*=UTF-8''([^\r\n;]+)/gi)].map(x=>{try{return decodeURIComponent(x[1])}catch{return x[1]}});
  return {from:dec(header('From')),to:header('To'),replyTo:header('Reply-To'),date:header('Date'),subject:dec(header('Subject')),body:body.replace(/\r\n/g,'\n'),files};
 }
-// Cópia do e-mail enviado, com o aspeto de um e-mail impresso no Outlook (pedido do Carlos, 18.12.2026):
-// nome do remetente em cima, Von / Gesendet / An / Antwort an / Betreff / Anlagen e o texto. Os cabeçalhos são
-// os do e-mail arquivado, tal como saiu (nunca se escreve outro remetente).
-function ravMailCopyPdf(a,raw){
+// Cópia do e-mail enviado, impressa como um e-mail normal (pedido do Carlos, 18.12.2026): nome em cima com a
+// linha grossa, campos em negrito numa coluna (Von, Gesendet, An, Antwort an, Betreff, Anlagen) e o texto.
+// Os cabeçalhos são os do e-mail arquivado, tal como saiu: nunca se escreve outro remetente.
+async function ravMailCopyPdf(a,raw){
  const m=raw?emlRead(raw):{},day=String(a.sentDate||'').slice(0,10).split('-').reverse().join('.');
- const line=(k,v)=>v?(k+':').padEnd(12,' ')+v:'';
+ const P=PDFLibServer,doc=await P.PDFDocument.create(),font=await doc.embedFont(P.StandardFonts.Helvetica),bold=await doc.embedFont(P.StandardFonts.HelveticaBold);
+ const safe=t=>[...String(t||'')].map(ch=>{const n=ch.charCodeAt(0);return n===10||(n>=32&&n<127)||(n>=160&&n<256)||'–—•’…‘“”€'.includes(ch)?ch:'?'}).join('');
+ const W=595,H=842,L=56,R=W-56,col=L+86;let page=doc.addPage([W,H]),y=H-60;
+ const newPage=()=>{page=doc.addPage([W,H]);y=H-60};
+ const wrap=(text,f,size,width)=>{const out=[];for(const para of safe(text).split('\n')){let row='';for(const w of para.split(' ')){const t=row?row+' '+w:w;if(f.widthOfTextAtSize(t,size)>width&&row){out.push(row);row=w}else row=t}out.push(row)}return out};
  const from=m.from||a.mailFrom||'',name=String(from).replace(/<[^>]*>/,'').replace(/"/g,'').trim()||from;
+ page.drawText(safe(name),{x:L,y,size:16,font:bold});y-=10;
+ page.drawLine({start:{x:L,y},end:{x:R,y},thickness:2.2,color:P.rgb(0,0,0)});y-=22;
  const sentAt=m.date?new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(m.date)):day;
- const blocks=[['h1',name],
-  ['t',[line('Von',from),line('Gesendet',sentAt),line('An',m.to||a.mailTo||a.contactEmail),line('Antwort an',m.replyTo||a.mailReplyTo),line('Betreff',m.subject),line('Anlagen',(m.files||[]).join('; '))].filter(Boolean).join('\n')],
-  ...(m.body?[['t',m.body]]:[]),
-  ['t',a.consulted||a.date?'Inserat gefunden am: '+String(a.consulted||a.date).slice(0,10).split('-').reverse().join('.'):'']];
- return textPdf('',blocks,'');
+ const rows=[['Von:',from],['Gesendet:',sentAt],['An:',m.to||a.mailTo||a.contactEmail],['Antwort an:',m.replyTo||a.mailReplyTo],['Betreff:',m.subject],['Anlagen:',(m.files||[]).join('; ')]];
+ for(const [k,v] of rows){if(!v)continue;page.drawText(k,{x:L,y,size:10.5,font:bold});for(const ln of wrap(v,font,10.5,R-col)){page.drawText(ln,{x:col,y,size:10.5,font});y-=14}}
+ y-=16;
+ for(const ln of wrap(m.body||'',font,11,R-L)){if(y<60)newPage();if(ln)page.drawText(ln,{x:L,y,size:11,font});y-=15}
+ return await doc.save();
 }
 // Sem ficheiro do Inserat: página com os dados do anúncio guardados na candidatura.
 function ravInseratFallbackPdf(a){
@@ -4736,7 +4742,7 @@ async function ravMonthPackage(bucket,prefix,c,month,example=false){
   }
   // Cópia do e-mail enviado (ou, sem arquivo, os dados do envio).
   if(a.channel==='E-mail'||a.proof||a.mailTo){
-   try{const raw=a.proof?.id&&idOK(a.proof.id)&&await bucket.get(prefix+'files/'+a.proof.id);await append(ravMailCopyPdf(a,raw?await raw.text():''));if(!raw)notes.push(who+': sem cópia arquivada do e-mail; juntei os dados do envio.')}
+   try{const raw=a.proof?.id&&idOK(a.proof.id)&&await bucket.get(prefix+'files/'+a.proof.id);await append(await ravMailCopyPdf(a,raw?await raw.text():''));if(!raw)notes.push(who+': sem cópia arquivada do e-mail; juntei os dados do envio.')}
    catch{notes.push(who+': não foi possível juntar a cópia do e-mail.')}
   }
  }
