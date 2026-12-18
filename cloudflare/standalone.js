@@ -4161,7 +4161,7 @@ function ravDayLog(st){
  const clients=st.order.map(id=>{const c=st.clients[id]||{};const e={...(c.entry||{id,name:c.name||id,sent:[],missing:[]})};
   e.sent=[...(e.sent||[]),...(c.later||[])];
   if(!c.done)e.warning=(e.warning?e.warning+' · ':'')+(c.tries?'a corrida deste cliente falhou '+c.tries+' vez(es); volta a tentar':'ainda não foi tratado hoje');
-  else if(c.failed)e.warning=(e.warning?e.warning+' · ':'')+'a corrida deste cliente falhou 3 vezes hoje (cortada pela Cloudflare ou erro). Ver a ficha.';
+  else if(c.failed)e.warning=(e.warning?e.warning+' · ':'')+'a corrida deste cliente falhou 3 vezes; o programa continua a tentar de 10 em 10 minutos até às 19h.';
   return e});
  return {time:st.started,day:st.day,mail:st.mail,clients,check:false};
 }
@@ -4210,13 +4210,14 @@ async function ravTickLocked(env,bucket,prefix,now){
   return {client:next};
  }
  if(!st.summary.completo){await summary('completo');return {summary:'completo'}}
- // 3. Repetição: quem ainda precisa de candidatura hoje (no máximo de 10 em 10 minutos por cliente).
+ // 3. Repetição (regra do Carlos, 18.12.2026: quem falha repete no mesmo dia até conseguir): quem ainda precisa de
+ //    candidatura hoje, incluindo os que falharam na 1.ª volta, volta a ser tratado de 10 em 10 minutos até às 19h.
  const due=st.order.filter(id=>{const c=st.clients[id],row=byId[id];if(!row?.active||!row.profile?.town)return false;
   if(c.lastTry&&now-new Date(c.lastTry)<10*60e3)return false;
   try{return monthlyNeed(row,day).today>0}catch{return false}}).sort((a,b)=>String(st.clients[a].lastTry||'').localeCompare(String(st.clients[b].lastTry||'')));
  if(due.length){
   const id=due[0],c=st.clients[id];c.lastTry=now.toISOString();c.retries=(c.retries||0)+1;await ravDaySave(bucket,prefix,st);
-  try{const e=await ravOneClient(env,bucket,prefix,cfg,mailReady,byId[id],day,{again:true,check:true,noCapture:true});if(e.sent?.length)c.later=[...(c.later||[]),...e.sent];if(c.entry&&e.month)c.entry.month=e.month}catch{}
+  try{const e=await ravOneClient(env,bucket,prefix,cfg,mailReady,byId[id],day,{again:true,check:true,noCapture:true});if(e.sent?.length)c.later=[...(c.later||[]),...e.sent];if(c.failed||!c.entry){c.entry=e;c.failed=false;c.recovered=now.toISOString()}else if(e.month)c.entry.month=e.month}catch{}
   await ravDaySave(bucket,prefix,st);return {retry:id};
  }
  // 4. Nada para fazer: imagens dos anúncios originais de um cliente (rotativo).

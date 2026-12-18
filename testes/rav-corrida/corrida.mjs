@@ -38,12 +38,12 @@ await tick('2026-12-18T07:03:00Z');st=await day();
 ok(st.clients.c.done&&st.summary.completo&&!st.summary.completo.ok,'todos tratados; resumo falhou e ficou registado ('+st.summary.completo?.error+')');
 await tick('2026-12-18T07:04:00Z');st=await day();
 ok(st.summary.completo.ok&&mails.length===1,'resumo enviado na corrida seguinte');
-const m={...mails[0]};ok(m.to[0]==='info@trennlux.ch'&&/Bento Rui/.test(m.text)&&/falhou 3 vezes/.test(m.text),'resumo diz que o Bento Rui falhou');
+const m={...mails[0]};ok(m.to[0]==='info@trennlux.ch'&&/Bento Rui/.test(m.text)&&/falhou 3 vezes; o programa continua a tentar/.test(m.text),'resumo diz que o Bento Rui falhou');
 console.log('\n--- resumo ---\nAssunto: '+m.subject+'\n'+m.text+'\n---');
 // Corridas seguintes: repetições sem novos resumos.
 for(let i=5;i<30;i++)await tick('2026-12-18T07:'+String(i).padStart(2,'0')+':00Z');
 ok(mails.length===1,'sem resumos repetidos nas corridas seguintes');
-st=await day();ok(st.clients.a.retries>=1&&st.clients.c.retries>=1,'quem ainda precisa de candidatura volta a ser tratado de 10 em 10 min (Ana: '+st.clients.a.retries+' vezes)');
+st=await day();ok(st.clients.b.retries>=1&&!st.clients.b.failed&&st.clients.b.entry,'o Bento Rui (falhou de manhã) voltou a ser tratado no mesmo dia');ok(st.clients.a.retries>=1&&st.clients.c.retries>=1,'quem ainda precisa de candidatura volta a ser tratado de 10 em 10 min (Ana: '+st.clients.a.retries+' vezes)');
 // Segunda 21.12: a 1.ª volta só começa às 8h45 (ex.: corridas cortadas) → resumo parcial; completo quando acaba.
 mails.length=0;for(const id of ['d','e','f','g'])await bucket.put(P+'clients/'+id,JSON.stringify(cli(id,'Cliente '+id.toUpperCase())));
 await tick('2026-12-21T07:45:00Z');const st2=JSON.parse(await (await bucket.get(P+'rav-automation/dia/2026-12-21.json')).text());
