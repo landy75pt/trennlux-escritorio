@@ -3523,7 +3523,7 @@ async function sendMail(req,env,bucket,prefix,id){
  if(c.deleted)return json({},404);
  const a=c.apps.find(x=>x.id===data.appId);
  if(!a||!c.active||a.proof||a.sentDate||!idOK(a.id))return json({error:'Candidatura indisponível ou já enviada.'},409);
- const reply=(c.profile?.email||c.gmxAddress||'').trim(),from=cfg.from,from_=from;
+ const reply=(c.profile?.email||c.gmxAddress||'').trim(),from=ravReplyFrom(env,c)||cfg.from,from_=from;
  const to=req.scheduled?a.contactEmail:data.to,subject=a.kind==='spontaneous'?'Spontane Bewerbung':data.subject,body=data.body;
  if(req.scheduled&&!scheduledMailReady(a))return json({error:'Falta o anúncio verificado ou os anexos da candidatura.'},422);
  if(!mailAddress.test(reply)||!mailAddress.test(to)||!c.name?.trim()||
@@ -3574,7 +3574,7 @@ async function sendMail(req,env,bucket,prefix,id){
  if(!lock)return json({error:'Já existe uma tentativa de envio.'},409);
  let response, upstreamStatus;
  try{
-  if(mailIsResend(cfg)){const out=await resendSend(cfg,{fromName:mailDisplayName(c.name),to,replyTo:reply,subject,text,attachments,id:mid});upstreamStatus=out.status;response=out.state==='unknown'?undefined:out;throw 'done'}
+  if(mailIsResend(cfg)){const out=await resendSend({...cfg,from},{fromName:mailDisplayName(c.name),to,replyTo:reply,subject,text,attachments,id:mid});upstreamStatus=out.status;response=out.state==='unknown'?undefined:out;throw 'done'}
   const r=await fetch('https://eu-api.smtp2go.com/v3/email/mime',{method:'POST',redirect:'manual',headers:{'X-Smtp2go-Api-Key':cfg.apiKey,'Content-Type':'application/json'},body:JSON.stringify({mime_email:mailBase64(encoder.encode(message)),fastaccept:false})});
   upstreamStatus=r.status;
   const payload=await r.json(),out=payload?.data;
@@ -4138,6 +4138,93 @@ function ravDayStatus(st,when){
  const n=st.order.length,d=st.order.filter(id=>st.clients[id]?.done).length,f=st.order.filter(id=>st.clients[id]?.failed).length;
  const s=st.summary?.completo||st.summary?.parcial;
  return 'Hoje: '+d+' de '+n+' cliente(s) tratados'+(f?' ('+f+' com falha)':'')+'. '+(!s?'Resumo ainda não enviado.':s.ok?'Resumo enviado às '+when(s.at)+'.':'O resumo FALHOU ('+s.error+'); o programa volta a tentar.');
+}
+// --- Respostas das empresas para o cliente (18.12.2026) ---
+// Pedido do Carlos: as respostas às candidaturas que caíam no info@ têm de chegar sozinhas ao cliente certo.
+// Algumas empresas (sobretudo as confirmações automáticas) respondem ao remetente e não ao «Responder para».
+// O Resend recebe essas respostas e chama /resend/respostas (webhook email.received, assinado com
+// RESEND_WEBHOOK_SECRET). O programa descobre o cliente e reencaminha-lhe a resposta com os anexos.
+//  - Com RAV_REPLY_DOMAIN (ex.: bewerbung.trennlux.ch): cada cliente envia de um endereço próprio
+//    (nome-xxxxxx@bewerbung.trennlux.ch); a resposta é do cliente desse endereço, sem adivinhar.
+//  - Respostas reencaminhadas do info@: o cliente é o da candidatura enviada para esse e-mail (ou domínio);
+//    se não houver, o nome do cliente no assunto/texto, só quando for um único cliente.
+// O que não se consegue atribuir vai para o escritório (info@) com «SEM CLIENTE» no assunto.
+function ravReplySlug(c){
+ const base=String(c.name||'cliente').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,40)||'cliente';
+ return base+'-'+String(c.id||'').replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6);
+}
+function ravReplyFrom(env,c){const d=String(env.RAV_REPLY_DOMAIN||'').trim().toLowerCase();return d&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)?ravReplySlug(c)+'@'+d:''}
+async function svixVerify(secret,headers,body){
+ const id=headers.get('svix-id'),ts=headers.get('svix-timestamp'),sig=headers.get('svix-signature');
+ if(!secret||!id||!ts||!sig)return false;
+ if(Math.abs(Date.now()/1000-Number(ts))>600)return false;
+ const raw=Uint8Array.from(atob(String(secret).replace(/^whsec_/,'')),ch=>ch.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const mac=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(id+'.'+ts+'.'+body)));
+ const want=btoa(String.fromCharCode(...mac));
+ return sig.split(' ').some(p=>{const v=p.split(',')[1]||'';if(v.length!==want.length)return false;let d=0;for(let i=0;i<v.length;i++)d|=v.charCodeAt(i)^want.charCodeAt(i);return d===0});
+}
+const mailOf=v=>String(v||'').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)?.[0]?.toLowerCase()||'';
+const mailDomain=v=>mailOf(v).split('@')[1]||'';
+const ravFreeDomains=new Set(['gmail.com','gmx.ch','gmx.net','gmx.de','bluewin.ch','hotmail.com','outlook.com','yahoo.com','icloud.com','hispeed.ch','sunrise.ch','protonmail.com','live.com']);
+// Escolhe o cliente da resposta. Devolve {client, app, how} ou null.
+function ravReplyMatch(rows,mail,env){
+ const dom=String(env.RAV_REPLY_DOMAIN||'').trim().toLowerCase();
+ for(const to of [...(mail.to||[]),...(mail.received_for||[])].map(mailOf)){
+  if(dom&&to.endsWith('@'+dom)){const c=rows.find(r=>ravReplySlug(r)===to.split('@')[0]);if(c)return {client:c,app:null,how:'endereço do cliente'}}
+ }
+ const from=mailOf(mail.from),fdom=mailDomain(mail.from),since=new Date(Date.now()-150*864e5).toISOString().slice(0,10);
+ const sent=rows.flatMap(c=>(c.apps||[]).filter(a=>a.sentDate&&String(a.sentDate)>=since&&a.contactEmail).map(a=>({c,a})));
+ const exact=sent.filter(x=>mailOf(x.a.contactEmail)===from);
+ const pick=list=>{const ids=[...new Set(list.map(x=>x.c.id))];if(ids.length!==1)return null;const last=list.sort((x,y)=>String(y.a.sentDate).localeCompare(String(x.a.sentDate)))[0];return last};
+ let hit=from&&pick(exact);if(hit)return {client:hit.c,app:hit.a,how:'e-mail da empresa'};
+ if(fdom&&!ravFreeDomains.has(fdom)){hit=pick(sent.filter(x=>mailDomain(x.a.contactEmail)===fdom));if(hit)return {client:hit.c,app:hit.a,how:'domínio da empresa'}}
+ const text=(String(mail.subject||'')+'\n'+String(mail.text||'')).toLowerCase();
+ const named=rows.filter(c=>{const parts=String(c.name||'').toLowerCase().split(/\s+/).filter(w=>w.length>=3);return parts.length>=2&&parts.every(w=>text.includes(w))});
+ if(named.length===1){const c=named[0],a=(c.apps||[]).filter(x=>x.sentDate).sort((x,y)=>String(y.sentDate).localeCompare(String(x.sentDate))).find(x=>{const co=String(x.company||'').toLowerCase().split(/[\s,]+/).find(w=>w.length>=4);return co&&text.includes(co)})||null;return {client:c,app:a,how:'nome do cliente na resposta'}}
+ return null;
+}
+async function ravInboundRoute(req,env,ctx){
+ if(req.method!=='POST')return new Response('',{status:405});
+ const body=await req.text();
+ if(!await svixVerify(env.RESEND_WEBHOOK_SECRET,req.headers,body))return new Response('assinatura inválida',{status:401});
+ let ev;try{ev=JSON.parse(body)}catch{return new Response('',{status:400})}
+ if(ev.type!=='email.received'||!ev.data?.email_id)return Response.json({ignored:true});
+ const bucket=env.BUCKET,prefix=encodeURIComponent(String(env.OWNER_ID||'trennlux'))+'/';
+ const seen=prefix+'rav-automation/respostas/'+String(ev.data.email_id).replace(/[^\w-]/g,'')+'.json';
+ if(await bucket.head(seen))return Response.json({duplicate:true});
+ ctx.waitUntil(ravForwardReply(env,bucket,prefix,ev.data,seen).catch(async e=>{await bucket.put(seen,JSON.stringify({at:new Date().toISOString(),error:String(e?.message||e).slice(0,300)}))}));
+ return Response.json({ok:true});
+}
+async function ravForwardReply(env,bucket,prefix,meta,seen){
+ const cfg=await mailConfig(env,bucket,prefix);if(!mailIsResend(cfg))throw Error('Resend não ligado');
+ const api=p=>fetch('https://api.resend.com'+p,{headers:{Authorization:'Bearer '+cfg.apiKey}}).then(r=>r.ok?r.json():Promise.reject(Error('Resend '+p+' '+r.status)));
+ const full=await api('/emails/receiving/'+encodeURIComponent(meta.email_id));
+ const mail={...meta,...full,to:full.to||meta.to,received_for:full.received_for||meta.received_for};
+ // Nunca reencaminhar o que o próprio programa enviou (evita voltas).
+ if(mailOf(mail.from)===String(cfg.from).toLowerCase()||mailDomain(mail.from)===String(env.RAV_REPLY_DOMAIN||'').toLowerCase()){await bucket.put(seen,JSON.stringify({at:new Date().toISOString(),skipped:'enviado pelo programa'}));return}
+ const rows=await records(bucket,prefix),m=ravReplyMatch(rows,mail,env);
+ const clientMail=m?String(m.client.profile?.email||m.client.gmxAddress||'').trim():'';
+ const to=m&&mailAddress.test(clientMail)?clientMail:String(ravOfficeMail);
+ let total=0;const attachments=[];
+ if((meta.attachments||[]).length){
+  const list=await api('/emails/receiving/'+encodeURIComponent(meta.email_id)+'/attachments').catch(()=>({data:[]}));
+  for(const at of list.data||[]){if(!at.download_url)continue;const r=await fetch(at.download_url);if(!r.ok)continue;const b=new Uint8Array(await r.arrayBuffer());total+=b.length;if(total>30*1024*1024)break;attachments.push({filename:at.filename||'anexo',content:mailBase64(b)})}
+ }
+ const when=new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'}).format(new Date(mail.created_at||Date.now()));
+ const head=[m?'Antwort auf Ihre Bewerbung'+(m.app?' bei '+(m.app.company||'')+(m.app.job?' ('+m.app.job+')':''):'')+'.':'SEM CLIENTE: não foi possível saber de que cliente é esta resposta. Reencaminhar à mão.',
+  'Von: '+(mail.from||''),'Datum: '+when,'Betreff: '+(mail.subject||''),'','Bitte antworten Sie direkt an '+mailOf(mail.from)+'.','','---------- Nachricht ----------',''];
+ const text=head.join('\n')+(mail.text||String(mail.html||'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|tr|li)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\n{3,}/g,'\n\n')).trim();
+ const subject=(m?'':'SEM CLIENTE · ')+'Antwort: '+String(mail.subject||'(ohne Betreff)').slice(0,140);
+ const r=await resendSend(cfg,{fromName:'TRENNLUX · RAV Assist',to,replyTo:mailOf(mail.from)||undefined,subject,text,attachments,id:'resposta-'+meta.email_id});
+ const rec={at:new Date().toISOString(),from:mailOf(mail.from),subject:mail.subject||'',to,client:m?.client?.id||null,clientName:m?.client?.name||null,app:m?.app?.id||null,how:m?.how||null,state:r.state,receipt:r.receipt||null};
+ await bucket.put(seen,JSON.stringify(rec));
+ if(m&&r.state==='accepted'){
+  for(let i=0;i<4;i++){const o=await bucket.get(prefix+'clients/'+m.client.id);if(!o)break;const c={...await o.json(),rev:o.etag};
+   c.replies=[...(c.replies||[]),{date:rec.at.slice(0,10),from:rec.from,subject:rec.subject,app:rec.app,forwardedTo:to}].slice(-200);
+   if(await write(bucket,prefix+'clients/'+m.client.id,c))break}
+ }
+ if(r.state!=='accepted')throw Error('reencaminhamento falhou: '+(r.code||r.status));
 }
 // --- Corrida automática por cliente (18.12.2026) ---
 // Porquê: a corrida das 8h fazia todos os clientes numa só vez (procura em todas as páginas, imagens dos anúncios,
@@ -6637,6 +6724,8 @@ export default {async scheduled(event,env,ctx){
   if(!url.pathname.startsWith('/cdn-cgi/'))return new Response('',{status:404,headers:{'Cache-Control':'no-store'}});
  }
  if(url.pathname.startsWith('/express-worker/')||url.pathname.startsWith('/scheduled/'))return automationRoute(req,env,ctx,headers);
+ // Respostas das empresas recebidas pelo Resend (webhook assinado; 18.12.2026).
+ if(url.pathname==='/resend/respostas')return ravInboundRoute(req,env,ctx);
  // Entrada própria (Face ID ou código por e-mail), com as cores da Trennlux.
  if(url.pathname==='/entrar'||url.pathname.startsWith('/entrar/'))return entradaRoute(req,env,url);
  // App do salão: um e-mail ligado a uma empresa só entra aqui; o escritório também.

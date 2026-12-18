@@ -342,3 +342,9 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Horários: `["*/5 * * * *","* 7-17 * * MON-FRI"]` (na Cloudflare 1 = domingo: «1-5» era domingo a quinta e a sexta nunca corria) (retirados `0 7 * * 1-5` e o único de 15.12).
 - Definições de envio: linha «Hoje: X de N cliente(s) tratados… Resumo enviado às hh:mm».
 - Teste: `node testes/rav-corrida/corrida.mjs`.
+
+## 18.12.2026 — RAV: respostas das empresas chegam ao cliente
+- Problema: as candidaturas saíam De info@trennlux.ch (Responder para = cliente); confirmações automáticas respondiam ao «De» e caíam no info@.
+- Com `RAV_REPLY_DOMAIN = "bewerbung.trennlux.ch"` (só depois de o Resend verificar o domínio): cada cliente envia de um endereço próprio (`nome-xxxxxx@bewerbung.trennlux.ch`); Responder para continua o e-mail do cliente.
+- O Resend recebe em bewerbung.trennlux.ch (MX na Hostpoint só para o subdomínio; o MX do trennlux.ch não muda) e chama `/resend/respostas` (webhook `email.received`, assinatura com o segredo `RESEND_WEBHOOK_SECRET`). O programa reencaminha a resposta ao cliente com os anexos e regista-a na ficha (`replies`). Sem cliente → info@ com «SEM CLIENTE».
+- Teste: `node testes/rav-corrida/respostas.mjs`.
