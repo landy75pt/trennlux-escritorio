@@ -333,3 +333,12 @@ Base: código do Worker `trennlux-escritorio` em produção a 03.12.2026 (versã
 - Ritmo do mês (regra do Carlos): cada pessoa tem de estar em dia com a meta da sua ficha em cada dia útil (meta × dias úteis passados ÷ dias úteis do mês). Quem estiver atrás recupera nesse mesmo dia, nas corridas de minuto a minuto; quem está em dia não recebe mais. O resumo mostra «em dia: N até hoje».
 - A meta do mês de cada pessoa vem do «Objetivo semanal deste cliente» da ficha × 4 (antes ficava 12 para todos).
 - Dias (regra do Carlos): candidatura normal à segunda, quarta e sexta, uma por pessoa; nunca duas no mesmo dia. Quem estiver atrás do ritmo (meta × segundas/quartas/sextas passadas ÷ as do mês) recupera à terça ou à quinta, uma por dia. Fim de semana nada. A meta do mês não é ultrapassada.
+
+## 18.12.2026 — RAV: envio automático um cliente de cada vez
+- Sexta 18.12 não saiu nada (nem candidaturas nem o resumo, confirmado no Resend). A corrida das 8h tratava todos os clientes de seguida e só no fim mandava o resumo; as corridas de minuto a minuto começavam por cima dela.
+- Agora, de minuto a minuto (dias úteis, 8h–18h59 de Zurique): cadeado (nunca duas corridas ao mesmo tempo), um cliente por corrida, estado do dia em `rav-automation/dia/AAAA-MM-DD.json`. Cliente que falhe 3 vezes passa à frente e aparece no resumo com ATENÇÃO.
+- Resumo para o escritório quando todos estão tratados; às 8h45, se ainda faltar alguém, resumo PARCIAL com os nomes. Se o Resend falhar, o erro fica guardado e o resumo volta a tentar.
+- Imagens dos anúncios originais só quando não há mais nada para fazer.
+- Horários: `["*/5 * * * *","* 7-17 * * 1-5"]` (retirados `0 7 * * 1-5` e o único de 15.12).
+- Definições de envio: linha «Hoje: X de N cliente(s) tratados… Resumo enviado às hh:mm».
+- Teste: `node testes/rav-corrida/corrida.mjs`.
