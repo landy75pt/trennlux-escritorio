@@ -27,6 +27,10 @@ binding = "AI"
 # RAV Assist (ligado a 12.12.2026, autorizado pelo Carlos): procura e envio das candidaturas nos dias úteis às 07:00 UTC
 # (8:00 em Zurique no inverno, 9:00 no verão).
 # Pacote do mês: NÃO vai por e-mail (pedido do Carlos a 12.12.2026); ele descarrega ou imprime no programa.
+# 18.12.2026: cada corrida pode usar até 5 min de CPU (antes 30 s por defeito); os PDFs das candidaturas são pesados.
+[limits]
+cpu_ms = 300000
+
 [triggers]
 # Scanner do pCloud + identificação automática dos documentos, de 5 em 5 minutos (pedido do Carlos a 12.12.2026).
 # Ligação privada ao pCloud (OAuth): Client ID na variável PCLOUD_CLIENT_ID; o token fica no R2 privado, nunca em público.
